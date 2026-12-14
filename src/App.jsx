@@ -1,0 +1,299 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Routes, Route } from 'react-router-dom';
+import Dashboard from './pages/Dashboard/Dashboard.jsx';
+import Expenses from './pages/Expenses/Expenses.jsx';
+import Settings from './pages/Settings/Settings.jsx';
+import Auth from './pages/Auth/Auth.jsx';
+import HouseholdSetup from './pages/Onboarding/HouseholdSetup.jsx';
+import ExpenseDialog from './components/expense/ExpenseDialog.jsx';
+import Toast from './components/common/Toast.jsx';
+import { isSupabaseConfigured } from './lib/supabase.js';
+import { getSession, onAuthStateChange, signOut } from './services/auth.js';
+import { getMyHouseholdContext } from './services/household.js';
+import {
+  createExpense,
+  deleteExpense as removeExpense,
+  listExpenses,
+  subscribeToHouseholdChanges,
+  updateExpense,
+} from './services/expense.js';
+
+const App = () => {
+  const [session, setSession] = useState(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [contextLoading, setContextLoading] = useState(false);
+  const [householdContext, setHouseholdContext] = useState(null);
+  const [contextError, setContextError] = useState('');
+  const [expenses, setExpenses] = useState([]);
+  const [dialogExpense, setDialogExpense] = useState(null);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [toast, setToast] = useState('');
+  const toastTimerRef = useRef(null);
+
+  const notify = useCallback((message) => {
+    setToast(message);
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => setToast(''), 2800);
+  }, []);
+
+  useEffect(() => () => {
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+  }, []);
+
+  useEffect(() => {
+    let mounted = true;
+    if (!isSupabaseConfigured) {
+      setAuthLoading(false);
+      return undefined;
+    }
+
+    getSession()
+      .then((initialSession) => {
+        if (mounted) setSession(initialSession);
+      })
+      .catch((err) => {
+        if (mounted) notify(err.message);
+      })
+      .finally(() => {
+        if (mounted) setAuthLoading(false);
+      });
+
+    const unsubscribe = onAuthStateChange((_event, nextSession) => {
+      if (mounted) setSession(nextSession);
+    });
+
+    return () => {
+      mounted = false;
+      unsubscribe();
+    };
+  }, [notify]);
+
+  const userId = session?.user?.id || null;
+
+  const loadWorkspace = useCallback(async () => {
+    if (!userId) {
+      setHouseholdContext(null);
+      setExpenses([]);
+      setContextError('');
+      return;
+    }
+    setContextLoading(true);
+    setContextError('');
+    try {
+      const nextContext = await getMyHouseholdContext(userId);
+      setHouseholdContext(nextContext);
+      if (nextContext.household) {
+        const rows = await listExpenses(nextContext.household.id, userId, nextContext.profilesById);
+        setExpenses(rows);
+      } else {
+        setExpenses([]);
+      }
+    } catch (err) {
+      setContextError(err.message);
+      notify(err.message);
+    } finally {
+      setContextLoading(false);
+    }
+  }, [userId, notify]);
+
+  useEffect(() => {
+    loadWorkspace();
+  }, [loadWorkspace]);
+
+  const householdId = householdContext?.household?.id || null;
+  const profilesById = householdContext?.profilesById;
+
+  useEffect(() => {
+    if (!householdId || !userId) return undefined;
+    return subscribeToHouseholdChanges(householdId, {
+      onExpenseChange: async () => {
+        try {
+          const rows = await listExpenses(householdId, userId, profilesById);
+          setExpenses(rows);
+        } catch {
+          // Ignore transient realtime refresh errors
+        }
+      },
+      onMemberChange: () => {
+        loadWorkspace();
+      },
+    });
+  }, [householdId, userId, profilesById, loadWorkspace]);
+
+  const openNewExpense = () => { setDialogExpense(null); setDialogOpen(true); };
+  const openEditExpense = (expense) => { setDialogExpense(expense); setDialogOpen(true); };
+
+  const saveExpense = async (values) => {
+    if (!householdContext?.household || !userId) return;
+    if (dialogExpense) {
+      const updated = await updateExpense(dialogExpense.id, values, userId, householdContext.profilesById);
+      setExpenses((current) => current.map((expense) => (expense.id === dialogExpense.id ? updated : expense)));
+      notify('지출 내역을 수정했어요.');
+    } else {
+      const created = await createExpense(
+        { householdId: householdContext.household.id, userId, ...values },
+        householdContext.profilesById,
+      );
+      setExpenses((current) => [created, ...current]);
+      notify('지출을 기록했어요.');
+    }
+    setDialogOpen(false);
+  };
+
+  const deleteExpense = async (id) => {
+    try {
+      await removeExpense(id);
+      setExpenses((current) => current.filter((expense) => expense.id !== id));
+      notify('지출 내역을 삭제했어요.');
+    } catch (err) {
+      notify(err.message);
+    }
+  };
+
+  const handleProfileUpdated = (updatedProfile) => {
+    setHouseholdContext((current) => {
+      if (!current) return current;
+      return {
+        ...current,
+        me: updatedProfile,
+        profilesById: {
+          ...current.profilesById,
+          [updatedProfile.id]: updatedProfile,
+        },
+      };
+    });
+    setExpenses((current) => current.map((expense) => (
+      expense.userId === updatedProfile.id ? { ...expense, name: updatedProfile.nickname } : expense
+    )));
+  };
+
+  const handleSignOut = async () => {
+    try {
+      await signOut();
+      setDialogOpen(false);
+      notify('로그아웃했어요.');
+    } catch (err) {
+      notify(err.message);
+    }
+  };
+
+  if (!isSupabaseConfigured) {
+    return (
+      <div className="entry-shell">
+        <main className="entry-card">
+          <div className="entry-brand"><span className="brand-mark">잉</span><span>잉꼬</span></div>
+          <div className="entry-header">
+            <h1>Supabase 설정이 필요해요</h1>
+            <p>프로젝트 루트의 <code>.env</code> 파일에 <code>VITE_SUPABASE_URL</code>과 <code>VITE_SUPABASE_PUBLISHABLE_KEY</code>를 입력해 주세요.</p>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  if (authLoading || (userId && contextLoading && !householdContext)) {
+    return (
+      <div className="entry-shell">
+        <div className="loading-card" role="status" aria-live="polite">
+          <span className="brand-mark">잉</span>
+          <p>가계부를 불러오는 중…</p>
+        </div>
+        <Toast message={toast} />
+      </div>
+    );
+  }
+
+  if (!session) {
+    return (
+      <>
+        <Auth onNotify={notify} />
+        <Toast message={toast} />
+      </>
+    );
+  }
+
+  if (!householdContext?.household) {
+    return (
+      <>
+        <HouseholdSetup
+          profile={householdContext?.me}
+          initialError={contextError}
+          onConnected={loadWorkspace}
+          onNotify={notify}
+        />
+        <Toast message={toast} />
+      </>
+    );
+  }
+
+  const { household, me, partner } = householdContext;
+
+  return (
+    <>
+      <Routes>
+        <Route
+          path="/"
+          element={(
+            <Dashboard
+              expenses={expenses}
+              household={household}
+              me={me}
+              partner={partner}
+              onAddExpense={openNewExpense}
+            />
+          )}
+        />
+        <Route
+          path="/expenses"
+          element={(
+            <Expenses
+              expenses={expenses}
+              household={household}
+              me={me}
+              partner={partner}
+              onAddExpense={openNewExpense}
+              onEditExpense={openEditExpense}
+              onDeleteExpense={deleteExpense}
+            />
+          )}
+        />
+        <Route
+          path="/settings"
+          element={(
+            <Settings
+              userEmail={session.user?.email}
+              household={household}
+              me={me}
+              partner={partner}
+              onProfileUpdated={handleProfileUpdated}
+              onSignOut={handleSignOut}
+              onNotify={notify}
+            />
+          )}
+        />
+        <Route
+          path="*"
+          element={(
+            <Dashboard
+              expenses={expenses}
+              household={household}
+              me={me}
+              partner={partner}
+              onAddExpense={openNewExpense}
+            />
+          )}
+        />
+      </Routes>
+      <ExpenseDialog
+        open={dialogOpen}
+        expense={dialogExpense}
+        history={expenses}
+        onClose={() => setDialogOpen(false)}
+        onSave={saveExpense}
+      />
+      <Toast message={toast} />
+    </>
+  );
+};
+
+export default App;

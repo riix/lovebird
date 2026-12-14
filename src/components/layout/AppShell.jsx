@@ -1,0 +1,62 @@
+import Icon from './Icon.jsx';
+import { NavLink, useNavigate } from 'react-router-dom';
+
+const navItems = [
+  { label: '대시보드', icon: 'home', to: '/' },
+  { label: '지출 내역', icon: 'list', to: '/expenses' },
+];
+
+const AppShell = ({ children, household, me, partner }) => {
+  const navigate = useNavigate();
+  const myName = me?.nickname || '나';
+  const myInitial = myName.slice(0, 1);
+  const partnerInitial = partner ? partner.nickname.slice(0, 1) : '?';
+  const householdName = household?.name || '우리의 가계부';
+  const householdSubtitle = partner ? `${myName} · ${partner.nickname}` : '상대방 초대 대기 중';
+
+  return (
+    <div className="app-shell">
+      <aside className="sidebar">
+        <NavLink className="brand" to="/" aria-label="잉꼬 홈"><span className="brand-mark">잉</span><span>잉꼬</span></NavLink>
+        <div className="household-switch">
+          <span className="household-avatars"><i>{myInitial}</i><i>{partnerInitial}</i></span>
+          <span><b>{householdName}</b><small>{householdSubtitle}</small></span>
+          <span className="switch-caret">⌄</span>
+        </div>
+        <nav className="side-nav" aria-label="주 메뉴">
+          <p className="nav-caption">가계부</p>
+          {navItems.map((item) => (
+            <NavLink key={item.label} end={item.to === '/'} className={({ isActive }) => `nav-item${isActive ? ' is-active' : ''}`} to={item.to}>
+              <Icon name={item.icon} />
+              <span>{item.label}</span>
+              {item.to === '/' && <span className="nav-dot" />}
+            </NavLink>
+          ))}
+          <p className="nav-caption nav-caption-spaced">관리</p>
+          <NavLink className={({ isActive }) => `nav-item${isActive ? ' is-active' : ''}`} to="/settings"><Icon name="settings" /><span>설정</span></NavLink>
+        </nav>
+        <div className="sidebar-bottom">
+          <div className="privacy-note"><span className="privacy-lock">✓</span><span>각자 기록하고<br />서로 편하게 확인해요</span></div>
+          <button type="button" className="profile-button" onClick={() => navigate('/settings')}>
+            <span className="avatar avatar-me">{myInitial}</span>
+            <span><b>{myName}</b><small>개인 설정</small></span>
+            <Icon name="dots" size={18} />
+          </button>
+        </div>
+      </aside>
+      <main className="main-area">
+        <header className="mobile-header">
+          <NavLink className="brand" to="/"><span className="brand-mark">잉</span><span>잉꼬</span></NavLink>
+          <span className="household-mini"><i>{myInitial}</i><i>{partnerInitial}</i></span>
+        </header>
+        {children}
+      </main>
+      <nav className="mobile-nav" aria-label="모바일 메뉴">
+        {navItems.slice(0, 2).map((item) => <NavLink key={item.label} end={item.to === '/'} to={item.to}><Icon name={item.icon} size={21} /><span>{item.label}</span></NavLink>)}
+        <NavLink to="/settings"><Icon name="settings" size={21} /><span>설정</span></NavLink>
+      </nav>
+    </div>
+  );
+};
+
+export default AppShell;

@@ -1,0 +1,192 @@
+import { useEffect, useMemo, useState } from 'react';
+import { categories } from '../../constants/categories.js';
+import CategoryIcon from './CategoryIcon.jsx';
+
+const today = () => {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+};
+
+const ExpenseDialog = ({ open, expense, history = [], onClose, onSave }) => {
+  const [amount, setAmount] = useState('');
+  const [category, setCategory] = useState(categories[0].label);
+  const [memo, setMemo] = useState('');
+  const [date, setDate] = useState(today());
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [suggestionsOpen, setSuggestionsOpen] = useState(false);
+  const [activeSuggestion, setActiveSuggestion] = useState(-1);
+  const [dismissedMemos, setDismissedMemos] = useState([]);
+
+  const memoHistory = useMemo(() => {
+    const seen = new Set();
+    return [...history]
+      .sort((a, b) => `${b.date} ${b.time || ''}`.localeCompare(`${a.date} ${a.time || ''}`))
+      .flatMap((item) => {
+        const value = (item.memo || '').trim();
+        const key = value.toLocaleLowerCase('ko-KR');
+        if (!value || seen.has(key)) return [];
+        seen.add(key);
+        return [{ value, category: item.category }];
+      });
+  }, [history]);
+
+  const suggestions = useMemo(() => {
+    const query = memo.trim().toLocaleLowerCase('ko-KR');
+    return memoHistory
+      .filter((item) => !dismissedMemos.includes(item.value.toLocaleLowerCase('ko-KR')))
+      .filter((item) => !query || item.value.toLocaleLowerCase('ko-KR').includes(query))
+      .slice(0, 6);
+  }, [memo, memoHistory, dismissedMemos]);
+
+  useEffect(() => {
+    if (!open) return;
+    setAmount(expense ? String(expense.amount) : '');
+    setCategory(expense?.category || categories[0].label);
+    setMemo(expense?.memo ?? '');
+    setDate(expense?.date || today());
+    setError('');
+    setSaving(false);
+    setSuggestionsOpen(false);
+    setActiveSuggestion(-1);
+  }, [open, expense]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKeyDown = (event) => { if (event.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  const submit = async (event) => {
+    event.preventDefault();
+    const value = Number(amount.replaceAll(',', ''));
+    if (!Number.isSafeInteger(value) || value < 1) { setError('1원 이상의 금액을 입력해 주세요.'); return; }
+    if (!date) { setError('지출 날짜를 선택해 주세요.'); return; }
+    const memoKey = memo.trim().toLocaleLowerCase('ko-KR');
+    setDismissedMemos((current) => current.filter((item) => item !== memoKey));
+    setSaving(true);
+    setError('');
+    try {
+      await onSave({ amount: value, category, memo: memo.trim(), date });
+    } catch (err) {
+      setError(err?.message || '저장에 실패했습니다.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const selectSuggestion = (suggestion) => {
+    setMemo(suggestion.value);
+    if (suggestion.category) setCategory(suggestion.category);
+    setSuggestionsOpen(false);
+    setActiveSuggestion(-1);
+  };
+
+  const dismissSuggestion = (suggestion) => {
+    const key = suggestion.value.toLocaleLowerCase('ko-KR');
+    setDismissedMemos((current) => current.includes(key) ? current : [...current, key]);
+    setActiveSuggestion(-1);
+    setSuggestionsOpen(true);
+  };
+
+  const handleMemoKeyDown = (event) => {
+    if (!suggestionsOpen || !suggestions.length) {
+      if (event.key === 'ArrowDown') setSuggestionsOpen(true);
+      return;
+    }
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      setActiveSuggestion((current) => (current + 1) % suggestions.length);
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      setActiveSuggestion((current) => current <= 0 ? suggestions.length - 1 : current - 1);
+    } else if (event.key === 'Enter' && activeSuggestion >= 0) {
+      event.preventDefault();
+      selectSuggestion(suggestions[activeSuggestion]);
+    } else if (event.key === 'Escape') {
+      event.stopPropagation();
+      setSuggestionsOpen(false);
+      setActiveSuggestion(-1);
+    }
+  };
+
+  return <div className="dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    <section className="expense-dialog" role="dialog" aria-modal="true" aria-labelledby="expense-dialog-title">
+      <div className="dialog-heading"><div><span className="eyebrow">나의 기록</span><h2 id="expense-dialog-title">{expense ? '지출 수정' : '지출 기록'}</h2></div><button className="dialog-close" type="button" aria-label="닫기" onClick={onClose}>×</button></div>
+      <form onSubmit={submit}>
+        <label className="field-label" htmlFor="expense-amount">얼마를 썼나요?</label><div className="amount-input-wrap"><input id="expense-amount" autoFocus inputMode="numeric" autoComplete="off" placeholder="0" value={amount} onChange={(event) => setAmount(event.target.value.replace(/[^\d,]/g, ''))} /><span>원</span></div>
+        <div className="field-label" id="expense-category-label">카테고리</div>
+        <div className="category-picker" role="group" aria-labelledby="expense-category-label">
+          {categories.map((item) => (
+            <button
+              className={`category-choice${category === item.label ? ' is-selected' : ''}`}
+              key={item.id}
+              type="button"
+              aria-pressed={category === item.label}
+              onClick={() => setCategory(item.label)}
+              style={{ '--category-color': item.color }}
+            >
+              <span className="category-choice-icon"><CategoryIcon name={item.icon} /></span>
+              <span>{item.label}</span>
+            </button>
+          ))}
+        </div>
+        <label className="field-label" htmlFor="expense-memo">메모 <span>선택</span></label>
+        <div className="memo-autocomplete">
+          <input
+            className="text-input"
+            id="expense-memo"
+            maxLength={200}
+            placeholder="이전 기록 검색 또는 새 메모 입력"
+            value={memo}
+            autoComplete="off"
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded={suggestionsOpen && suggestions.length > 0}
+            aria-controls="expense-memo-options"
+            aria-activedescendant={activeSuggestion >= 0 ? `memo-option-${activeSuggestion}` : undefined}
+            onFocus={() => setSuggestionsOpen(true)}
+            onBlur={() => { setSuggestionsOpen(false); setActiveSuggestion(-1); }}
+            onKeyDown={handleMemoKeyDown}
+            onChange={(event) => { setMemo(event.target.value); setSuggestionsOpen(true); setActiveSuggestion(-1); }}
+          />
+          {suggestionsOpen && suggestions.length > 0 && (
+            <div className="memo-suggestions" id="expense-memo-options" role="listbox" aria-label="이전 메모">
+              {suggestions.map((suggestion, index) => (
+                <div className="memo-suggestion-row" key={suggestion.value} role="presentation">
+                  <button
+                    className={`memo-suggestion${activeSuggestion === index ? ' is-active' : ''}`}
+                    id={`memo-option-${index}`}
+                    type="button"
+                    role="option"
+                    aria-selected={activeSuggestion === index}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => selectSuggestion(suggestion)}
+                  >
+                    <span>{suggestion.value}</span><small>{suggestion.category}</small>
+                  </button>
+                  <button
+                    className="memo-suggestion-delete"
+                    type="button"
+                    aria-label={`${suggestion.value} 자동완성 항목 삭제`}
+                    title="자동완성 목록에서 삭제"
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => dismissSuggestion(suggestion)}
+                  >×</button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+        <label className="field-label" htmlFor="expense-date">날짜</label><input className="text-input" id="expense-date" type="date" value={date} onChange={(event) => setDate(event.target.value)} />
+        {error && <p className="form-error" role="alert">{error}</p>}
+        <div className="dialog-actions"><button className="button-secondary" type="button" onClick={onClose} disabled={saving}>취소</button><button className="button-primary" type="submit" disabled={saving}>{saving ? '저장 중…' : expense ? '수정 저장' : '기록하기'}</button></div>
+      </form>
+    </section>
+  </div>;
+};
+
+export default ExpenseDialog;
