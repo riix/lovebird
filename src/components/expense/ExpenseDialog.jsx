@@ -7,7 +7,7 @@ const today = () => {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 };
 
-const ExpenseDialog = ({ open, expense, history = [], onClose, onSave }) => {
+const ExpenseDialog = ({ open, expense, history = [], currentUserId, onClose, onSave }) => {
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState(categories[0].label);
   const [memo, setMemo] = useState('');
@@ -21,6 +21,7 @@ const ExpenseDialog = ({ open, expense, history = [], onClose, onSave }) => {
   const memoHistory = useMemo(() => {
     const seen = new Set();
     return [...history]
+      .filter((item) => item.userId === currentUserId)
       .sort((a, b) => `${b.date} ${b.time || ''}`.localeCompare(`${a.date} ${a.time || ''}`))
       .flatMap((item) => {
         const value = (item.memo || '').trim();
@@ -29,7 +30,7 @@ const ExpenseDialog = ({ open, expense, history = [], onClose, onSave }) => {
         seen.add(key);
         return [{ value, category: item.category }];
       });
-  }, [history]);
+  }, [history, currentUserId]);
 
   const suggestions = useMemo(() => {
     const query = memo.trim().toLocaleLowerCase('ko-KR');

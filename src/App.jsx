@@ -288,6 +288,7 @@ const App = () => {
         open={dialogOpen}
         expense={dialogExpense}
         history={expenses}
+        currentUserId={userId}
         onClose={() => setDialogOpen(false)}
         onSave={saveExpense}
       />
