@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { acceptHouseholdInvite, createHousehold } from '../../services/household.js';
+import { HOUSEHOLD_NAME_MAX_LENGTH, acceptHouseholdInvite, createHousehold } from '../../services/household.js';
 import { signOut } from '../../services/auth.js';
 import BrandMark from '../../components/common/BrandMark.jsx';
 
@@ -110,7 +110,7 @@ const HouseholdSetup = ({ profile, initialError = '', onConnected, onNotify }) =
             <input
               id="household-name"
               className="text-input"
-              maxLength={80}
+              maxLength={HOUSEHOLD_NAME_MAX_LENGTH}
               placeholder="예: 우리의 가계부"
               value={householdName}
               onChange={(event) => setHouseholdName(event.target.value)}

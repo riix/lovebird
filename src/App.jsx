@@ -83,13 +83,13 @@ const App = () => {
     setContextError('');
     try {
       const nextContext = await getMyHouseholdContext(userId);
+      // Load expenses before showing the household, so the dashboard first renders
+      // with its final layout (charts start their in-view animation in place).
+      const rows = nextContext.household
+        ? await listExpenses(nextContext.household.id, userId, nextContext.profilesById)
+        : [];
+      setExpenses(rows);
       setHouseholdContext(nextContext);
-      if (nextContext.household) {
-        const rows = await listExpenses(nextContext.household.id, userId, nextContext.profilesById);
-        setExpenses(rows);
-      } else {
-        setExpenses([]);
-      }
     } catch (err) {
       setContextError(err.message);
       notify(err.message);
@@ -103,6 +103,13 @@ const App = () => {
   }, [loadWorkspace]);
 
   const householdId = householdContext?.household?.id || null;
+
+  const handleHouseholdUpdated = useCallback((updated) => {
+    setHouseholdContext((current) => {
+      if (!current?.household || current.household.id !== updated.id) return current;
+      return { ...current, household: { ...current.household, name: updated.name } };
+    });
+  }, []);
   const profilesById = householdContext?.profilesById;
 
   useEffect(() => {
@@ -119,8 +126,11 @@ const App = () => {
       onMemberChange: () => {
         loadWorkspace();
       },
+      onHouseholdChange: (next) => {
+        if (next?.name) handleHouseholdUpdated(next);
+      },
     });
-  }, [householdId, userId, profilesById, loadWorkspace]);
+  }, [householdId, userId, profilesById, loadWorkspace, handleHouseholdUpdated]);
 
   const openNewExpense = () => { setDialogExpense(null); setDialogOpen(true); };
   const openEditExpense = (expense) => { setDialogExpense(expense); setDialogOpen(true); };
@@ -269,6 +279,7 @@ const App = () => {
               me={me}
               partner={partner}
               onProfileUpdated={handleProfileUpdated}
+              onHouseholdUpdated={handleHouseholdUpdated}
               onSignOut={handleSignOut}
               onNotify={notify}
             />

@@ -88,7 +88,7 @@ export const deleteExpense = async (id) => {
   if (error) throw new Error(error.message);
 };
 
-export const subscribeToHouseholdChanges = (householdId, { onExpenseChange, onMemberChange }) => {
+export const subscribeToHouseholdChanges = (householdId, { onExpenseChange, onMemberChange, onHouseholdChange }) => {
   if (!supabase || !householdId) return () => {};
 
   const channel = supabase
@@ -112,6 +112,16 @@ export const subscribeToHouseholdChanges = (householdId, { onExpenseChange, onMe
         filter: `household_id=eq.${householdId}`,
       },
       () => onMemberChange?.(),
+    )
+    .on(
+      'postgres_changes',
+      {
+        event: 'UPDATE',
+        schema: 'public',
+        table: 'households',
+        filter: `id=eq.${householdId}`,
+      },
+      (payload) => onHouseholdChange?.(payload.new),
     )
     .subscribe((status, err) => {
       if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
