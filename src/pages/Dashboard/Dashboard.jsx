@@ -11,14 +11,29 @@ import MonthNav from '../../components/common/MonthNav.jsx';
 import DayOdometer from '../../components/common/DayOdometer.jsx';
 import useInView from '../../hooks/useInView.js';
 
+// Two SVG arcs on a track: mine (green) from 9 o'clock clockwise, then partner (pink).
+// pathLength=100 lets the dash lengths be plain percentages. The partner dash starts
+// where mine ends and runs to the end of the path (a dash never wraps past it).
+const DONUT_FULL_TURN = 2.4; // seconds for a full circle; each arc takes its share of it
+
 const Donut = ({ mine, total, myName, partnerName }) => {
   const minePercent = total ? Math.round((mine / total) * 100) : 0;
+  const partnerPercent = 100 - minePercent;
   return (
-    <div
-      className="donut"
-      style={{ '--mine-share': `${minePercent}%` }}
-      aria-label={`${myName} ${minePercent}%, ${partnerName} ${100 - minePercent}%`}
-    >
+    <div className="donut" role="img" aria-label={`${myName} ${minePercent}%, ${partnerName} ${partnerPercent}%`}>
+      <svg
+        className="donut-ring"
+        viewBox="0 0 120 120"
+        aria-hidden="true"
+        style={{
+          '--mine-duration': `${(minePercent / 100) * DONUT_FULL_TURN}s`,
+          '--partner-duration': `${(partnerPercent / 100) * DONUT_FULL_TURN}s`,
+        }}
+      >
+        <circle className="donut-track" cx="60" cy="60" r="52.5" pathLength="100" />
+        <circle className="donut-mine" cx="60" cy="60" r="52.5" pathLength="100" style={{ strokeDasharray: `${minePercent} 100` }} />
+        <circle className="donut-partner" cx="60" cy="60" r="52.5" pathLength="100" style={{ strokeDasharray: '100 100', strokeDashoffset: -minePercent }} />
+      </svg>
       <div className="donut-center"><b>{minePercent}<small>%</small></b><span>나의 비율</span></div>
     </div>
   );

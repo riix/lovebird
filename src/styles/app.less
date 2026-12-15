@@ -63,8 +63,12 @@
 .share-mine { background: #e9f0eb; color: #4a755e; }
 .share-partner { background: #f5ebe7; color: #a26b60; }
 .share-visual { display: flex; align-items: center; justify-content: center; gap: 13px; padding-left: 9px; border-left: 1px solid var(--color-border); }
-.donut { display: grid; width: 120px; height: 120px; flex: 0 0 120px; place-items: center; border-radius: 50%; background: conic-gradient(#618873 0 var(--mine-share), #dca293 var(--mine-share) 100%); transform: rotate(-90deg); }
-.donut-center { display: flex; width: 90px; height: 90px; align-items: center; justify-content: center; flex-direction: column; border-radius: 50%; background: #fffefa; transform: rotate(90deg); b { color: var(--color-ink); font-size: var(--font-size-md); font-weight: 700; } b small { font-size: var(--font-size-xs); font-weight: 500; } span { margin-top: 1px; color: #9a9e98; font-size: var(--font-size-xs); } }
+.donut { position: relative; display: grid; width: 120px; height: 120px; flex: 0 0 120px; place-items: center; }
+.donut-ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(180deg); circle { fill: none; stroke-width: 15; } }
+.donut-track { stroke: #eae9e3; }
+.donut-mine { stroke: #618873; }
+.donut-partner { stroke: #dca293; }
+.donut-center { display: flex; width: 90px; height: 90px; align-items: center; justify-content: center; flex-direction: column; position: relative; border-radius: 50%; background: #fffefa; b { color: var(--color-ink); font-size: var(--font-size-md); font-weight: 700; } b small { font-size: var(--font-size-xs); font-weight: 500; } span { margin-top: 1px; color: #9a9e98; font-size: var(--font-size-xs); } }
 .share-legend { display: flex; flex-direction: column; gap: 9px; white-space: nowrap; span { display: grid; grid-template-columns: 7px auto; gap: 0 5px; color: #777e78; font-size: var(--font-size-xs); } b { grid-column: 2; margin-top: 3px; color: #424844; font-size: var(--font-size-xs); font-weight: 650; } }
 .legend-dot { grid-row: span 2; width: 7px; height: 7px; margin-top: 2px; border-radius: 50%; }
 .legend-mine { background: #618873; }
@@ -82,18 +86,20 @@
 .category-track { height: 4px; margin-top: 8px; border-radius: 4px; background: #eae9e3; span { display: block; height: 100%; border-radius: inherit; opacity: .82; } }
 
 /* Dashboard charts animate when their parent section scrolls into view (useInView). */
-@property --donut-reveal { syntax: '<percentage>'; inherits: true; initial-value: 100%; }
-@property --mine-share { syntax: '<percentage>'; inherits: true; initial-value: 0%; }
 .chart-reveal {
   .total-rule span { transform-origin: left center; transition: transform .9s cubic-bezier(.22,.7,.25,1) .25s, width .6s ease; }
-  .donut { background: conic-gradient(#618873 0 ~"min(var(--mine-share), var(--donut-reveal))", #dca293 0 var(--donut-reveal), #eae9e3 0 100%); transition: --donut-reveal 1s cubic-bezier(.33,.8,.3,1) .1s, --mine-share .6s ease; }
-  .donut-center { transition: opacity .4s ease .5s; }
+  // Ring arcs are SVG strokes (dasharray), so it renders the same in every browser.
+  // Each arc's duration is proportional to its length (Donut sets the variables): one steady sweep.
+  .donut-mine { transition: stroke-dasharray var(--mine-duration) cubic-bezier(.42,0,1,1) .1s; }
+  // The partner arc always runs from the end of mine to 100, so the two never overlap or leave a gap.
+  .donut-partner { transition: stroke-dasharray var(--partner-duration) cubic-bezier(0,0,.58,1) calc(var(--mine-duration) + .1s), stroke-dashoffset var(--mine-duration) cubic-bezier(.42,0,1,1) .1s; }
+  .donut-center > * { transition: opacity .4s ease .5s; }
   .share-legend { transition: opacity .5s ease .4s, transform .5s ease .4s; }
   .category-track span { transform-origin: left center; transition: transform .8s cubic-bezier(.22,.7,.25,1), width .6s ease; transition-delay: calc(var(--reveal-order, 0) * 70ms), 0s; }
   &:not(.is-inview) {
     .total-rule span, .category-track span { transform: scaleX(0); }
-    .donut { --donut-reveal: 0%; }
-    .donut-center { opacity: 0; }
+    .donut-mine, .donut-partner { stroke-dasharray: 0 100 !important; stroke-dashoffset: 0 !important; }
+    .donut-center > * { opacity: 0; }
     .share-legend { opacity: 0; transform: translateY(6px); }
   }
 }
