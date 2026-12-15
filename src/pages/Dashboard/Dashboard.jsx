@@ -118,6 +118,28 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense }) => {
           <div className="total-rule"><span style={{ width: `${Math.min(100, (stats.total / 350000) * 100)}%` }} /></div>
         </section>
 
+        <section className="recent-section">
+          <div className="section-heading">
+            <div><h2>최근 지출</h2><p>둘의 기록을 시간순으로 모았어요</p></div>
+            <Link className="text-link" to="/expenses">전체 보기 <Icon name="arrow" size={16} /></Link>
+          </div>
+          <div className="expense-list">
+            {recent.map((expense, index) => {
+              const category = getCategory(expense.category);
+              const isFirstOfDay = index === 0 || recent[index - 1].date !== expense.date;
+              return (
+                <article className="expense-row" key={expense.id}>
+                  <span className="recent-date">{isFirstOfDay && <DayOdometer date={expense.date} />}</span>
+                  <span className="category-mark" style={{ '--category-color': category.color }} title={category.label}><CategoryIcon name={category.icon} size={19} /></span>
+                  <div className="expense-main"><b>{expense.merchant}</b><span>{expense.name} · {category.label} · {expense.time}</span></div>
+                  <b className="expense-amount">−{formatCurrency(expense.amount)}<small>원</small></b>
+                </article>
+              );
+            })}
+            {!recent.length && <p className="dashboard-empty">이 달에는 아직 기록된 지출이 없어요.</p>}
+          </div>
+        </section>
+
         <section className="people-section" aria-label="개인별 지출">
           <div className="section-heading">
             <div><h2>각자의 지출</h2><p>{monthLabel}, 누가 얼마나 썼는지</p></div>
@@ -150,28 +172,6 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense }) => {
         </section>
 
         <div className="lower-grid">
-          <section className="recent-section">
-            <div className="section-heading">
-              <div><h2>최근 지출</h2><p>둘의 기록을 시간순으로 모았어요</p></div>
-              <Link className="text-link" to="/expenses">전체 보기 <Icon name="arrow" size={16} /></Link>
-            </div>
-            <div className="expense-list">
-              {recent.map((expense, index) => {
-                const category = getCategory(expense.category);
-                const isFirstOfDay = index === 0 || recent[index - 1].date !== expense.date;
-                return (
-                  <article className="expense-row" key={expense.id}>
-                    <span className="recent-date">{isFirstOfDay && <DayOdometer date={expense.date} size="sm" />}</span>
-                    <span className="category-mark" style={{ '--category-color': category.color }} title={category.label}><CategoryIcon name={category.icon} size={19} /></span>
-                    <div className="expense-main"><b>{expense.merchant}</b><span>{expense.name} · {category.label} · {expense.time}</span></div>
-                    <b className="expense-amount">−{formatCurrency(expense.amount)}<small>원</small></b>
-                  </article>
-                );
-              })}
-              {!recent.length && <p className="dashboard-empty">이 달에는 아직 기록된 지출이 없어요.</p>}
-            </div>
-          </section>
-
           <section className="category-section" id="category-statistics">
             <div className="section-heading">
               <div><h2>어디에 썼을까요</h2><p>카테고리별 지출 · {comparison.isCurrent ? `지난달 ${comparison.prevEndDay}일까지와 비교` : '지난달과 비교'}</p></div>
