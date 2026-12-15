@@ -23,49 +23,65 @@ const Donut = ({ mine, total, myName, partnerName }) => {
   );
 };
 
-// Rolls every digit up from 0 to the value, starting at the ones digit and moving left.
-// The parent remounts it (key) on each new total, so a month change also counts up from 0.
+const ODOMETER_DURATION = 2200;
+const easeOutCubic = (t) => 1 - (1 - t) ** 3;
+
+// Wheel positions like a real odometer: the ones wheel turns continuously and each
+// higher wheel only turns while the wheel to its right rolls from 9 to the next 0.
+const wheelPositions = (value) => {
+  const positions = [];
+  let lower = value % 10;
+  positions.push(lower);
+  for (let place = 1; 10 ** place <= Math.max(1, value); place += 1) {
+    const base = Math.floor(value / 10 ** place) % 10;
+    const position = base + (lower > 9 ? lower - 9 : 0);
+    positions.push(position);
+    lower = position;
+  }
+  return positions; // ones first
+};
+
+// Counts up from a single 0 to the total; digits and commas join on the left as it grows.
+// The parent remounts it (key) on each new total, so a month change also starts from 0.
 const Odometer = ({ value }) => {
-  const [ready, setReady] = useState(false);
-  const characters = String(value).split('');
-  const digitCount = characters.filter((character) => /\d/.test(character)).length;
-  let digitIndex = 0;
+  const reduceMotion = typeof window !== 'undefined'
+    && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const [current, setCurrent] = useState(reduceMotion ? value : 0);
 
   useEffect(() => {
-    // Two frames so the browser paints the 0 state before the transition starts.
-    let second;
-    const first = window.requestAnimationFrame(() => {
-      second = window.requestAnimationFrame(() => setReady(true));
-    });
-    return () => {
-      window.cancelAnimationFrame(first);
-      window.cancelAnimationFrame(second);
+    if (reduceMotion || !value) return undefined;
+    let frame;
+    const start = performance.now();
+    const tick = (now) => {
+      const t = Math.min(1, (now - start) / ODOMETER_DURATION);
+      // Log scale so each extra digit gets about the same screen time (0 → 9 → 99 → 999 …).
+      setCurrent(t === 1 ? value : (value + 1) ** easeOutCubic(t) - 1);
+      if (t < 1) frame = window.requestAnimationFrame(tick);
     };
-  }, []);
+    frame = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(frame);
+  }, [value, reduceMotion]);
+
+  const positions = wheelPositions(current);
+  // Reserve the final width so ₩ and 원 stay put while digits join on the left.
+  const finalDigits = String(Math.max(0, Math.round(value))).length;
+  const finalWidth = finalDigits * 0.58 + Math.floor((finalDigits - 1) / 3) * 0.26;
+  const cells = [];
+  positions.forEach((position, place) => {
+    if (place > 0 && place % 3 === 0) cells.unshift(<span className="odometer-separator" key={`c${place}`}>,</span>);
+    cells.unshift(
+      <span className="odometer-digit-window" key={`d${place}`}>
+        <span className="odometer-digit-strip" style={{ transform: `translateY(-${position * 1.1}em)` }}>
+          {'01234567890'.split('').map((digit, index) => <span key={index}>{digit}</span>)}
+        </span>
+      </span>,
+    );
+  });
 
   return (
-    <span className="odometer">
-      <span className="sr-only">{value}</span>
-      <span className="odometer-visual" aria-hidden="true">
-        {characters.map((character, index) => {
-          if (!/\d/.test(character)) return <span className="odometer-separator" key={index}>{character}</span>;
-          const fromRight = digitCount - 1 - digitIndex;
-          digitIndex += 1;
-          return (
-            <span className="odometer-digit-window" key={index}>
-              <span
-                className="odometer-digit-strip"
-                style={{
-                  transform: ready ? `translateY(-${Number(character) * 1.1}em)` : 'translateY(0)',
-                  transitionDelay: ready ? `${fromRight * 110}ms` : '0ms',
-                }}
-              >
-                {'0123456789'.split('').map((digit) => <span key={digit}>{digit}</span>)}
-              </span>
-            </span>
-          );
-        })}
-      </span>
+    <span className="odometer" style={{ minWidth: `${finalWidth}em` }}>
+      <span className="sr-only">{formatCurrency(value)}</span>
+      <span className="odometer-visual" aria-hidden="true">{cells}</span>
     </span>
   );
 };
@@ -123,7 +139,7 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense }) => {
           </div>
           <div className="total-amount">
             <span className="currency-sign">₩</span>
-            <Odometer key={`${month}-${stats.total}`} value={formatCurrency(stats.total)} />
+            <Odometer key={`${month}-${stats.total}`} value={stats.total} />
             <span className="won-label">원</span>
           </div>
           <div className="total-foot">
