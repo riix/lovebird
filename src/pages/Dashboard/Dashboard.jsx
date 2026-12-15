@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import AppShell from '../../components/layout/AppShell.jsx';
 import Icon from '../../components/layout/Icon.jsx';
@@ -23,55 +23,29 @@ const Donut = ({ mine, total, myName, partnerName }) => {
   );
 };
 
-const ODOMETER_DURATION = 2200;
-const ODOMETER_STEP = 90;
-const easeOutCubic = (t) => 1 - (1 - t) ** 3;
+const ODOMETER_STAGGER = 0.14; // seconds between columns, starting from the ones place
 
-// One digit wheel. When its digit changes, the old digit slides up and out while the
-// new one rises in from below, so the count always reads as going up.
-const OdometerDigit = ({ digit }) => {
-  const previous = useRef(digit);
-  const [roll, setRoll] = useState(null);
-
-  useEffect(() => {
-    if (previous.current === digit) return;
-    setRoll((current) => ({ from: previous.current, id: (current?.id || 0) + 1 }));
-    previous.current = digit;
-  }, [digit]);
-
-  return (
-    <span className="odometer-digit-window">
-      {roll
-        ? <span className="odometer-digit-roll" key={roll.id}><span>{roll.from}</span><span>{digit}</span></span>
-        : <span className="odometer-digit-roll is-still"><span>{digit}</span></span>}
-    </span>
-  );
-};
-
-// Counts up from a single 0 to the total; digits and commas join on the left as it grows.
-// The parent remounts it (key) on each new total, so a month change also starts from 0.
+// Each column is its own wheel: columns switch on one at a time from the ones place
+// leftward, and each rolls up from 0 to its own digit. They overlap rather than wait.
+// The parent remounts it (key) on each new total, so a month change replays it.
 const Odometer = ({ value }) => {
-  const reduceMotion = typeof window !== 'undefined'
-    && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  const [current, setCurrent] = useState(reduceMotion ? value : 0);
-
-  useEffect(() => {
-    if (reduceMotion || !value) return undefined;
-    const start = performance.now();
-    const timer = window.setInterval(() => {
-      const t = Math.min(1, (performance.now() - start) / ODOMETER_DURATION);
-      // Log scale so each extra digit gets about the same screen time (0 → 9 → 99 → 999 …).
-      setCurrent(t === 1 ? value : Math.floor((value + 1) ** easeOutCubic(t) - 1));
-      if (t === 1) window.clearInterval(timer);
-    }, ODOMETER_STEP);
-    return () => window.clearInterval(timer);
-  }, [value, reduceMotion]);
-
-  const digits = String(current).split('').reverse();
+  const digits = String(Math.max(0, Math.round(value))).split('').reverse(); // ones first
   const cells = [];
   digits.forEach((digit, place) => {
-    if (place > 0 && place % 3 === 0) cells.unshift(<span className="odometer-separator" key={`c${place}`}>,</span>);
-    cells.unshift(<OdometerDigit digit={digit} key={`d${place}`} />);
+    const delay = `${place * ODOMETER_STAGGER}s`;
+    if (place > 0 && place % 3 === 0) {
+      cells.unshift(<span className="odometer-separator" key={`c${place}`} style={{ animationDelay: delay }}>,</span>);
+    }
+    cells.unshift(
+      <span className="odometer-digit-window" key={`d${place}`} style={{ animationDelay: delay }}>
+        <span
+          className="odometer-digit-strip"
+          style={{ transform: `translateY(-${Number(digit) * 1.1}em)`, animationDelay: delay }}
+        >
+          {'0123456789'.split('').map((label) => <span key={label}>{label}</span>)}
+        </span>
+      </span>,
+    );
   });
 
   return (

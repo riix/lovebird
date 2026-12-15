@@ -40,12 +40,13 @@
 .total-amount { display: flex; justify-content: flex-end; align-items: baseline; gap: 6px; margin-top: 16px; color: #fff; font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -1.4px; }
 .odometer { display: inline-flex; align-items: flex-start; font-family: @font-latin; font-size: var(--font-size-display); font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; letter-spacing: 0; }
 .odometer-visual { display: inline-flex; align-items: flex-start; height: 1.1em; }
-.odometer-digit-window { display: inline-block; width: .58em; height: 1.1em; overflow: hidden; vertical-align: top; animation: odometer-cell-in .22s ease-out; }
-@keyframes odometer-cell-in { from { opacity: 0; transform: translateX(-.15em); } }
-.odometer-digit-roll { display: flex; flex-direction: column; animation: odometer-roll-up .16s cubic-bezier(.3,.7,.3,1) forwards; > span { display: block; height: 1.1em; line-height: 1.1em; text-align: center; } &.is-still { animation: none; } }
-@keyframes odometer-roll-up { from { transform: translateY(0); } to { transform: translateY(-1.1em); } }
-@media (prefers-reduced-motion: reduce) { .odometer-digit-window, .odometer-separator { animation: none; } .odometer-digit-roll { animation: none; transform: translateY(-1.1em); } }
-.odometer-separator { display: inline-block; width: .26em; height: 1.1em; line-height: 1.1em; text-align: center; animation: odometer-cell-in .22s ease-out; }
+.odometer-digit-window { display: inline-block; width: .58em; height: 1.1em; overflow: hidden; vertical-align: top; animation: odometer-cell-on .18s ease-out both; }
+.odometer-separator { display: inline-block; width: .26em; height: 1.1em; line-height: 1.1em; text-align: center; animation: odometer-cell-on .18s ease-out both; }
+// The strip's own inline transform is the target digit; the animation only supplies the 0 start.
+.odometer-digit-strip { display: flex; flex-direction: column; will-change: transform; animation: odometer-count-up .9s cubic-bezier(.22,.7,.25,1) both; > span { display: block; height: 1.1em; line-height: 1.1em; text-align: center; } }
+@keyframes odometer-cell-on { from { opacity: 0; } }
+@keyframes odometer-count-up { from { transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .odometer-digit-window, .odometer-separator, .odometer-digit-strip { animation: none; } }
 .won-label { color: #c6d6cc; font-size: var(--font-size-lg); font-weight: 450; letter-spacing: 0; }
 .total-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; color: rgba(255,255,255,.7); font-size: var(--font-size-xs); }
 .total-note b { color: #e9cbb1; font-weight: 700; }
