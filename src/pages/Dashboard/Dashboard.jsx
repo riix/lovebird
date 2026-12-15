@@ -23,34 +23,48 @@ const Donut = ({ mine, total, myName, partnerName }) => {
   );
 };
 
+// Rolls every digit up from 0 to the value, starting at the ones digit and moving left.
+// The parent remounts it (key) on each new total, so a month change also counts up from 0.
 const Odometer = ({ value }) => {
   const [ready, setReady] = useState(false);
   const characters = String(value).split('');
+  const digitCount = characters.filter((character) => /\d/.test(character)).length;
+  let digitIndex = 0;
 
   useEffect(() => {
-    const frame = window.requestAnimationFrame(() => setReady(true));
-    return () => window.cancelAnimationFrame(frame);
+    // Two frames so the browser paints the 0 state before the transition starts.
+    let second;
+    const first = window.requestAnimationFrame(() => {
+      second = window.requestAnimationFrame(() => setReady(true));
+    });
+    return () => {
+      window.cancelAnimationFrame(first);
+      window.cancelAnimationFrame(second);
+    };
   }, []);
 
   return (
     <span className="odometer">
       <span className="sr-only">{value}</span>
       <span className="odometer-visual" aria-hidden="true">
-        {characters.map((character, index) => (/\d/.test(character)
-          ? (
+        {characters.map((character, index) => {
+          if (!/\d/.test(character)) return <span className="odometer-separator" key={index}>{character}</span>;
+          const fromRight = digitCount - 1 - digitIndex;
+          digitIndex += 1;
+          return (
             <span className="odometer-digit-window" key={index}>
               <span
                 className="odometer-digit-strip"
                 style={{
                   transform: ready ? `translateY(-${Number(character) * 1.1}em)` : 'translateY(0)',
-                  transitionDelay: ready ? `${index * 85}ms` : '0ms',
+                  transitionDelay: ready ? `${fromRight * 110}ms` : '0ms',
                 }}
               >
                 {'0123456789'.split('').map((digit) => <span key={digit}>{digit}</span>)}
               </span>
             </span>
-          )
-          : <span className="odometer-separator" key={index}>{character}</span>))}
+          );
+        })}
       </span>
     </span>
   );
@@ -109,7 +123,7 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense }) => {
           </div>
           <div className="total-amount">
             <span className="currency-sign">₩</span>
-            <Odometer value={formatCurrency(stats.total)} />
+            <Odometer key={`${month}-${stats.total}`} value={formatCurrency(stats.total)} />
             <span className="won-label">원</span>
           </div>
           <div className="total-foot">
