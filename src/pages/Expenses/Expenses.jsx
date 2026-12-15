@@ -98,7 +98,7 @@ const Expenses = ({ expenses, household, me, partner, onAddExpense, onEditExpens
             const gapLabel = index > 0 ? getGapLabel(days[index - 1][0], date) : null;
             return (
             <Fragment key={date}>
-            {gapLabel && <div className="history-gap" role="separator"><span>{gapLabel}</span></div>}
+            {gapLabel && <div className="history-gap" role="separator"><b aria-hidden="true">...</b><span>{gapLabel}</span></div>}
             <div className="history-day">
               <div className="history-date">
                 <DayOdometer date={date} />
