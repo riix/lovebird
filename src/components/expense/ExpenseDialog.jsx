@@ -1,11 +1,14 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { categories, defaultCategoryId, getCategory } from '../../constants/categories.js';
 import CategoryIcon from './CategoryIcon.jsx';
+import { createKoreanMatcher } from '../../utils/hangul.js';
 
 const today = () => {
   const now = new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 };
+
+const MAX_MEMO_SUGGESTIONS = 10;
 
 const ExpenseDialog = ({ open, expense, history = [], currentUserId, onClose, onSave }) => {
   const [amount, setAmount] = useState('');
@@ -33,11 +36,11 @@ const ExpenseDialog = ({ open, expense, history = [], currentUserId, onClose, on
   }, [history, currentUserId]);
 
   const suggestions = useMemo(() => {
-    const query = memo.trim().toLocaleLowerCase('ko-KR');
+    const matches = createKoreanMatcher(memo);
     return memoHistory
       .filter((item) => !dismissedMemos.includes(item.value.toLocaleLowerCase('ko-KR')))
-      .filter((item) => !query || item.value.toLocaleLowerCase('ko-KR').includes(query))
-      .slice(0, 6);
+      .filter((item) => matches(item.value))
+      .slice(0, MAX_MEMO_SUGGESTIONS);
   }, [memo, memoHistory, dismissedMemos]);
 
   useEffect(() => {
