@@ -1,5 +1,5 @@
 .expense-list { margin-top: 5px; }
 .expense-row { display: flex; align-items: center; min-height: 67px; gap: 12px; border-bottom: 1px solid #efeee8; &:last-child { border-bottom: 0; } }
-.category-mark { display: grid; flex: 0 0 37px; width: 37px; height: 37px; place-items: center; border-radius: 12px; background: color-mix(in srgb, var(--category-color) 13%, white); color: var(--category-color); font-size: 14px; font-weight: 700; }
-.expense-main { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 5px; b { overflow: hidden; color: var(--color-text); font-size: 12px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; } span { color: var(--color-muted); font-size: 11px; } }
-.expense-amount { flex: 0 0 auto; color: var(--color-ink); font-size: 12px; font-variant-numeric: tabular-nums; letter-spacing: -.3px; small { padding-left: 2px; color: var(--color-muted); font-size: 11px; font-weight: 500; } }
+.category-mark { display: grid; flex: 0 0 37px; width: 37px; height: 37px; place-items: center; border-radius: 12px; background: color-mix(in srgb, var(--category-color) 13%, white); color: var(--category-color); font-size: var(--font-size-sm); font-weight: 700; }
+.expense-main { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 5px; b { overflow: hidden; color: var(--color-text); font-size: var(--font-size-xs); font-weight: 650; text-overflow: ellipsis; white-space: nowrap; } span { color: var(--color-muted); font-size: var(--font-size-xs); } }
+.expense-amount { flex: 0 0 auto; color: var(--color-ink); font-size: var(--font-size-xs); font-variant-numeric: tabular-nums; letter-spacing: -.3px; small { padding-left: 2px; color: var(--color-muted); font-size: var(--font-size-xs); font-weight: 500; } }
