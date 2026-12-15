@@ -18,7 +18,7 @@ const AppShell = ({ children, household, me, partner }) => {
   return (
     <div className="app-shell">
       <aside className="sidebar">
-        <NavLink className="brand" to="/" aria-label="잉꼬 홈"><BrandMark /><span>잉꼬</span></NavLink>
+        <NavLink className="brand" to="/" aria-label="커플 가계부 잉꼬 홈"><BrandMark /><span>커플 가계부 잉꼬</span></NavLink>
         <div className="household-switch">
           <span className="household-avatars"><i>{myInitial}</i><i>{partnerInitial}</i></span>
           <span><b>{householdName}</b><small>{householdSubtitle}</small></span>
@@ -47,7 +47,7 @@ const AppShell = ({ children, household, me, partner }) => {
       </aside>
       <main className="main-area">
         <header className="mobile-header">
-          <NavLink className="brand" to="/"><BrandMark /><span>잉꼬</span></NavLink>
+          <NavLink className="brand" to="/"><BrandMark /><span>커플 가계부 잉꼬</span></NavLink>
           <span className="household-mini"><i>{myInitial}</i><i>{partnerInitial}</i></span>
         </header>
         {children}

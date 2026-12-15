@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { signInWithEmail, signInWithGoogle, signUpWithEmail } from '../../services/auth.js';
+import { NICKNAME_MAX_LENGTH, nicknameLength, signInWithEmail, signInWithGoogle, signUpWithEmail } from '../../services/auth.js';
 import BrandMark from '../../components/common/BrandMark.jsx';
 
 const Auth = ({ onNotify }) => {
@@ -29,6 +29,11 @@ const Auth = ({ onNotify }) => {
       } else {
         if (!nickname.trim()) {
           setError('상대방에게 보일 닉네임을 입력해 주세요.');
+          setSubmitting(false);
+          return;
+        }
+        if (nicknameLength(nickname) > NICKNAME_MAX_LENGTH) {
+          setError(`닉네임은 ${NICKNAME_MAX_LENGTH}자 이하로 입력해 주세요.`);
           setSubmitting(false);
           return;
         }
@@ -65,7 +70,7 @@ const Auth = ({ onNotify }) => {
       <main className="entry-card" aria-labelledby="auth-title">
         <div className="entry-brand">
           <BrandMark />
-          <span>잉꼬</span>
+          <span>커플 가계부 잉꼬</span>
         </div>
         <div className="entry-header">
           <h1 id="auth-title">{mode === 'login' ? '우리의 가계부에 들어가기' : '새 계정 만들기'}</h1>
@@ -100,8 +105,8 @@ const Auth = ({ onNotify }) => {
               <input
                 id="auth-nickname"
                 className="text-input"
-                maxLength={40}
-                placeholder="상대방에게 보일 이름 (예: 민지)"
+                maxLength={NICKNAME_MAX_LENGTH}
+                placeholder={`상대방에게 보일 이름 (${NICKNAME_MAX_LENGTH}자 이내)`}
                 value={nickname}
                 onChange={(event) => setNickname(event.target.value)}
                 disabled={submitting}

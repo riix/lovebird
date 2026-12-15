@@ -76,7 +76,7 @@ const HouseholdSetup = ({ profile, initialError = '', onConnected, onNotify }) =
       <main className="entry-card" aria-labelledby="setup-title">
         <div className="entry-brand">
           <BrandMark />
-          <span>잉꼬</span>
+          <span>커플 가계부 잉꼬</span>
         </div>
         <div className="entry-header">
           <h1 id="setup-title">{profile?.nickname || '사용자'}님, 가계부를 연결할까요?</h1>
