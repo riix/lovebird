@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import AppShell from '../../components/layout/AppShell.jsx';
 import Icon from '../../components/layout/Icon.jsx';
 import ConfirmDialog from '../../components/common/ConfirmDialog.jsx';
@@ -8,6 +8,22 @@ import { formatCurrency } from '../../utils/currency.js';
 import { getCurrentMonth, getMonthOptions } from '../../utils/month.js';
 import MonthNav from '../../components/common/MonthNav.jsx';
 import DayOdometer from '../../components/common/DayOdometer.jsx';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const toUtc = (date) => Date.parse(`${date}T00:00:00Z`);
+const formatMonthDay = (time) => {
+  const day = new Date(time);
+  return `${day.getUTCMonth() + 1}/${day.getUTCDate()}`;
+};
+
+// Label for the empty days between a newer and an older date group, or null when the days are consecutive.
+const getGapLabel = (newerDate, olderDate) => {
+  const first = toUtc(olderDate) + DAY_MS;
+  const last = toUtc(newerDate) - DAY_MS;
+  if (first > last) return null;
+  const range = first === last ? formatMonthDay(first) : `${formatMonthDay(first)} ~ ${formatMonthDay(last)}`;
+  return `${range} 지출 내역 없음`;
+};
 
 const Expenses = ({ expenses, household, me, partner, onAddExpense, onEditExpense, onDeleteExpense }) => {
   const [month, setMonth] = useState(getCurrentMonth);
@@ -78,8 +94,12 @@ const Expenses = ({ expenses, household, me, partner, onAddExpense, onEditExpens
         </section>
 
         <section className="expense-history" aria-label="날짜별 지출 목록">
-          {Object.entries(grouped).length ? Object.entries(grouped).map(([date, rows]) => (
-            <div className="history-day" key={date}>
+          {Object.entries(grouped).length ? Object.entries(grouped).map(([date, rows], index, days) => {
+            const gapLabel = index > 0 ? getGapLabel(days[index - 1][0], date) : null;
+            return (
+            <Fragment key={date}>
+            {gapLabel && <div className="history-gap" role="separator"><b aria-hidden="true">...</b><span>{gapLabel}</span></div>}
+            <div className="history-day">
               <div className="history-date">
                 <DayOdometer date={date} />
                 <span>{new Intl.DateTimeFormat('ko-KR', { weekday: 'long', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`))}</span>
@@ -109,7 +129,9 @@ const Expenses = ({ expenses, household, me, partner, onAddExpense, onEditExpens
                 })}
               </div>
             </div>
-          )) : (
+            </Fragment>
+            );
+          }) : (
             <div className="empty-state">
               <span className="empty-mark">○</span>
               <h2>조건에 맞는 지출이 없어요</h2>
