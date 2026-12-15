@@ -7,6 +7,8 @@ const paths = {
   arrow: <><path d="M5 12h14M13 6l6 6-6 6" /></>,
   chevronLeft: <><path d="m15 6-6 6 6 6" /></>,
   chevronRight: <><path d="m9 6 6 6-6 6" /></>,
+  trendUp: <><path d="m3 17 6-6 4 4 8-8" /><path d="M15 7h6v6" /></>,
+  trendDown: <><path d="m3 7 6 6 4-4 8 8" /><path d="M15 17h6v-6" /></>,
   dots: <><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></>,
 };
 
