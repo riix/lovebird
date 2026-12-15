@@ -8,6 +8,7 @@ import { formatCurrency } from '../../utils/currency.js';
 import { getExpenseStats, getCategoryComparison } from '../../utils/expenseStats.js';
 import { getCurrentMonth, formatMonth, formatShortMonth, getMonthOptions } from '../../utils/month.js';
 import MonthNav from '../../components/common/MonthNav.jsx';
+import DayOdometer from '../../components/common/DayOdometer.jsx';
 
 const Donut = ({ mine, total, myName, partnerName }) => {
   const minePercent = total ? Math.round((mine / total) * 100) : 0;
@@ -156,12 +157,14 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense }) => {
               <Link className="text-link" to="/expenses">전체 보기 <Icon name="arrow" size={16} /></Link>
             </div>
             <div className="expense-list">
-              {recent.map((expense) => {
+              {recent.map((expense, index) => {
                 const category = getCategory(expense.category);
+                const isFirstOfDay = index === 0 || recent[index - 1].date !== expense.date;
                 return (
                   <article className="expense-row" key={expense.id}>
+                    <span className="recent-date">{isFirstOfDay && <DayOdometer date={expense.date} size="sm" />}</span>
                     <span className="category-mark" style={{ '--category-color': category.color }} title={category.label}><CategoryIcon name={category.icon} size={19} /></span>
-                    <div className="expense-main"><b>{expense.merchant}</b><span>{expense.date.slice(5).replace('-', '.')} · {expense.name} · {category.label}</span></div>
+                    <div className="expense-main"><b>{expense.merchant}</b><span>{expense.name} · {category.label} · {expense.time}</span></div>
                     <b className="expense-amount">−{formatCurrency(expense.amount)}<small>원</small></b>
                   </article>
                 );
