@@ -110,7 +110,11 @@ export const subscribeToHouseholdChanges = (householdId, { onExpenseChange, onMe
       },
       () => onMemberChange?.(),
     )
-    .subscribe();
+    .subscribe((status, err) => {
+      if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+        console.warn(`[realtime] household channel ${status}`, err?.message || '');
+      }
+    });
 
   return () => {
     supabase.removeChannel(channel);
