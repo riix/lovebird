@@ -7,6 +7,7 @@ import CategoryIcon from '../../components/expense/CategoryIcon.jsx';
 import { formatCurrency } from '../../utils/currency.js';
 import { getCurrentMonth, getMonthOptions } from '../../utils/month.js';
 import MonthNav from '../../components/common/MonthNav.jsx';
+import DayOdometer from '../../components/common/DayOdometer.jsx';
 
 const Expenses = ({ expenses, household, me, partner, onAddExpense, onEditExpense, onDeleteExpense }) => {
   const [month, setMonth] = useState(getCurrentMonth);
@@ -80,9 +81,7 @@ const Expenses = ({ expenses, household, me, partner, onAddExpense, onEditExpens
           {Object.entries(grouped).length ? Object.entries(grouped).map(([date, rows]) => (
             <div className="history-day" key={date}>
               <div className="history-date">
-                <b className="day-odometer" aria-label={`${Number(date.slice(8))}일`}>
-                  {date.slice(8).split('').map((digit, index) => <span key={index} aria-hidden="true">{digit}</span>)}
-                </b>
+                <DayOdometer date={date} />
                 <span>{new Intl.DateTimeFormat('ko-KR', { weekday: 'long', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`))}</span>
                 <small>{formatCurrency(rows.reduce((sum, item) => sum + item.amount, 0))}원</small>
               </div>
