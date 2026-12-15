@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import AppShell from '../../components/layout/AppShell.jsx';
 import Icon from '../../components/layout/Icon.jsx';
@@ -23,49 +23,35 @@ const Donut = ({ mine, total, myName, partnerName }) => {
   );
 };
 
-// Rolls every digit up from 0 to the value, starting at the ones digit and moving left.
-// The parent remounts it (key) on each new total, so a month change also counts up from 0.
-const Odometer = ({ value }) => {
-  const [ready, setReady] = useState(false);
-  const characters = String(value).split('');
-  const digitCount = characters.filter((character) => /\d/.test(character)).length;
-  let digitIndex = 0;
+const ODOMETER_STAGGER = 0.14; // seconds between columns, starting from the ones place
 
-  useEffect(() => {
-    // Two frames so the browser paints the 0 state before the transition starts.
-    let second;
-    const first = window.requestAnimationFrame(() => {
-      second = window.requestAnimationFrame(() => setReady(true));
-    });
-    return () => {
-      window.cancelAnimationFrame(first);
-      window.cancelAnimationFrame(second);
-    };
-  }, []);
+// Each column is its own wheel: columns switch on one at a time from the ones place
+// leftward, and each rolls up from 9 through 0 to its own digit (0: 9→0, 4: 9→0→…→4). They overlap rather than wait.
+// The parent remounts it (key) on each new total, so a month change replays it.
+const Odometer = ({ value }) => {
+  const digits = String(Math.max(0, Math.round(value))).split('').reverse(); // ones first
+  const cells = [];
+  digits.forEach((digit, place) => {
+    const delay = `${place * ODOMETER_STAGGER}s`;
+    if (place > 0 && place % 3 === 0) {
+      cells.unshift(<span className="odometer-separator" key={`c${place}`} style={{ animationDelay: delay }}>,</span>);
+    }
+    cells.unshift(
+      <span className="odometer-digit-window" key={`d${place}`} style={{ animationDelay: delay }}>
+        <span
+          className="odometer-digit-strip"
+          style={{ transform: `translateY(-${(Number(digit) + 1) * 1.1}em)`, animationDelay: delay }}
+        >
+          {'90123456789'.split('').map((label, index) => <span key={index}>{label}</span>)}
+        </span>
+      </span>,
+    );
+  });
 
   return (
     <span className="odometer">
-      <span className="sr-only">{value}</span>
-      <span className="odometer-visual" aria-hidden="true">
-        {characters.map((character, index) => {
-          if (!/\d/.test(character)) return <span className="odometer-separator" key={index}>{character}</span>;
-          const fromRight = digitCount - 1 - digitIndex;
-          digitIndex += 1;
-          return (
-            <span className="odometer-digit-window" key={index}>
-              <span
-                className="odometer-digit-strip"
-                style={{
-                  transform: ready ? `translateY(-${Number(character) * 1.1}em)` : 'translateY(0)',
-                  transitionDelay: ready ? `${fromRight * 110}ms` : '0ms',
-                }}
-              >
-                {'0123456789'.split('').map((digit) => <span key={digit}>{digit}</span>)}
-              </span>
-            </span>
-          );
-        })}
-      </span>
+      <span className="sr-only">{formatCurrency(value)}</span>
+      <span className="odometer-visual" aria-hidden="true">{cells}</span>
     </span>
   );
 };
@@ -122,8 +108,7 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense }) => {
             <span className="total-period">{month.slice(5)}.01 — {month.slice(5)}.{lastDay}</span>
           </div>
           <div className="total-amount">
-            <span className="currency-sign">₩</span>
-            <Odometer key={`${month}-${stats.total}`} value={formatCurrency(stats.total)} />
+            <Odometer key={`${month}-${stats.total}`} value={stats.total} />
             <span className="won-label">원</span>
           </div>
           <div className="total-foot">
