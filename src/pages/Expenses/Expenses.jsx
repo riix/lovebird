@@ -7,6 +7,7 @@ import CategoryIcon from '../../components/expense/CategoryIcon.jsx';
 import { formatCurrency } from '../../utils/currency.js';
 import { getCurrentMonth, getMonthOptions } from '../../utils/month.js';
 import MonthNav from '../../components/common/MonthNav.jsx';
+import DayOdometer from '../../components/common/DayOdometer.jsx';
 
 const Expenses = ({ expenses, household, me, partner, onAddExpense, onEditExpense, onDeleteExpense }) => {
   const [month, setMonth] = useState(getCurrentMonth);
@@ -80,7 +81,7 @@ const Expenses = ({ expenses, household, me, partner, onAddExpense, onEditExpens
           {Object.entries(grouped).length ? Object.entries(grouped).map(([date, rows]) => (
             <div className="history-day" key={date}>
               <div className="history-date">
-                <b>{date.slice(5).replace('-', '.')}</b>
+                <DayOdometer date={date} />
                 <span>{new Intl.DateTimeFormat('ko-KR', { weekday: 'long', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`))}</span>
                 <small>{formatCurrency(rows.reduce((sum, item) => sum + item.amount, 0))}원</small>
               </div>
@@ -88,11 +89,11 @@ const Expenses = ({ expenses, household, me, partner, onAddExpense, onEditExpens
                 {rows.map((expense) => {
                   const item = getCategory(expense.category);
                   return (
-                    <article className="history-row" key={expense.id}>
+                    <article className={`history-row${expense.person === 'partner' ? ' is-partner' : ''}`} key={expense.id}>
                       <span className="category-mark" style={{ '--category-color': item.color }} title={item.label}><CategoryIcon name={item.icon} size={19} /></span>
                       <div className="expense-main">
                         <b>{expense.merchant || item.label}</b>
-                        <span>{expense.time} · {expense.name} · {item.label}</span>
+                        <span>{expense.name} · {item.label} · {expense.time}</span>
                       </div>
                       <b className="expense-amount">−{formatCurrency(expense.amount)}<small>원</small></b>
                       {expense.person === 'me'
