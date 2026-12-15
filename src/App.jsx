@@ -18,6 +18,7 @@ import {
   updateExpense,
 } from './services/expense.js';
 import BrandMark from './components/common/BrandMark.jsx';
+import ScrollToTop from './components/common/ScrollToTop.jsx';
 
 const App = () => {
   const [session, setSession] = useState(null);
@@ -231,6 +232,7 @@ const App = () => {
 
   return (
     <>
+      <ScrollToTop />
       <Routes>
         <Route
           path="/"
