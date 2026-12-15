@@ -64,8 +64,16 @@ export const getMyHouseholdContext = async (userId) => {
   };
 };
 
+export const HOUSEHOLD_NAME_MAX_LENGTH = 10;
+
+// 한글 한 글자도, 이모지 하나도 1자로 셉니다.
+export const householdNameLength = (value) => Array.from(value.trim()).length;
+
 export const createHousehold = async (name) => {
   const client = requireSupabase();
+  if (name && householdNameLength(name) > HOUSEHOLD_NAME_MAX_LENGTH) {
+    throw new Error(`가계부 이름은 ${HOUSEHOLD_NAME_MAX_LENGTH}자 이하로 입력해 주세요.`);
+  }
   const { data, error } = await client.rpc('create_household', {
     p_name: name?.trim() || '우리의 가계부',
   });
@@ -87,4 +95,15 @@ export const acceptHouseholdInvite = async (code) => {
   });
   if (error) throw new Error(error.message);
   return data;
+};
+
+export const renameHousehold = async (name) => {
+  const client = requireSupabase();
+  const next = name.trim();
+  if (!next || householdNameLength(next) > HOUSEHOLD_NAME_MAX_LENGTH) {
+    throw new Error(`가계부 이름은 1자 이상 ${HOUSEHOLD_NAME_MAX_LENGTH}자 이하로 입력해 주세요.`);
+  }
+  const { data, error } = await client.rpc('rename_household', { p_name: next });
+  if (error) throw new Error(error.message);
+  return { id: data.id, name: data.name, created_by: data.created_by, created_at: data.created_at };
 };

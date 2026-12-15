@@ -9,6 +9,7 @@ import { getExpenseStats, getCategoryComparison } from '../../utils/expenseStats
 import { getCurrentMonth, formatMonth, formatShortMonth, getMonthOptions } from '../../utils/month.js';
 import MonthNav from '../../components/common/MonthNav.jsx';
 import DayOdometer from '../../components/common/DayOdometer.jsx';
+import useInView from '../../hooks/useInView.js';
 
 const Donut = ({ mine, total, myName, partnerName }) => {
   const minePercent = total ? Math.round((mine / total) * 100) : 0;
@@ -87,6 +88,11 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense }) => {
   const monthLabel = formatShortMonth(month);
   const lastDay = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 0)).getUTCDate();
 
+  const [totalRef, totalInView] = useInView();
+  const [peopleRef, peopleInView] = useInView();
+  const [categoryRef, categoryInView] = useInView();
+  const revealClass = (inView) => `chart-reveal${inView ? ' is-inview' : ''}`;
+
   const myName = me?.nickname || '나';
   const partnerName = partner?.nickname || '상대방';
 
@@ -102,7 +108,7 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense }) => {
           <MonthNav months={months} value={month} onChange={setMonth} />
         </header>
 
-        <section className="total-section" aria-labelledby="total-title">
+        <section ref={totalRef} className={`total-section ${revealClass(totalInView)}`} aria-labelledby="total-title">
           <div className="total-topline">
             <span id="total-title">{monthLabel} 함께 쓴 돈</span>
             <span className="total-period">{month.slice(5)}.01 — {month.slice(5)}.{lastDay}</span>
@@ -140,7 +146,7 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense }) => {
           </div>
         </section>
 
-        <section className="people-section" aria-label="개인별 지출">
+        <section ref={peopleRef} className={`people-section ${revealClass(peopleInView)}`} aria-label="개인별 지출">
           <div className="section-heading">
             <div><h2>각자의 지출</h2><p>{monthLabel}, 누가 얼마나 썼는지</p></div>
             <Link className="icon-button" to="/settings" aria-label="가계부 구성원 설정"><Icon name="dots" /></Link>
@@ -172,14 +178,14 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense }) => {
         </section>
 
         <div className="lower-grid">
-          <section className="category-section" id="category-statistics">
+          <section ref={categoryRef} className={`category-section ${revealClass(categoryInView)}`} id="category-statistics">
             <div className="section-heading">
               <div><h2>어디에 썼을까요</h2><p>카테고리별 지출 · {comparison.isCurrent ? `지난달 ${comparison.prevEndDay}일까지와 비교` : '지난달과 비교'}</p></div>
               <Link className="icon-button" to="/expenses" aria-label="지출 내역 보기"><Icon name="dots" /></Link>
             </div>
             <div className="category-list">
-              {categoryRows.map((category) => (
-                <div className="category-row" key={category.id}>
+              {categoryRows.map((category, index) => (
+                <div className="category-row" key={category.id} style={{ '--reveal-order': index }}>
                   <div className="category-main">
                     <div className="category-label"><span className="category-bullet" style={{ backgroundColor: category.color }} />{category.label}<b>{formatCurrency(category.amount)}원</b></div>
                     <div className="category-track"><span style={{ width: `${Math.max(8, (category.amount / maxCategory) * 100)}%`, backgroundColor: category.color }} /></div>
