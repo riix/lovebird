@@ -24,6 +24,7 @@ const Donut = ({ mine, total, myName, partnerName }) => {
 };
 
 const ODOMETER_STAGGER = 0.14; // seconds between columns, starting from the ones place
+const ODOMETER_ROLL = 1.1; // seconds each column rolls; keep in step with odometer-count-up in app.less
 
 // Each column is its own wheel: columns switch on one at a time from the ones place
 // leftward, and each rolls up from 9 through 0 to its own digit (0: 9→0, 4: 9→0→…→4). They overlap rather than wait.
@@ -47,6 +48,16 @@ const Odometer = ({ value }) => {
       </span>,
     );
   });
+
+  // ₩ rolls up in the same way once every column has stopped.
+  const signDelay = `${(digits.length - 1) * ODOMETER_STAGGER + ODOMETER_ROLL}s`;
+  cells.unshift(
+    <span className="odometer-digit-window is-sign" key="sign">
+      <span className="odometer-digit-strip" style={{ transform: 'translateY(-1.1em)', animationDelay: signDelay }}>
+        <span>&nbsp;</span><span>₩</span>
+      </span>
+    </span>,
+  );
 
   return (
     <span className="odometer">

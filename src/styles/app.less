@@ -44,6 +44,7 @@
 .odometer-separator { display: inline-block; width: .26em; height: 1.1em; line-height: 1.1em; text-align: center; animation: odometer-cell-on .18s ease-out both; }
 // The strip's own inline transform is the target digit; the animation only supplies the 9 start.
 .odometer-digit-strip { display: flex; flex-direction: column; will-change: transform; animation: odometer-count-up 1.1s cubic-bezier(.22,.7,.25,1) both; > span { display: block; height: 1.1em; line-height: 1.1em; text-align: center; } }
+.odometer-digit-window.is-sign { width: auto; margin-right: .06em; animation: none; }
 @keyframes odometer-cell-on { from { opacity: 0; } }
 @keyframes odometer-count-up { from { transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) { .odometer-digit-window, .odometer-separator, .odometer-digit-strip { animation: none; } }
