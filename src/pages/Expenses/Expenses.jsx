@@ -27,6 +27,10 @@ const Expenses = ({ expenses, household, me, partner, onAddExpense, onEditExpens
 
   const total = filtered.reduce((sum, expense) => sum + expense.amount, 0);
   const months = [...new Set([defaultMonth, ...expenses.map((expense) => expense.date.slice(0, 7))])].sort().reverse();
+  const monthIndex = months.indexOf(month);
+  const prevMonth = months[monthIndex + 1];
+  const nextMonth = monthIndex > 0 ? months[monthIndex - 1] : undefined;
+  const formatMonth = (value) => new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${value}-01T00:00:00Z`));
   const grouped = filtered.reduce((result, expense) => { (result[expense.date] ||= []).push(expense); return result; }, {});
 
   const myName = me?.nickname || '나';
@@ -52,16 +56,22 @@ const Expenses = ({ expenses, household, me, partner, onAddExpense, onEditExpens
             <h1>지출 내역</h1>
             <p>각자 쓴 돈을 날짜별로 확인해요.</p>
           </div>
-          <label className="month-select">
-            <span className="sr-only">조회 월</span>
-            <select value={month} onChange={(event) => setMonth(event.target.value)} aria-label="조회 월 선택">
-              {months.map((value) => (
-                <option key={value} value={value}>
-                  {new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${value}-01T00:00:00Z`))}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="month-nav">
+            <button type="button" className="month-step" onClick={() => setMonth(prevMonth)} disabled={!prevMonth} aria-label={prevMonth ? `이전 달 (${formatMonth(prevMonth)})` : '이전 달'}>
+              <Icon name="chevronLeft" size={18} />
+            </button>
+            <label className="month-select">
+              <span className="sr-only">조회 월</span>
+              <select value={month} onChange={(event) => setMonth(event.target.value)} aria-label="조회 월 선택">
+                {months.map((value) => (
+                  <option key={value} value={value}>{formatMonth(value)}</option>
+                ))}
+              </select>
+            </label>
+            <button type="button" className="month-step" onClick={() => setMonth(nextMonth)} disabled={!nextMonth} aria-label={nextMonth ? `다음 달 (${formatMonth(nextMonth)})` : '다음 달'}>
+              <Icon name="chevronRight" size={18} />
+            </button>
+          </div>
         </header>
 
         <div className="expense-summary">
