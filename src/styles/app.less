@@ -39,12 +39,13 @@
 .total-period { color: rgba(255,255,255,.55); font-size: var(--font-size-xs); }
 .total-amount { display: flex; align-items: baseline; gap: 6px; margin-top: 16px; color: #fff; font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -1.4px; }
 .currency-sign { align-self: flex-start; padding-top: 8px; color: #b9d0c2; font-size: var(--font-size-xl); font-weight: 500; }
-.odometer { display: inline-flex; align-items: flex-start; font-size: var(--font-size-display); line-height: 1.1; font-variant-numeric: tabular-nums; letter-spacing: -.5px; }
+.odometer { display: inline-flex; align-items: flex-start; font-family: @font-latin; font-size: var(--font-size-display); font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; letter-spacing: 0; }
 .odometer-visual { display: inline-flex; align-items: flex-start; height: 1.1em; }
-.odometer-digit-window { display: inline-block; width: .64em; height: 1.1em; overflow: hidden; vertical-align: top; }
+.odometer-digit-window { display: inline-block; width: .58em; height: 1.1em; overflow: hidden; vertical-align: top; }
 .odometer-digit-strip { display: flex; flex-direction: column; will-change: transform; transition: transform .68s cubic-bezier(.2,.72,.24,1); }
 .odometer-digit-strip > span { display: block; height: 1.1em; line-height: 1.1em; text-align: center; }
-.odometer-separator { display: inline-block; width: .3em; height: 1.1em; line-height: 1.1em; text-align: center; }
+@media (prefers-reduced-motion: reduce) { .odometer-digit-strip { transition: none; } }
+.odometer-separator { display: inline-block; width: .26em; height: 1.1em; line-height: 1.1em; text-align: center; }
 .won-label { color: #c6d6cc; font-size: var(--font-size-lg); font-weight: 450; letter-spacing: 0; }
 .total-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; color: rgba(255,255,255,.7); font-size: var(--font-size-xs); }
 .total-note b { color: #e9cbb1; font-weight: 700; }
