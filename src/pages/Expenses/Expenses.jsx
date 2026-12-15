@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import AppShell from '../../components/layout/AppShell.jsx';
 import Icon from '../../components/layout/Icon.jsx';
 import ConfirmDialog from '../../components/common/ConfirmDialog.jsx';
-import { categories } from '../../constants/categories.js';
+import { categories, getCategory } from '../../constants/categories.js';
+import CategoryIcon from '../../components/expense/CategoryIcon.jsx';
 import { formatCurrency } from '../../utils/currency.js';
 
 const getCurrentMonth = () => {
@@ -74,7 +75,7 @@ const Expenses = ({ expenses, household, me, partner, onAddExpense, onEditExpens
             <span>카테고리</span>
             <select value={category} onChange={(event) => setCategory(event.target.value)}>
               <option value="all">전체 카테고리</option>
-              {categories.map((item) => <option key={item.id} value={item.label}>{item.label}</option>)}
+              {categories.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
             </select>
           </label>
           <label>
@@ -98,13 +99,13 @@ const Expenses = ({ expenses, household, me, partner, onAddExpense, onEditExpens
               </div>
               <div className="history-rows">
                 {rows.map((expense) => {
-                  const item = categories.find((entry) => entry.label === expense.category) || categories[categories.length - 1];
+                  const item = getCategory(expense.category);
                   return (
                     <article className="history-row" key={expense.id}>
-                      <span className="category-mark" style={{ '--category-color': item.color }}>{item.label.slice(0, 1)}</span>
+                      <span className="category-mark" style={{ '--category-color': item.color }} title={item.label}><CategoryIcon name={item.icon} size={19} /></span>
                       <div className="expense-main">
-                        <b>{expense.merchant || expense.category}</b>
-                        <span>{expense.time} · {expense.name} · {expense.category}</span>
+                        <b>{expense.merchant || item.label}</b>
+                        <span>{expense.time} · {expense.name} · {item.label}</span>
                       </div>
                       <b className="expense-amount">−{formatCurrency(expense.amount)}<small>원</small></b>
                       {expense.person === 'me'

@@ -1,13 +1,20 @@
 export const categories = [
-  { id: 'meal', label: '식사', color: '#e87f5d', icon: 'meal' },
+  { id: 'food', label: '식비', color: '#e87f5d', icon: 'food' },
   { id: 'cafe', label: '카페·간식', color: '#b78a62', icon: 'cafe' },
-  { id: 'living', label: '장보기/생활용품', color: '#75a58b', icon: 'living' },
+  { id: 'mart', label: '편의점·마트·잡화', color: '#75a58b', icon: 'mart' },
   { id: 'shopping', label: '쇼핑', color: '#8d86be', icon: 'shopping' },
-  { id: 'transport', label: '교통/주유', color: '#6d9bb5', icon: 'transport' },
-  { id: 'insurance', label: '보험/세금', color: '#d0a64e', icon: 'insurance' },
-  { id: 'education', label: '교육비', color: '#8b83bd', icon: 'education' },
-  { id: 'housing', label: '주거비', color: '#6c9d91', icon: 'housing' },
-  { id: 'telecom', label: '통신요금', color: '#688eb5', icon: 'telecom' },
-  { id: 'occasion', label: '경조사', color: '#d57e90', icon: 'occasion' },
+  { id: 'leisure', label: '취미·여행·유흥', color: '#4fa3b8', icon: 'leisure' },
+  { id: 'health', label: '미용·의료·건강', color: '#d9708a', icon: 'health' },
+  { id: 'transport', label: '교통·자동차', color: '#6d9bb5', icon: 'transport' },
+  { id: 'housing', label: '주거·통신', color: '#6c9d91', icon: 'housing' },
+  { id: 'education', label: '교육', color: '#8b83bd', icon: 'education' },
+  { id: 'finance', label: '보험·세금·금융', color: '#d0a64e', icon: 'finance' },
+  { id: 'giving', label: '기부·후원·경조사', color: '#c98a6b', icon: 'giving' },
   { id: 'other', label: '기타', color: '#8e9692', icon: 'other' },
 ];
+
+const categoriesById = Object.fromEntries(categories.map((category) => [category.id, category]));
+
+export const defaultCategoryId = categories[0].id;
+
+export const getCategory = (id) => categoriesById[id] || categoriesById.other;
