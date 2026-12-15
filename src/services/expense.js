@@ -1,4 +1,5 @@
 import { requireSupabase, supabase } from '../lib/supabase.js';
+import { getCategory } from '../constants/categories.js';
 
 const formatTime = (isoString) => {
   if (!isoString) return '';
@@ -13,6 +14,7 @@ export const formatExpenseRow = (row, currentUserId, profilesById = {}) => {
   const isMine = row.user_id === currentUserId;
   const profile = profilesById[row.user_id];
   const memo = (row.memo || '').trim();
+  const categoryLabel = getCategory(row.category).label;
   return {
     id: row.id,
     householdId: row.household_id,
@@ -20,9 +22,10 @@ export const formatExpenseRow = (row, currentUserId, profilesById = {}) => {
     person: isMine ? 'me' : 'partner',
     name: profile?.nickname || (isMine ? '나' : '상대방'),
     memo,
-    merchant: memo || row.category,
+    merchant: memo || categoryLabel,
     amount: row.amount,
     category: row.category,
+    categoryLabel,
     date: row.expense_date,
     createdAt: row.created_at,
     time: formatTime(row.created_at),

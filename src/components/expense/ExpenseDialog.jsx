@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { categories } from '../../constants/categories.js';
+import { Fragment, useEffect, useMemo, useState } from 'react';
+import { categories, defaultCategoryId, getCategory } from '../../constants/categories.js';
 import CategoryIcon from './CategoryIcon.jsx';
 
 const today = () => {
@@ -9,7 +9,7 @@ const today = () => {
 
 const ExpenseDialog = ({ open, expense, history = [], currentUserId, onClose, onSave }) => {
   const [amount, setAmount] = useState('');
-  const [category, setCategory] = useState(categories[0].label);
+  const [category, setCategory] = useState(defaultCategoryId);
   const [memo, setMemo] = useState('');
   const [date, setDate] = useState(today());
   const [error, setError] = useState('');
@@ -43,7 +43,7 @@ const ExpenseDialog = ({ open, expense, history = [], currentUserId, onClose, on
   useEffect(() => {
     if (!open) return;
     setAmount(expense ? String(expense.amount) : '');
-    setCategory(expense?.category || categories[0].label);
+    setCategory(expense?.category || defaultCategoryId);
     setMemo(expense?.memo ?? '');
     setDate(expense?.date || today());
     setError('');
@@ -123,15 +123,15 @@ const ExpenseDialog = ({ open, expense, history = [], currentUserId, onClose, on
         <div className="category-picker" role="group" aria-labelledby="expense-category-label">
           {categories.map((item) => (
             <button
-              className={`category-choice${category === item.label ? ' is-selected' : ''}`}
+              className={`category-choice${category === item.id ? ' is-selected' : ''}`}
               key={item.id}
               type="button"
-              aria-pressed={category === item.label}
-              onClick={() => setCategory(item.label)}
+              aria-pressed={category === item.id}
+              onClick={() => setCategory(item.id)}
               style={{ '--category-color': item.color }}
             >
               <span className="category-choice-icon"><CategoryIcon name={item.icon} /></span>
-              <span>{item.label}</span>
+              <span>{item.label.split('·').map((part, index) => <Fragment key={part}>{index > 0 && <>·<wbr /></>}{part}</Fragment>)}</span>
             </button>
           ))}
         </div>
@@ -167,7 +167,7 @@ const ExpenseDialog = ({ open, expense, history = [], currentUserId, onClose, on
                     onMouseDown={(event) => event.preventDefault()}
                     onClick={() => selectSuggestion(suggestion)}
                   >
-                    <span>{suggestion.value}</span><small>{suggestion.category}</small>
+                    <span>{suggestion.value}</span><small>{getCategory(suggestion.category).label}</small>
                   </button>
                   <button
                     className="memo-suggestion-delete"

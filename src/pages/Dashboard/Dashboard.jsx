@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import AppShell from '../../components/layout/AppShell.jsx';
 import Icon from '../../components/layout/Icon.jsx';
-import { categories } from '../../constants/categories.js';
+import { categories, getCategory } from '../../constants/categories.js';
+import CategoryIcon from '../../components/expense/CategoryIcon.jsx';
 import { formatCurrency } from '../../utils/currency.js';
 import { getExpenseStats } from '../../utils/expenseStats.js';
 
@@ -66,7 +67,7 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense }) => {
   const [month, setMonth] = useState(defaultMonth);
   const stats = getExpenseStats(expenses, month);
   const categoryRows = categories
-    .map((category) => ({ ...category, amount: stats.categories[category.label] || 0 }))
+    .map((category) => ({ ...category, amount: stats.categories[category.id] || 0 }))
     .filter((category) => category.amount)
     .sort((a, b) => b.amount - a.amount);
   const maxCategory = Math.max(1, ...categoryRows.map((category) => category.amount));
@@ -154,11 +155,11 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense }) => {
             </div>
             <div className="expense-list">
               {recent.map((expense) => {
-                const category = categories.find((item) => item.label === expense.category) || categories[categories.length - 1];
+                const category = getCategory(expense.category);
                 return (
                   <article className="expense-row" key={expense.id}>
-                    <span className="category-mark" style={{ '--category-color': category.color }}>{category.label.slice(0, 1)}</span>
-                    <div className="expense-main"><b>{expense.merchant}</b><span>{expense.date.slice(5).replace('-', '.')} · {expense.name} · {expense.category}</span></div>
+                    <span className="category-mark" style={{ '--category-color': category.color }} title={category.label}><CategoryIcon name={category.icon} size={19} /></span>
+                    <div className="expense-main"><b>{expense.merchant}</b><span>{expense.date.slice(5).replace('-', '.')} · {expense.name} · {category.label}</span></div>
                     <b className="expense-amount">−{formatCurrency(expense.amount)}<small>원</small></b>
                   </article>
                 );
