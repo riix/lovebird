@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import AppShell from '../../components/layout/AppShell.jsx';
 import Icon from '../../components/layout/Icon.jsx';
@@ -24,21 +24,28 @@ const Donut = ({ mine, total, myName, partnerName }) => {
 };
 
 const ODOMETER_DURATION = 2200;
+const ODOMETER_STEP = 90;
 const easeOutCubic = (t) => 1 - (1 - t) ** 3;
 
-// Wheel positions like a real odometer: the ones wheel turns continuously and each
-// higher wheel only turns while the wheel to its right rolls from 9 to the next 0.
-const wheelPositions = (value) => {
-  const positions = [];
-  let lower = value % 10;
-  positions.push(lower);
-  for (let place = 1; 10 ** place <= Math.max(1, value); place += 1) {
-    const base = Math.floor(value / 10 ** place) % 10;
-    const position = base + (lower > 9 ? lower - 9 : 0);
-    positions.push(position);
-    lower = position;
-  }
-  return positions; // ones first
+// One digit wheel. When its digit changes, the old digit slides up and out while the
+// new one rises in from below, so the count always reads as going up.
+const OdometerDigit = ({ digit }) => {
+  const previous = useRef(digit);
+  const [roll, setRoll] = useState(null);
+
+  useEffect(() => {
+    if (previous.current === digit) return;
+    setRoll((current) => ({ from: previous.current, id: (current?.id || 0) + 1 }));
+    previous.current = digit;
+  }, [digit]);
+
+  return (
+    <span className="odometer-digit-window">
+      {roll
+        ? <span className="odometer-digit-roll" key={roll.id}><span>{roll.from}</span><span>{digit}</span></span>
+        : <span className="odometer-digit-roll is-still"><span>{digit}</span></span>}
+    </span>
+  );
 };
 
 // Counts up from a single 0 to the total; digits and commas join on the left as it grows.
@@ -50,36 +57,25 @@ const Odometer = ({ value }) => {
 
   useEffect(() => {
     if (reduceMotion || !value) return undefined;
-    let frame;
     const start = performance.now();
-    const tick = (now) => {
-      const t = Math.min(1, (now - start) / ODOMETER_DURATION);
+    const timer = window.setInterval(() => {
+      const t = Math.min(1, (performance.now() - start) / ODOMETER_DURATION);
       // Log scale so each extra digit gets about the same screen time (0 → 9 → 99 → 999 …).
-      setCurrent(t === 1 ? value : (value + 1) ** easeOutCubic(t) - 1);
-      if (t < 1) frame = window.requestAnimationFrame(tick);
-    };
-    frame = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(frame);
+      setCurrent(t === 1 ? value : Math.floor((value + 1) ** easeOutCubic(t) - 1));
+      if (t === 1) window.clearInterval(timer);
+    }, ODOMETER_STEP);
+    return () => window.clearInterval(timer);
   }, [value, reduceMotion]);
 
-  const positions = wheelPositions(current);
-  // Reserve the final width so ₩ and 원 stay put while digits join on the left.
-  const finalDigits = String(Math.max(0, Math.round(value))).length;
-  const finalWidth = finalDigits * 0.58 + Math.floor((finalDigits - 1) / 3) * 0.26;
+  const digits = String(current).split('').reverse();
   const cells = [];
-  positions.forEach((position, place) => {
+  digits.forEach((digit, place) => {
     if (place > 0 && place % 3 === 0) cells.unshift(<span className="odometer-separator" key={`c${place}`}>,</span>);
-    cells.unshift(
-      <span className="odometer-digit-window" key={`d${place}`}>
-        <span className="odometer-digit-strip" style={{ transform: `translateY(-${position * 1.1}em)` }}>
-          {'01234567890'.split('').map((digit, index) => <span key={index}>{digit}</span>)}
-        </span>
-      </span>,
-    );
+    cells.unshift(<OdometerDigit digit={digit} key={`d${place}`} />);
   });
 
   return (
-    <span className="odometer" style={{ minWidth: `${finalWidth}em` }}>
+    <span className="odometer">
       <span className="sr-only">{formatCurrency(value)}</span>
       <span className="odometer-visual" aria-hidden="true">{cells}</span>
     </span>
@@ -138,7 +134,6 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense }) => {
             <span className="total-period">{month.slice(5)}.01 — {month.slice(5)}.{lastDay}</span>
           </div>
           <div className="total-amount">
-            <span className="currency-sign">₩</span>
             <Odometer key={`${month}-${stats.total}`} value={stats.total} />
             <span className="won-label">원</span>
           </div>
