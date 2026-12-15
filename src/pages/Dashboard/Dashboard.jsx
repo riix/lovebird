@@ -5,7 +5,7 @@ import Icon from '../../components/layout/Icon.jsx';
 import { categories, getCategory } from '../../constants/categories.js';
 import CategoryIcon from '../../components/expense/CategoryIcon.jsx';
 import { formatCurrency } from '../../utils/currency.js';
-import { getExpenseStats } from '../../utils/expenseStats.js';
+import { getExpenseStats, getCategoryComparison } from '../../utils/expenseStats.js';
 import { getCurrentMonth, formatMonth, formatShortMonth, getMonthOptions } from '../../utils/month.js';
 import MonthNav from '../../components/common/MonthNav.jsx';
 import DayOdometer from '../../components/common/DayOdometer.jsx';
@@ -56,9 +56,23 @@ const Odometer = ({ value }) => {
   );
 };
 
+const CategoryTrend = ({ result }) => {
+  if (result.status === 'no-history') return <p className="category-trend">아직 지난 달 내용이 없어요</p>;
+  if (result.status === 'new') return <p className="category-trend">지난달엔 없던 지출이에요</p>;
+  if (result.status === 'same') return <p className="category-trend">지난달과 비슷해요</p>;
+  const isUp = result.status === 'up';
+  return (
+    <p className={`category-trend ${isUp ? 'is-up' : 'is-down'}`}>
+      <Icon name={isUp ? 'trendUp' : 'trendDown'} size={14} strokeWidth={2} />
+      {result.percent}% {isUp ? '늘었어요' : '줄었어요'}
+    </p>
+  );
+};
+
 const Dashboard = ({ expenses, household, me, partner, onAddExpense }) => {
   const [month, setMonth] = useState(getCurrentMonth);
   const stats = getExpenseStats(expenses, month);
+  const comparison = getCategoryComparison(expenses, month);
   const categoryRows = categories
     .map((category) => ({ ...category, amount: stats.categories[category.id] || 0 }))
     .filter((category) => category.amount)
@@ -161,14 +175,17 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense }) => {
 
           <section className="category-section" id="category-statistics">
             <div className="section-heading">
-              <div><h2>어디에 썼을까요</h2><p>카테고리별 지출</p></div>
+              <div><h2>어디에 썼을까요</h2><p>카테고리별 지출 · {comparison.isCurrent ? `지난달 ${comparison.prevEndDay}일까지와 비교` : '지난달과 비교'}</p></div>
               <Link className="icon-button" to="/expenses" aria-label="지출 내역 보기"><Icon name="dots" /></Link>
             </div>
             <div className="category-list">
               {categoryRows.map((category) => (
                 <div className="category-row" key={category.id}>
-                  <div className="category-label"><span className="category-bullet" style={{ backgroundColor: category.color }} />{category.label}<b>{formatCurrency(category.amount)}원</b></div>
-                  <div className="category-track"><span style={{ width: `${Math.max(8, (category.amount / maxCategory) * 100)}%`, backgroundColor: category.color }} /></div>
+                  <div className="category-main">
+                    <div className="category-label"><span className="category-bullet" style={{ backgroundColor: category.color }} />{category.label}<b>{formatCurrency(category.amount)}원</b></div>
+                    <div className="category-track"><span style={{ width: `${Math.max(8, (category.amount / maxCategory) * 100)}%`, backgroundColor: category.color }} /></div>
+                  </div>
+                  <CategoryTrend result={comparison.compare(category.id)} />
                 </div>
               ))}
               {!categoryRows.length && <p className="dashboard-empty">카테고리별 지출이 표시됩니다.</p>}
