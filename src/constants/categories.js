@@ -4,7 +4,7 @@ export const categories = [
   { id: 'mart', label: '편의점·마트·잡화', color: '#75a58b', icon: 'mart' },
   { id: 'shopping', label: '쇼핑', color: '#8d86be', icon: 'shopping' },
   { id: 'leisure', label: '취미·여행·유흥', color: '#4fa3b8', icon: 'leisure' },
-  { id: 'health', label: '미용·의료·건강', color: '#d9708a', icon: 'health' },
+  { id: 'health', label: '미용·운동·의료', color: '#d9708a', icon: 'health' },
   { id: 'transport', label: '교통·자동차', color: '#6d9bb5', icon: 'transport' },
   { id: 'housing', label: '주거·통신', color: '#6c9d91', icon: 'housing' },
   { id: 'education', label: '교육', color: '#8b83bd', icon: 'education' },
