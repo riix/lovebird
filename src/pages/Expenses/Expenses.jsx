@@ -5,15 +5,11 @@ import ConfirmDialog from '../../components/common/ConfirmDialog.jsx';
 import { categories, getCategory } from '../../constants/categories.js';
 import CategoryIcon from '../../components/expense/CategoryIcon.jsx';
 import { formatCurrency } from '../../utils/currency.js';
-
-const getCurrentMonth = () => {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-};
+import { getCurrentMonth, getMonthOptions } from '../../utils/month.js';
+import MonthNav from '../../components/common/MonthNav.jsx';
 
 const Expenses = ({ expenses, household, me, partner, onAddExpense, onEditExpense, onDeleteExpense }) => {
-  const defaultMonth = getCurrentMonth();
-  const [month, setMonth] = useState(defaultMonth);
+  const [month, setMonth] = useState(getCurrentMonth);
   const [category, setCategory] = useState('all');
   const [person, setPerson] = useState('all');
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -26,11 +22,7 @@ const Expenses = ({ expenses, household, me, partner, onAddExpense, onEditExpens
     .sort((a, b) => `${b.date} ${b.createdAt || b.time}`.localeCompare(`${a.date} ${a.createdAt || a.time}`)), [expenses, category, person, month]);
 
   const total = filtered.reduce((sum, expense) => sum + expense.amount, 0);
-  const months = [...new Set([defaultMonth, ...expenses.map((expense) => expense.date.slice(0, 7))])].sort().reverse();
-  const monthIndex = months.indexOf(month);
-  const prevMonth = months[monthIndex + 1];
-  const nextMonth = monthIndex > 0 ? months[monthIndex - 1] : undefined;
-  const formatMonth = (value) => new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${value}-01T00:00:00Z`));
+  const months = getMonthOptions(expenses);
   const grouped = filtered.reduce((result, expense) => { (result[expense.date] ||= []).push(expense); return result; }, {});
 
   const myName = me?.nickname || '나';
@@ -56,22 +48,7 @@ const Expenses = ({ expenses, household, me, partner, onAddExpense, onEditExpens
             <h1>지출 내역</h1>
             <p>각자 쓴 돈을 날짜별로 확인해요.</p>
           </div>
-          <div className="month-nav">
-            <button type="button" className="month-step" onClick={() => setMonth(prevMonth)} disabled={!prevMonth} aria-label={prevMonth ? `이전 달 (${formatMonth(prevMonth)})` : '이전 달'}>
-              <Icon name="chevronLeft" size={18} />
-            </button>
-            <label className="month-select">
-              <span className="sr-only">조회 월</span>
-              <select value={month} onChange={(event) => setMonth(event.target.value)} aria-label="조회 월 선택">
-                {months.map((value) => (
-                  <option key={value} value={value}>{formatMonth(value)}</option>
-                ))}
-              </select>
-            </label>
-            <button type="button" className="month-step" onClick={() => setMonth(nextMonth)} disabled={!nextMonth} aria-label={nextMonth ? `다음 달 (${formatMonth(nextMonth)})` : '다음 달'}>
-              <Icon name="chevronRight" size={18} />
-            </button>
-          </div>
+          <MonthNav months={months} value={month} onChange={setMonth} />
         </header>
 
         <div className="expense-summary">

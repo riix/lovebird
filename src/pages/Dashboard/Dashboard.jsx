@@ -6,15 +6,8 @@ import { categories, getCategory } from '../../constants/categories.js';
 import CategoryIcon from '../../components/expense/CategoryIcon.jsx';
 import { formatCurrency } from '../../utils/currency.js';
 import { getExpenseStats } from '../../utils/expenseStats.js';
-
-const getCurrentMonth = () => {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-};
-
-const formatMonth = (value) => new Intl.DateTimeFormat('ko-KR', {
-  year: 'numeric', month: 'long', timeZone: 'UTC',
-}).format(new Date(`${value}-01T00:00:00Z`));
+import { getCurrentMonth, formatMonth, formatShortMonth, getMonthOptions } from '../../utils/month.js';
+import MonthNav from '../../components/common/MonthNav.jsx';
 
 const Donut = ({ mine, total, myName, partnerName }) => {
   const minePercent = total ? Math.round((mine / total) * 100) : 0;
@@ -63,8 +56,7 @@ const Odometer = ({ value }) => {
 };
 
 const Dashboard = ({ expenses, household, me, partner, onAddExpense }) => {
-  const defaultMonth = getCurrentMonth();
-  const [month, setMonth] = useState(defaultMonth);
+  const [month, setMonth] = useState(getCurrentMonth);
   const stats = getExpenseStats(expenses, month);
   const categoryRows = categories
     .map((category) => ({ ...category, amount: stats.categories[category.id] || 0 }))
@@ -76,7 +68,8 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense }) => {
   const recent = [...stats.expenses]
     .sort((a, b) => `${b.date} ${b.createdAt || b.time}`.localeCompare(`${a.date} ${a.createdAt || a.time}`))
     .slice(0, 5);
-  const months = [...new Set([defaultMonth, ...expenses.map((expense) => expense.date.slice(0, 7))])].sort().reverse();
+  const months = getMonthOptions(expenses);
+  const monthLabel = formatShortMonth(month);
   const lastDay = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 0)).getUTCDate();
 
   const myName = me?.nickname || '나';
@@ -91,17 +84,12 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense }) => {
             <h1>{household?.name || '우리의 생활비'}</h1>
             <p>각자 기록한 지출을 한곳에서 살펴봐요.</p>
           </div>
-          <label className="month-select">
-            <span className="sr-only">조회 월</span>
-            <select value={month} onChange={(event) => setMonth(event.target.value)} aria-label="조회 월 선택">
-              {months.map((value) => <option key={value} value={value}>{formatMonth(value)}</option>)}
-            </select>
-          </label>
+          <MonthNav months={months} value={month} onChange={setMonth} />
         </header>
 
         <section className="total-section" aria-labelledby="total-title">
           <div className="total-topline">
-            <span id="total-title">이번 달 함께 쓴 돈</span>
+            <span id="total-title">{monthLabel} 함께 쓴 돈</span>
             <span className="total-period">{month.slice(5)}.01 — {month.slice(5)}.{lastDay}</span>
           </div>
           <div className="total-amount">
@@ -110,7 +98,7 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense }) => {
             <span className="won-label">원</span>
           </div>
           <div className="total-foot">
-            <span className="total-note"><span className="note-spark">↗</span> {partner ? '둘의 이번 달 지출을 모았어요' : '설정에서 상대방을 초대해 함께 기록해 보세요'}</span>
+            <span className="total-note"><span className="note-spark">↗</span> {partner ? `둘의 ${monthLabel} 지출을 모았어요` : '설정에서 상대방을 초대해 함께 기록해 보세요'}</span>
             <Link className="text-link" to="/expenses">지출 내역 보기 <Icon name="arrow" size={16} /></Link>
           </div>
           <div className="total-rule"><span style={{ width: `${Math.min(100, (stats.total / 350000) * 100)}%` }} /></div>
@@ -118,7 +106,7 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense }) => {
 
         <section className="people-section" aria-label="개인별 지출">
           <div className="section-heading">
-            <div><h2>각자의 지출</h2><p>이번 달, 누가 얼마나 썼는지</p></div>
+            <div><h2>각자의 지출</h2><p>{monthLabel}, 누가 얼마나 썼는지</p></div>
             <Link className="icon-button" to="/settings" aria-label="가계부 구성원 설정"><Icon name="dots" /></Link>
           </div>
           <div className="people-content">
