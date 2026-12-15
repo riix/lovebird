@@ -18,6 +18,19 @@
   --radius-md: 13px;
   --radius-lg: 20px;
   --shadow-float: 0 9px 28px rgba(37, 47, 40, .13);
+  --font-size-xs: 12px;
+  --font-size-sm: 14px;
+  --font-size-md: 16px;
+  --font-size-lg: 18px;
+  --font-size-xl: 22px;
+  --font-size-2xl: 28px;
+  --font-size-display: clamp(38px, 4.1vw, 51px);
+  // iOS Safari zooms into inputs below 16px, so inputs never go under this.
+  --font-size-input: var(--font-size-md);
+}
+
+@media (max-width: 760px) {
+  :root { --font-size-display: clamp(36px, 10vw, 48px); }
 }
 
 @font-family: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
