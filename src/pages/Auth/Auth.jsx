@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { signInWithEmail, signInWithGoogle, signUpWithEmail } from '../../services/auth.js';
+import BrandMark from '../../components/common/BrandMark.jsx';
 
 const Auth = ({ onNotify }) => {
   const [mode, setMode] = useState('login');
@@ -63,7 +64,7 @@ const Auth = ({ onNotify }) => {
     <div className="entry-shell">
       <main className="entry-card" aria-labelledby="auth-title">
         <div className="entry-brand">
-          <span className="brand-mark">잉</span>
+          <BrandMark />
           <span>잉꼬</span>
         </div>
         <div className="entry-header">

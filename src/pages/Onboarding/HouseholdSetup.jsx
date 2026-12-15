@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { acceptHouseholdInvite, createHousehold } from '../../services/household.js';
 import { signOut } from '../../services/auth.js';
+import BrandMark from '../../components/common/BrandMark.jsx';
 
 const PENDING_INVITE_KEY = 'lovebird_pending_invite';
 
@@ -74,7 +75,7 @@ const HouseholdSetup = ({ profile, initialError = '', onConnected, onNotify }) =
     <div className="entry-shell">
       <main className="entry-card" aria-labelledby="setup-title">
         <div className="entry-brand">
-          <span className="brand-mark">잉</span>
+          <BrandMark />
           <span>잉꼬</span>
         </div>
         <div className="entry-header">

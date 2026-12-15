@@ -17,6 +17,7 @@ import {
   subscribeToHouseholdChanges,
   updateExpense,
 } from './services/expense.js';
+import BrandMark from './components/common/BrandMark.jsx';
 
 const App = () => {
   const [session, setSession] = useState(null);
@@ -181,7 +182,7 @@ const App = () => {
     return (
       <div className="entry-shell">
         <main className="entry-card">
-          <div className="entry-brand"><span className="brand-mark">잉</span><span>잉꼬</span></div>
+          <div className="entry-brand"><BrandMark /><span>잉꼬</span></div>
           <div className="entry-header">
             <h1>Supabase 설정이 필요해요</h1>
             <p>프로젝트 루트의 <code>.env</code> 파일에 <code>VITE_SUPABASE_URL</code>과 <code>VITE_SUPABASE_PUBLISHABLE_KEY</code>를 입력해 주세요.</p>
@@ -195,7 +196,7 @@ const App = () => {
     return (
       <div className="entry-shell">
         <div className="loading-card" role="status" aria-live="polite">
-          <span className="brand-mark">잉</span>
+          <BrandMark />
           <p>가계부를 불러오는 중…</p>
         </div>
         <Toast message={toast} />
