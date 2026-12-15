@@ -182,8 +182,10 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense }) => {
               {categoryRows.map((category) => (
                 <div className="category-row" key={category.id}>
                   <div className="category-label"><span className="category-bullet" style={{ backgroundColor: category.color }} />{category.label}<b>{formatCurrency(category.amount)}원</b></div>
-                  <div className="category-track"><span style={{ width: `${Math.max(8, (category.amount / maxCategory) * 100)}%`, backgroundColor: category.color }} /></div>
-                  <CategoryTrend result={comparison.compare(category.id)} />
+                  <div className="category-bar-line">
+                    <div className="category-track"><span style={{ width: `${Math.max(8, (category.amount / maxCategory) * 100)}%`, backgroundColor: category.color }} /></div>
+                    <CategoryTrend result={comparison.compare(category.id)} />
+                  </div>
                 </div>
               ))}
               {!categoryRows.length && <p className="dashboard-empty">카테고리별 지출이 표시됩니다.</p>}
