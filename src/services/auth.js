@@ -45,9 +45,17 @@ export const signInWithEmail = async ({ email, password }) => {
   return data;
 };
 
+export const NICKNAME_MAX_LENGTH = 8;
+
+// 한글 한 글자도, 이모지 하나도 1자로 셉니다.
+export const nicknameLength = (value) => Array.from(value.trim()).length;
+
 export const signUpWithEmail = async ({ email, password, nickname }) => {
   const client = requireSupabase();
   const cleanNickname = nickname.trim();
+  if (nicknameLength(cleanNickname) > NICKNAME_MAX_LENGTH) {
+    throw new Error(`닉네임은 ${NICKNAME_MAX_LENGTH}자 이하로 입력해 주세요.`);
+  }
   const { data, error } = await client.auth.signUp({
     email: email.trim(),
     password,
@@ -91,8 +99,8 @@ export const getProfile = async (userId) => {
 export const updateProfileNickname = async (userId, nickname) => {
   const client = requireSupabase();
   const next = nickname.trim();
-  if (!next || next.length > 40) {
-    throw new Error('닉네임은 1자 이상 40자 이하로 입력해 주세요.');
+  if (!next || nicknameLength(next) > NICKNAME_MAX_LENGTH) {
+    throw new Error(`닉네임은 1자 이상 ${NICKNAME_MAX_LENGTH}자 이하로 입력해 주세요.`);
   }
   const { data, error } = await client
     .from('profiles')

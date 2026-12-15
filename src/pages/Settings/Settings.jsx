@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import AppShell from '../../components/layout/AppShell.jsx';
-import { updateProfileNickname } from '../../services/auth.js';
+import { NICKNAME_MAX_LENGTH, updateProfileNickname } from '../../services/auth.js';
 import { createHouseholdInvite } from '../../services/household.js';
 
 const Settings = ({ userEmail, household, me, partner, onProfileUpdated, onSignOut, onNotify }) => {
@@ -83,7 +83,8 @@ const Settings = ({ userEmail, household, me, partner, onProfileUpdated, onSignO
                 <label htmlFor="profile-name">닉네임</label>
                 <input
                   id="profile-name"
-                  maxLength={40}
+                  maxLength={NICKNAME_MAX_LENGTH}
+                  placeholder={`${NICKNAME_MAX_LENGTH}자 이내`}
                   autoFocus
                   value={nickname}
                   onChange={(event) => setNickname(event.target.value)}
