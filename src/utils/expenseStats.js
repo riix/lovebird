@@ -75,3 +75,57 @@ export const getDaysSinceLastRecord = (expenses, person, today = new Date()) => 
   if (!times.length) return null;
   return Math.max(0, Math.round((toLocalDay(today) - Math.max(...times)) / 86400000));
 };
+
+// 총액 아래 회전 문구에 쓰는 이번 달 요약. 기록이 적어 의미 없는 값은 null로 두어 건너뛰게 해요.
+// 이번 달이면 1일~오늘까지, 지난 달이면 그 달 전체를 기준으로 봐요.
+const WEEKEND = [0, 6];
+export const getMonthInsights = (expenses, month, today = new Date()) => {
+  const todayMonth = `${today.getFullYear()}-${pad(today.getMonth() + 1)}`;
+  const isCurrent = month === todayMonth;
+  const totalDays = daysInMonth(month);
+  const elapsedDays = isCurrent ? today.getDate() : totalDays;
+  const rows = expenses.filter((expense) => expense.date.startsWith(month) && expense.date <= `${month}-${pad(elapsedDays)}`);
+  const total = rows.reduce((sum, expense) => sum + expense.amount, 0);
+  const result = { isCurrent, dailyAverage: null, forecast: null, biggest: null, noSpendDays: null, share: null, topWeekday: null };
+  if (!rows.length || !total) return result;
+
+  // 하루 평균: 기록 3건 이상, 3일 이상 지났을 때
+  if (rows.length >= 3 && elapsedDays >= 3) result.dailyAverage = Math.round(total / elapsedDays);
+
+  // 이번 달 예상: 이번 달만, 5일 이상 지나고 기록 3건 이상, 말일 전까지
+  if (isCurrent && rows.length >= 3 && elapsedDays >= 5 && elapsedDays < totalDays) {
+    result.forecast = Math.round((total / elapsedDays) * totalDays);
+  }
+
+  // 가장 큰 지출: 기록 2건 이상(같은 금액이면 먼저 쓴 날)
+  if (rows.length >= 2) {
+    result.biggest = rows.reduce((best, expense) => (
+      expense.amount > best.amount || (expense.amount === best.amount && expense.date < best.date) ? expense : best
+    ));
+  }
+
+  // 지출 없는 날: 7일 이상 지났고 하루 이상 있을 때
+  const spentDays = new Set(rows.map((expense) => expense.date));
+  const noSpend = elapsedDays - spentDays.size;
+  if (elapsedDays >= 7 && noSpend > 0) result.noSpendDays = noSpend;
+
+  // 둘의 비중: 기록 3건 이상, 둘 다 기록이 있을 때(혼자 쓰는 가계부면 화면에서 뺌)
+  const mine = rows.filter((expense) => expense.person === 'me').reduce((sum, expense) => sum + expense.amount, 0);
+  const theirs = total - mine;
+  if (rows.length >= 3 && mine && theirs) {
+    const minePercent = Math.round((mine / total) * 100);
+    result.share = minePercent === 50 ? { person: 'both', percent: 50 }
+      : minePercent > 50 ? { person: 'me', percent: minePercent } : { person: 'partner', percent: 100 - minePercent };
+  }
+
+  // 많이 쓰는 요일: 기록 5건 이상, 3가지 이상 요일에 걸쳐 있을 때. 토·일이 1·2위면 '주말'.
+  const byWeekday = Array(7).fill(0);
+  rows.forEach((expense) => { byWeekday[new Date(`${expense.date}T00:00:00Z`).getUTCDay()] += expense.amount; });
+  if (rows.length >= 5 && byWeekday.filter(Boolean).length >= 3) {
+    const ranked = byWeekday.map((amount, day) => ({ amount, day })).sort((a, b) => b.amount - a.amount);
+    const topTwo = [ranked[0].day, ranked[1].day];
+    result.topWeekday = topTwo.every((day) => WEEKEND.includes(day)) ? 'weekend' : ranked[0].day;
+  }
+
+  return result;
+};

@@ -7,6 +7,9 @@ const navItems = [
   { label: '지출 내역', icon: 'list', to: '/expenses' },
 ];
 
+// 로고 옆 제목: 위 작은 설명, 아래 큰 '잉꼬'
+const BrandText = () => <span className="brand-text"><small>초간단 커플 공유 가계부</small><b>잉꼬</b></span>;
+
 const AppShell = ({ children, household, me, partner }) => {
   const navigate = useNavigate();
   const myName = me?.nickname || '나';
@@ -18,7 +21,7 @@ const AppShell = ({ children, household, me, partner }) => {
   return (
     <div className="app-shell">
       <aside className="sidebar">
-        <NavLink className="brand" to="/" aria-label="커플 가계부 잉꼬 홈"><BrandMark /><span>커플 가계부 잉꼬</span></NavLink>
+        <NavLink className="brand" to="/" aria-label="잉꼬 홈"><BrandMark /><BrandText /></NavLink>
         <div className="household-switch">
           <span className="household-avatars"><i>{myInitial}</i><i>{partnerInitial}</i></span>
           <span><b>{householdName}</b><small>{householdSubtitle}</small></span>
@@ -47,7 +50,7 @@ const AppShell = ({ children, household, me, partner }) => {
       </aside>
       <main className="main-area">
         <header className="mobile-header">
-          <NavLink className="brand" to="/"><BrandMark /><span>커플 가계부 잉꼬</span></NavLink>
+          <NavLink className="brand" to="/" aria-label="잉꼬 홈"><BrandMark /><BrandText /></NavLink>
           <span className="household-mini"><i>{myInitial}</i><i>{partnerInitial}</i></span>
         </header>
         {children}

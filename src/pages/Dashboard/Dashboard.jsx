@@ -3,8 +3,8 @@ import { Link } from 'react-router-dom';
 import AppShell from '../../components/layout/AppShell.jsx';
 import Icon from '../../components/layout/Icon.jsx';
 import { categories, getCategory } from '../../constants/categories.js';
-import { formatCurrency } from '../../utils/currency.js';
-import { getExpenseStats, getCategoryComparison, getTotalComparison, getDaysSinceLastRecord } from '../../utils/expenseStats.js';
+import { formatCurrency, formatWon, formatWonShort, formatWonApprox } from '../../utils/currency.js';
+import { getExpenseStats, getCategoryComparison, getTotalComparison, getDaysSinceLastRecord, getMonthInsights } from '../../utils/expenseStats.js';
 import { getCurrentMonth, formatShortMonth, getMonthOptions } from '../../utils/month.js';
 import MonthNav from '../../components/common/MonthNav.jsx';
 import ExpenseDayList from '../../components/expense/ExpenseDayList.jsx';
@@ -61,12 +61,18 @@ const TotalTrend = ({ result }) => {
   if (result.status === 'no-history') return <>지난달 기록이 없어 비교할 수 없어요</>;
   if (result.status === 'same') return <>지난달과 같아요</>;
   const isUp = result.status === 'up';
-  return <>지난달보다 <em className={isUp ? 'is-up' : 'is-down'}>{result.percent}% {isUp ? '늘었어요' : '줄었어요'}</em></>;
+  return (
+    <span className={`total-trend ${isUp ? 'is-up' : 'is-down'}`}>
+      <Icon name={isUp ? 'trendUp' : 'trendDown'} size={14} strokeWidth={2} />
+      지난달보다 <em>{result.percent}% {isUp ? '늘었어요' : '줄었어요'}</em>
+    </span>
+  );
 };
 
 const TICKER_MS = 3200;
-// 총액 아래 한 줄 요약: 지난달 대비, 가장 많이 쓴 카테고리를 번갈아 아래→위로 굴려 보여줘요.
-// 모션 줄이기면 굴리지 않고 두 줄을 함께 보여줘요.
+// 총액 아래 한 줄 요약: 지난달 대비, 가장 많이 쓴 카테고리, 하루 평균 등을 차례로 아래→위로 굴려 보여줘요.
+// 모션 줄이기면 굴리지 않고 앞의 두 줄만 함께 보여줘요.
+const STATIC_LINES = 2;
 const SummaryTicker = ({ lines }) => {
   const [index, setIndex] = useState(0);
   const [reduceMotion] = useState(() => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
@@ -77,7 +83,7 @@ const SummaryTicker = ({ lines }) => {
     return () => window.clearInterval(timer);
   }, [lines.length, reduceMotion]);
   if (reduceMotion || lines.length < 2) {
-    return <div className="total-summary is-static">{lines.map((line) => <p key={line.key}>{line.node}</p>)}</div>;
+    return <div className="total-summary is-static">{lines.slice(0, STATIC_LINES).map((line) => <p key={line.key}>{line.node}</p>)}</div>;
   }
   const current = lines[index % lines.length];
   return (
@@ -140,6 +146,32 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense, onEditExpen
   if (topCategory) {
     summaryLines.push({ key: 'top', node: <>{isCurrentMonth ? '이번 달' : `${monthLabel}엔`} <em style={{ color: topCategory.color }}>{topCategory.label}</em>에서 가장 많이 썼어요</> });
   }
+  const insights = getMonthInsights(expenses, month);
+  const periodLabel = isCurrentMonth ? '이번 달' : `${monthLabel}엔`;
+  const weekdayNames = ['일', '월', '화', '수', '목', '금', '토'];
+  const spendVerb = isCurrentMonth ? '써요' : '썼어요';
+  if (insights.dailyAverage) {
+    summaryLines.push({ key: 'daily', node: <>하루 평균 <em>{formatWon(Math.round(insights.dailyAverage / 100) * 100)}</em> 썼어요</> });
+  }
+  if (insights.forecast) {
+    summaryLines.push({ key: 'forecast', node: <>이대로면 이번 달 <em>{formatWonApprox(insights.forecast)}</em>쯤 써요</> });
+  }
+  if (insights.biggest) {
+    const { date, merchant, amount } = insights.biggest;
+    summaryLines.push({ key: 'biggest', node: <>가장 큰 지출은 {Number(date.slice(5, 7))}/{Number(date.slice(8))} {merchant} <em>{formatWonShort(amount)}</em>이에요</> });
+  }
+  if (partner && insights.share) {
+    const { person, percent } = insights.share;
+    summaryLines.push({ key: 'share', node: person === 'both'
+      ? <>{isCurrentMonth ? '이번 달은' : periodLabel} 둘이 <em>똑같이</em> 냈어요</>
+      : <>{isCurrentMonth ? '이번 달은' : periodLabel} {person === 'me' ? '내가' : `${partner.nickname}님이`} <em>{percent}%</em> 냈어요</> });
+  }
+  if (insights.topWeekday !== null) {
+    summaryLines.push({ key: 'weekday', node: <><em>{insights.topWeekday === 'weekend' ? '주말' : `${weekdayNames[insights.topWeekday]}요일`}</em>에 가장 많이 {spendVerb}</> });
+  }
+  if (insights.noSpendDays) {
+    summaryLines.push({ key: 'nospend', node: <>{periodLabel} 지출 없는 날이 <em>{insights.noSpendDays}일</em>{isCurrentMonth ? '이에요' : '이었어요'}</> });
+  }
   const scrollToCategories = () => {
     const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     document.getElementById('category-statistics')?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
@@ -168,7 +200,7 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense, onEditExpen
                 <span className="won-label">원</span>
               </div>
             </div>
-            <button type="button" className="category-jump" onClick={scrollToCategories}><Icon name="bars" size={16} strokeWidth={2.6} />소비 분류</button>
+            <button type="button" className="text-link category-jump" onClick={scrollToCategories}>어디에 썼을까요</button>
           </div>
           <SummaryTicker key={month} lines={summaryLines} />
           <div className="total-split">
@@ -223,7 +255,7 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense, onEditExpen
 
           <section ref={categoryRef} className={`category-section ${revealClass(categoryInView)}`} id="category-statistics">
             <div className="section-heading">
-              <h2>어디에 썼을까요</h2>
+              <h2>{isCurrentMonth ? '이번 달' : monthLabel} 어디에 썼을까요</h2>
               <span className="section-note">{comparison.isCurrent ? `지난달 ${comparison.prevEndDay}일까지와 비교` : '지난달과 비교'}</span>
             </div>
             <div className="category-list">
