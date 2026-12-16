@@ -1,6 +1,6 @@
-// Day of month as a small desk-calendar tile: one-letter Korean weekday on a black band above,
-// the two-digit day on white below, framed by a black border, e.g. "2026-12-05" -> [토|05].
-const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
+// Day of month as a small desk-calendar tile: English weekday on a black band above,
+// the two-digit day on white below, framed by a black border, e.g. "2026-12-05" -> [SAT|05].
+const WEEKDAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 
 const DayOdometer = ({ date }) => {
   const [year, month, day] = date.slice(0, 10).split('-').map(Number);

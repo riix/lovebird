@@ -255,6 +255,8 @@ const App = () => {
               me={me}
               partner={partner}
               onAddExpense={openNewExpense}
+              onEditExpense={openEditExpense}
+              onDeleteExpense={deleteExpense}
             />
           )}
         />
@@ -296,6 +298,8 @@ const App = () => {
               me={me}
               partner={partner}
               onAddExpense={openNewExpense}
+              onEditExpense={openEditExpense}
+              onDeleteExpense={deleteExpense}
             />
           )}
         />

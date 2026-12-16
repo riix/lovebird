@@ -2,13 +2,12 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import AppShell from '../../components/layout/AppShell.jsx';
 import Icon from '../../components/layout/Icon.jsx';
-import { categories, getCategory } from '../../constants/categories.js';
-import CategoryIcon from '../../components/expense/CategoryIcon.jsx';
+import { categories } from '../../constants/categories.js';
 import { formatCurrency } from '../../utils/currency.js';
 import { getExpenseStats, getCategoryComparison } from '../../utils/expenseStats.js';
 import { getCurrentMonth, formatShortMonth, getMonthOptions } from '../../utils/month.js';
 import MonthNav from '../../components/common/MonthNav.jsx';
-import DayOdometer from '../../components/common/DayOdometer.jsx';
+import ExpenseDayList from '../../components/expense/ExpenseDayList.jsx';
 import MonthCalendar from '../../components/common/MonthCalendar.jsx';
 import useInView from '../../hooks/useInView.js';
 
@@ -58,7 +57,7 @@ const CategoryTrend = ({ result }) => {
   );
 };
 
-const Dashboard = ({ expenses, household, me, partner, onAddExpense }) => {
+const Dashboard = ({ expenses, household, me, partner, onAddExpense, onEditExpense, onDeleteExpense }) => {
   const [month, setMonth] = useState(getCurrentMonth);
   const [selectedDate, setSelectedDate] = useState(null);
   const changeMonth = (value) => { setMonth(value); setSelectedDate(null); };
@@ -145,27 +144,7 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense }) => {
           </div>
           {/* 날짜를 고르면 목록을 새로 그려 항목이 차례로 떠오르게 해요(최근 지출로 돌아갈 땐 그대로). */}
           <div className={`recent-days${selectedDate ? ' is-entering' : ''}`} key={selectedDate || 'recent'}>
-            {Object.entries(listedDays).map(([date, rows]) => (
-              <div className="history-day" key={date}>
-                <div className="history-date" style={{ '--enter-order': 0 }}>
-                  <DayOdometer date={date} />
-                  <span>{formatWeekday(date)}</span>
-                  <small>{formatCurrency(dayTotals[date])}원</small>
-                </div>
-                <div className="history-rows">
-                  {rows.map((expense, index) => {
-                    const category = getCategory(expense.category);
-                    return (
-                      <article className={`history-row${expense.person === 'partner' ? ' is-partner' : ''}`} key={expense.id} style={{ '--enter-order': index + 1 }}>
-                        <span className="category-mark" style={{ '--category-color': category.color }} title={category.label}><CategoryIcon name={category.icon} size={19} /></span>
-                        <div className="expense-main"><b>{expense.merchant}</b><span>{expense.name} · {category.label} · {expense.time}</span></div>
-                        <b className="expense-amount">−{formatCurrency(expense.amount)}<small>원</small></b>
-                      </article>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
+            <ExpenseDayList days={Object.entries(listedDays)} dayTotals={dayTotals} onEditExpense={onEditExpense} onDeleteExpense={onDeleteExpense} />
             {!listed.length && (selectedDate ? (
               <div className="dashboard-empty">
                 <p>{selectedLabel} ({formatWeekday(selectedDate).slice(0, 1)}) 에는 지출이 없어요</p>
