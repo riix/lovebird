@@ -10,8 +10,6 @@
   --color-coral: #da856e;
   --color-danger: #c95151;
   --color-odometer: #141514;
-  --color-odometer-saturday: #2459b3;
-  --color-odometer-sunday: #c63a33;
   --mobile-nav-height: 74px;
   --color-partner-row: rgba(38, 42, 40, .045);
   --spacing-xs: 4px;
@@ -30,6 +28,8 @@
   --font-size-xl: 22px;
   --font-size-2xl: 28px;
   --font-size-display: clamp(38px, 4.1vw, 51px);
+  // Exception to the 12px minimum: weekday label (MON) inside the date calendar tile only.
+  --font-size-date-weekday: 10px;
   // iOS Safari zooms into inputs below 16px, so inputs never go under this.
   --font-size-input: var(--font-size-md);
 }
