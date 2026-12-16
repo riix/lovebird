@@ -9,6 +9,12 @@ const today = () => {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 };
 
+// 금액 입력: 숫자만 남기고 세 자리마다 쉼표(12000 → 12,000). 저장할 땐 쉼표를 빼요.
+const formatAmountInput = (value) => {
+  const digits = String(value).replace(/\D/g, '').replace(/^0+(?=\d)/, '').slice(0, 13);
+  return digits ? Number(digits).toLocaleString('ko-KR') : '';
+};
+
 const formatDateLabel = (value) => `${Number(value.slice(5, 7))}월 ${Number(value.slice(8))}일`;
 
 const MAX_MEMO_SUGGESTIONS = 10;
@@ -70,7 +76,7 @@ const ExpenseDialog = ({ open, expense, defaultDate, history = [], currentUserId
 
   useEffect(() => {
     if (!open) return;
-    setAmount(expense ? String(expense.amount) : '');
+    setAmount(expense ? formatAmountInput(expense.amount) : '');
     setCategory(expense?.category || defaultCategoryId);
     setMemo(expense?.memo ?? '');
     setDate(expense?.date || defaultDate || today());
@@ -109,6 +115,19 @@ const ExpenseDialog = ({ open, expense, defaultDate, history = [], currentUserId
     } finally {
       setSaving(false);
     }
+  };
+
+  // 쉼표가 늘거나 줄어도 커서가 같은 숫자 뒤에 머물게 해요.
+  const handleAmountChange = (event) => {
+    const input = event.target;
+    const digitsBeforeCaret = input.value.slice(0, input.selectionStart ?? input.value.length).replace(/\D/g, '').replace(/^0+/, '').length;
+    const next = formatAmountInput(input.value);
+    setAmount(next);
+    window.requestAnimationFrame(() => {
+      let caret = 0;
+      for (let seen = 0; caret < next.length && seen < digitsBeforeCaret; caret += 1) if (/\d/.test(next[caret])) seen += 1;
+      try { input.setSelectionRange(caret, caret); } catch { /* 포커스가 없으면 무시 */ }
+    });
   };
 
   const selectSuggestion = (suggestion) => {
@@ -150,7 +169,7 @@ const ExpenseDialog = ({ open, expense, defaultDate, history = [], currentUserId
     <section className="expense-dialog" role="dialog" aria-modal="true" aria-labelledby="expense-dialog-title">
       <div className="dialog-heading"><div><span className="eyebrow">나의 기록</span><h2 id="expense-dialog-title">{expense ? '지출 수정' : '지출 기록'}</h2></div><button className="dialog-close" type="button" aria-label="닫기" onClick={onClose}>×</button></div>
       <form onSubmit={submit}>
-        <label className="field-label" htmlFor="expense-amount">얼마를 썼나요?</label><div className="amount-input-wrap"><input id="expense-amount" autoFocus inputMode="numeric" autoComplete="off" placeholder="0" value={amount} onChange={(event) => setAmount(event.target.value.replace(/[^\d,]/g, ''))} /><span>원</span></div>
+        <label className="field-label" htmlFor="expense-amount">얼마를 썼나요?</label><div className="amount-input-wrap"><input id="expense-amount" autoFocus inputMode="numeric" autoComplete="off" placeholder="0" value={amount} onChange={handleAmountChange} /><span>원</span></div>
         <div className="field-label" id="expense-category-label">카테고리</div>
         <div className="category-picker" role="group" aria-labelledby="expense-category-label">
           {categories.map((item) => (

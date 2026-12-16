@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import AppShell from '../../components/layout/AppShell.jsx';
+import ConfirmDialog from '../../components/common/ConfirmDialog.jsx';
 import { NICKNAME_MAX_LENGTH, updateProfileNickname } from '../../services/auth.js';
 import { HOUSEHOLD_NAME_MAX_LENGTH, createHouseholdInvite, renameHousehold } from '../../services/household.js';
 
 const Settings = ({ userEmail, household, me, partner, onProfileUpdated, onHouseholdUpdated, onSignOut, onNotify }) => {
   const [nickname, setNickname] = useState(me?.nickname || '');
+  const [confirmSignOut, setConfirmSignOut] = useState(false);
   const [editing, setEditing] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
   const [householdName, setHouseholdName] = useState(household?.name || '');
@@ -97,7 +99,6 @@ const Settings = ({ userEmail, household, me, partner, onProfileUpdated, onHouse
       <div className="dashboard inner-page settings-page">
         <header className="page-header">
           <div>
-            <div className="eyebrow"><span className="live-dot" /> 나와 우리의 정보</div>
             <h1>설정</h1>
             <p>함께 쓰는 가계부와 내 프로필을 관리해요.</p>
           </div>
@@ -241,9 +242,18 @@ const Settings = ({ userEmail, household, me, partner, onProfileUpdated, onHouse
             <h2>계정</h2>
             <p>{userEmail ? `${userEmail} 계정으로 로그인되어 있어요.` : '현재 계정을 관리합니다.'}</p>
           </div>
-          <button className="logout-button" onClick={onSignOut}>
+          <button type="button" className="logout-button" onClick={() => setConfirmSignOut(true)}>
             로그아웃 <span>→</span>
           </button>
+          {confirmSignOut && (
+            <ConfirmDialog
+              title="로그아웃할까요?"
+              message="다시 쓰려면 Google 계정으로 로그인해야 해요."
+              confirmLabel="로그아웃"
+              onCancel={() => setConfirmSignOut(false)}
+              onConfirm={() => { setConfirmSignOut(false); onSignOut(); }}
+            />
+          )}
         </section>
 
         <footer className="dashboard-footer">
