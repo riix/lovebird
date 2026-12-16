@@ -10,14 +10,14 @@
 .total-topline { color: var(--color-text-muted); font-size: var(--font-size-xs); font-weight: 600; }
 .total-amount { display: flex; align-items: baseline; gap: var(--spacing-xs); color: var(--color-text-strong); font-variant-numeric: tabular-nums; }
 .won-label { color: var(--color-text-strong); font-size: var(--font-size-xl); font-weight: 800; }
-.category-jump { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 6px; padding: 10px var(--spacing-md); border: 1.5px solid var(--color-border-strong); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text-strong); cursor: pointer; font: inherit; font-size: var(--font-size-sm); font-weight: 700;
-  &:hover { background: var(--color-surface-muted); }
+.category-jump.text-link { flex: 0 0 auto; align-self: flex-end; font: inherit; font-size: var(--font-size-sm); font-weight: 600; text-decoration: underline; text-underline-offset: 3px;
   &:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 }
-// 한 줄 요약: 지난달 대비 ↔ 가장 많이 쓴 카테고리를 아래→위로 번갈아
+// 한 줄 요약: 지난달 대비·가장 많이 쓴 카테고리·하루 평균 등을 아래→위로 차례로
 .total-summary { height: 1.5em; margin-top: var(--spacing-sm); overflow: hidden; color: var(--color-text); font-size: var(--font-size-sm); line-height: 1.5;
   p { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: summary-up .5s cubic-bezier(.22,.7,.25,1) both; }
-  em { font-style: normal; font-weight: 700; &.is-up { color: var(--color-trend-up); } &.is-down { color: var(--color-trend-down); } }
+  em { font-style: normal; font-weight: 700; }
+  .total-trend { display: inline-flex; align-items: center; gap: 4px; svg { flex: 0 0 auto; } &.is-up { svg, em { color: var(--color-trend-up); } } &.is-down { svg, em { color: var(--color-trend-down); } } }
   &.is-static { height: auto; p { animation: none; } }
 }
 @keyframes summary-up { from { opacity: 0; transform: translateY(100%); } }
@@ -82,7 +82,6 @@
 
 @media (max-width: 760px) {
   .dashboard-header { margin-bottom: var(--spacing-sm); }
-  .category-jump { padding: var(--spacing-sm) 12px; font-size: var(--font-size-xs); }
   .won-label { font-size: var(--font-size-lg); }
   .calendar-day { height: 68px; }
   .calendar-strip .calendar-day { height: 88px; }
