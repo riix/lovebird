@@ -60,7 +60,7 @@ const DayCell = ({ date, today, thisWeek, selectedDate, dayTotals, dayPeople, on
 
 // 접힌 달력: 갈 수 있는 모든 달의 날짜가 한 줄로 이어져 가로로 흘러가요(하루 단위로 멈춤).
 // 화면 가운데 날짜의 달이 바뀌면 그 달로 따라가요. 처음엔 고른 날 > 오늘 > 1일이 있는 주의 일요일부터 보여요.
-const DayStrip = ({ month, months, onMonthChange, selectedDate, onSelect, cellProps }) => {
+const DayStrip = ({ month, months, onMonthChange, selectedDate, onSelect, cellProps, isOutside }) => {
   const scroller = useRef(null);
   const fromStrip = useRef(null); // 줄을 넘기다 바뀐 달이면 다시 맞춰 스크롤하지 않아요.
   const drag = useRef(null);
@@ -154,7 +154,7 @@ const DayStrip = ({ month, months, onMonthChange, selectedDate, onSelect, cellPr
               {...cellProps}
               date={date}
               showWeekday
-              outside={!months.includes(date.slice(0, 7)) && !date.startsWith(month)}
+              outside={isOutside(date)}
               thisWeek={time >= weekStart && time < weekStart + 7 * DAY_MS}
               selectedDate={selectedDate}
               onSelect={select}
@@ -169,8 +169,8 @@ const DayStrip = ({ month, months, onMonthChange, selectedDate, onSelect, cellPr
 // 숫자만 있는 달력: 날짜 아래 기록한 사람 점과 그날 합계. 오늘은 검정 원, 고른 날은 초록 원,
 // 지나지 않은 날·지출 없는 날은 흐리게, 이번 주는 옅은 줄.
 // 기본은 접힘(가로로 흐르는 날짜 줄), 화살표로 펼치면 한 달 칸이고 좌우로 넘기면 앞뒤 달로 가요.
-// months: 갈 수 있는 달(최신순). dayTotals·dayPeople: 날짜별 합계와 기록한 사람({ me, partner }).
-const MonthCalendar = ({ month, months = [], onMonthChange, dayTotals, dayPeople = {}, selectedDate, onSelect }) => {
+// months: 갈 수 있는 달(최신순). dateRange: 고를 수 있는 날({ min, max }), 밖의 날은 흐리게 막아요. dayTotals·dayPeople: 날짜별 합계와 기록한 사람({ me, partner }).
+const MonthCalendar = ({ month, months = [], dateRange, onMonthChange, dayTotals, dayPeople = {}, selectedDate, onSelect }) => {
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const [slide, setSlide] = useState(null); // { direction, month }: 펼친 상태에서 넘겨 들어온 달에만 모션
   const drag = useRef(null);
@@ -182,6 +182,7 @@ const MonthCalendar = ({ month, months = [], onMonthChange, dayTotals, dayPeople
   const firstWeekday = new Date(year, monthIndex, 1).getDay();
   const today = toLocalDate(new Date());
   const cellProps = { today, dayTotals, dayPeople };
+  const isOutside = (date) => (dateRange ? date < dateRange.min || date > dateRange.max : !months.includes(date.slice(0, 7)) && !date.startsWith(month));
 
   const cells = [
     ...Array.from({ length: firstWeekday }, () => null),
@@ -237,7 +238,7 @@ const MonthCalendar = ({ month, months = [], onMonthChange, dayTotals, dayPeople
   return (
     <div className={`month-calendar${collapsed ? ' is-collapsed' : ''}`}>
       {collapsed ? (
-        <DayStrip month={month} months={months} onMonthChange={onMonthChange} selectedDate={selectedDate} onSelect={onSelect} cellProps={cellProps} />
+        <DayStrip month={month} months={months} onMonthChange={onMonthChange} selectedDate={selectedDate} onSelect={onSelect} cellProps={cellProps} isOutside={isOutside} />
       ) : (
         <div
           className="calendar-grid"
@@ -256,7 +257,7 @@ const MonthCalendar = ({ month, months = [], onMonthChange, dayTotals, dayPeople
             {weeks.map((week) => (
               <div className={`calendar-week${week.includes(today) ? ' is-this-week' : ''}`} role="row" key={week.find(Boolean)}>
                 {week.map((date, index) => (date
-                  ? <DayCell key={date} {...cellProps} date={date} selectedDate={selectedDate} onSelect={onSelect} />
+                  ? <DayCell key={date} {...cellProps} date={date} outside={isOutside(date)} selectedDate={selectedDate} onSelect={onSelect} />
                   : <span className="calendar-day is-blank" role="gridcell" key={`blank-${index}`} />))}
               </div>
             ))}

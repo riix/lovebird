@@ -13,21 +13,29 @@ export const formatShortMonth = (value) => {
   return value.slice(0, 4) === getCurrentMonth().slice(0, 4) ? `${monthNumber}월` : `${value.slice(0, 4)}년 ${monthNumber}월`;
 };
 
-export const getPreviousMonth = () => {
+const localToday = () => {
   const now = new Date();
-  const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-  return `${prev.getFullYear()}-${String(prev.getMonth() + 1).padStart(2, '0')}`;
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 };
 
-// 지난달(또는 더 오래된 기록 달)부터 이번 달(또는 가장 최근 기록 달)까지 빠짐없이, 최신순.
-// 지난달은 기록이 없어도 넣어서 지난달 날짜를 골라 지출을 기록할 수 있게 해요.
-// 중간에 기록 없는 달도 넣어야 달력 줄과 월 이동이 끊기지 않아요.
+// 대시보드·지출 내역에서 고를 수 있는 날짜: 기록이 있는 가장 이른 날 ~ 가장 늦은 날.
+// 오늘은 늘 포함해요(기록이 없어도 이번 달과 오늘은 보여야 해요).
+export const getDataDateRange = (expenses) => {
+  const today = localToday();
+  const dates = expenses.map((expense) => expense.date);
+  return dates.reduce((range, date) => ({
+    min: date < range.min ? date : range.min,
+    max: date > range.max ? date : range.max,
+  }), { min: today, max: today });
+};
+
+// getDataDateRange의 달을 빠짐없이, 최신순. 중간에 기록 없는 달도 넣어야 달력 줄과 월 이동이 끊기지 않아요.
 export const getMonthOptions = (expenses) => {
-  const recorded = [getPreviousMonth(), getCurrentMonth(), ...expenses.map((expense) => expense.date.slice(0, 7))].sort();
+  const range = getDataDateRange(expenses);
   const result = [];
-  let [year, month] = recorded[0].split('-').map(Number);
-  const last = recorded[recorded.length - 1];
-  for (let value = recorded[0]; value <= last; ) {
+  let [year, month] = range.min.slice(0, 7).split('-').map(Number);
+  const last = range.max.slice(0, 7);
+  for (let value = range.min.slice(0, 7); value <= last; ) {
     result.push(value);
     month += 1;
     if (month > 12) { month = 1; year += 1; }
@@ -41,9 +49,12 @@ const lastDayOf = (monthValue) => {
   return `${monthValue}-${String(new Date(year, month, 0).getDate()).padStart(2, '0')}`;
 };
 
-// 지출 기록 날짜로 고를 수 있는 범위: 월 목록(getMonthOptions)의 가장 오래된 달 1일 ~ 이번 달 말일.
-// 지난달은 기록이 없어도 늘 포함되고, 더 오래된 기록이 있으면 그 달 1일까지 넓어져요.
-export const getExpenseDateRange = (expenses) => {
-  const months = getMonthOptions(expenses);
-  return { min: `${months[months.length - 1]}-01`, max: lastDayOf(getCurrentMonth()) };
+// 지출 기록 날짜로 고를 수 있는 범위: 두 달 전 달의 1일 ~ 이번 달 말일(오늘 12/16이면 10/1 ~ 12/31).
+export const getExpenseDateRange = () => {
+  const now = new Date();
+  const first = new Date(now.getFullYear(), now.getMonth() - 2, 1);
+  return {
+    min: `${first.getFullYear()}-${String(first.getMonth() + 1).padStart(2, '0')}-01`,
+    max: lastDayOf(getCurrentMonth()),
+  };
 };

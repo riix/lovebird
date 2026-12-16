@@ -5,7 +5,7 @@ import Icon from '../../components/layout/Icon.jsx';
 import { categories, getCategory } from '../../constants/categories.js';
 import { formatCurrency, formatWon, formatWonShort, formatWonApprox } from '../../utils/currency.js';
 import { getExpenseStats, getCategoryComparison, getTotalComparison, getDaysSinceLastRecord, getMonthInsights } from '../../utils/expenseStats.js';
-import { getCurrentMonth, formatShortMonth, getMonthOptions } from '../../utils/month.js';
+import { getCurrentMonth, formatShortMonth, getMonthOptions, getDataDateRange, getExpenseDateRange } from '../../utils/month.js';
 import MonthNav from '../../components/common/MonthNav.jsx';
 import ExpenseDayList from '../../components/expense/ExpenseDayList.jsx';
 import useRevealOnScroll from '../../hooks/useRevealOnScroll.js';
@@ -140,6 +140,9 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense, onEditExpen
   const selectedLabel = selectedDate ? `${Number(selectedDate.slice(5, 7))}월 ${Number(selectedDate.slice(8))}일` : '';
   const formatWeekday = (date) => new Intl.DateTimeFormat('ko-KR', { weekday: 'long', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`));
   const months = getMonthOptions(expenses);
+  // 지출 기록 창에서 고를 수 없는 날(두 달 전 1일보다 이른 날)은 추가 링크를 숨겨요.
+  const addRange = getExpenseDateRange();
+  const canAddOnSelected = selectedDate && selectedDate >= addRange.min && selectedDate <= addRange.max;
   const monthLabel = formatShortMonth(month);
 
   const isCurrentMonth = month === getCurrentMonth();
@@ -231,7 +234,7 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense, onEditExpen
         </section>
 
         <section className="calendar-section" aria-label={`${monthLabel} 달력`}>
-          <MonthCalendar month={month} months={months} onMonthChange={changeMonth} dayTotals={dayTotals} dayPeople={dayPeople} selectedDate={selectedDate} onSelect={selectDate} />
+          <MonthCalendar month={month} months={months} dateRange={getDataDateRange(expenses)} onMonthChange={changeMonth} dayTotals={dayTotals} dayPeople={dayPeople} selectedDate={selectedDate} onSelect={selectDate} />
         </section>
 
         <section className="recent-section">
@@ -245,10 +248,10 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense, onEditExpen
             {!listed.length && (selectedDate ? (
               <div className="dashboard-empty" data-reveal>
                 <p>{selectedLabel} ({formatWeekday(selectedDate).slice(0, 1)}) 에는 지출이 없어요</p>
-                <button type="button" className="text-link" onClick={() => onAddExpense(selectedDate)}>지출 기록하기</button>
+                {canAddOnSelected && <button type="button" className="text-link" onClick={() => onAddExpense(selectedDate)}>지출 기록하기</button>}
               </div>
             ) : <p className="dashboard-empty" data-reveal>이 달에는 아직 기록된 지출이 없어요.</p>)}
-            {selectedDate && listed.length > 0 && (
+            {canAddOnSelected && listed.length > 0 && (
               <div className="recent-add" data-reveal>
                 <button type="button" className="text-link" onClick={() => onAddExpense(selectedDate)}>{selectedLabel} 지출 추가하기</button>
               </div>
