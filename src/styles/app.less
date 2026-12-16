@@ -72,12 +72,12 @@
 .calendar-section { margin-top: var(--spacing-lg); }
 .month-calendar { display: flex; flex-direction: column; gap: 6px; }
 .calendar-weekdays, .calendar-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
-.calendar-weekdays span { color: var(--color-muted); font-size: var(--font-size-xs); font-weight: 650; text-align: center; &:first-child { color: var(--color-odometer-sunday); } &:last-child { color: var(--color-odometer-saturday); } }
+.calendar-weekdays span { color: var(--color-muted); font-size: var(--font-size-xs); font-weight: 650; text-align: center; &:first-child { color: var(--color-sunday); } &:last-child { color: var(--color-saturday); } }
 .calendar-day { display: flex; min-width: 0; height: 76px; flex-direction: column; align-items: stretch; gap: var(--spacing-xs); padding: 6px; border: 1.5px solid transparent; border-radius: var(--radius-sm); background: #f1f0eb; color: var(--color-text); font-variant-numeric: tabular-nums; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent;
   &.is-blank { background: transparent; cursor: default; }
   &:hover:not(.is-blank) { border-color: #cfd2cc; }
-  &.is-sunday .calendar-date { color: var(--color-odometer-sunday); }
-  &.is-saturday .calendar-date { color: var(--color-odometer-saturday); }
+  &.is-sunday .calendar-date { color: var(--color-sunday); }
+  &.is-saturday .calendar-date { color: var(--color-saturday); }
   &.is-this-week { background: #fbf0d5; }
   // 오늘 이후(아직 오지 않은 날)는 배경을 살짝 어둡게
   &.is-future { background: #e7e6e0; .calendar-date { opacity: .55; } }
