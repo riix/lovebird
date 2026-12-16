@@ -8,6 +8,7 @@ import { formatCurrency } from '../../utils/currency.js';
 import { getCurrentMonth, getMonthOptions } from '../../utils/month.js';
 import MonthNav from '../../components/common/MonthNav.jsx';
 import DayOdometer from '../../components/common/DayOdometer.jsx';
+import useRevealOnScroll from '../../hooks/useRevealOnScroll.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const toUtc = (date) => Date.parse(`${date}T00:00:00Z`);
@@ -41,6 +42,8 @@ const Expenses = ({ expenses, household, me, partner, onAddExpense, onEditExpens
   const total = filtered.reduce((sum, expense) => sum + expense.amount, 0);
   const months = getMonthOptions(expenses);
   const grouped = filtered.reduce((result, expense) => { (result[expense.date] ||= []).push(expense); return result; }, {});
+
+  const historyRef = useRevealOnScroll([filtered]);
 
   const myName = me?.nickname || '나';
   const partnerName = partner?.nickname || '상대방';
@@ -93,14 +96,14 @@ const Expenses = ({ expenses, household, me, partner, onAddExpense, onEditExpens
           <button className="filter-reset" onClick={() => { setCategory('all'); setPerson('all'); }}>초기화</button>
         </section>
 
-        <section className="expense-history" aria-label="날짜별 지출 목록">
+        <section ref={historyRef} className="expense-history" aria-label="날짜별 지출 목록">
           {Object.entries(grouped).length ? Object.entries(grouped).map(([date, rows], index, days) => {
             const gapLabel = index > 0 ? getGapLabel(days[index - 1][0], date) : null;
             return (
             <Fragment key={date}>
-            {gapLabel && <div className="history-gap" role="separator"><b aria-hidden="true">...</b><span>{gapLabel}</span></div>}
+            {gapLabel && <div className="history-gap" role="separator" data-reveal><b aria-hidden="true">...</b><span>{gapLabel}</span></div>}
             <div className="history-day">
-              <div className="history-date">
+              <div className="history-date" data-reveal>
                 <DayOdometer date={date} />
                 <small>{formatCurrency(rows.reduce((sum, item) => sum + item.amount, 0))}원</small>
               </div>
@@ -108,7 +111,7 @@ const Expenses = ({ expenses, household, me, partner, onAddExpense, onEditExpens
                 {rows.map((expense) => {
                   const item = getCategory(expense.category);
                   return (
-                    <article className={`history-row${expense.person === 'partner' ? ' is-partner' : ''}`} key={expense.id}>
+                    <article className={`history-row${expense.person === 'partner' ? ' is-partner' : ''}`} key={expense.id} data-reveal>
                       <span className="category-mark" style={{ '--category-color': item.color }} title={item.label}><CategoryIcon name={item.icon} size={19} /></span>
                       <div className="expense-main">
                         <b>{expense.merchant || item.label}</b>

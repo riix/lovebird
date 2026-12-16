@@ -141,9 +141,7 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense }) => {
         <section className="recent-section">
           <div className="section-heading">
             <h2>{selectedDate ? `${selectedLabel} 지출` : '최근 지출'}</h2>
-            {selectedDate
-              ? <button type="button" className="text-link" onClick={() => setSelectedDate(null)}>최근 지출 보기</button>
-              : <Link className="text-link" to="/expenses">전체 보기 <Icon name="arrow" size={16} /></Link>}
+            <Link className="text-link" to="/expenses">전체 보기 <Icon name="arrow" size={16} /></Link>
           </div>
           {/* 날짜를 고르면 목록을 새로 그려 항목이 차례로 떠오르게 해요(최근 지출로 돌아갈 땐 그대로). */}
           <div className={`recent-days${selectedDate ? ' is-entering' : ''}`} key={selectedDate || 'recent'}>
@@ -168,7 +166,12 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense }) => {
                 </div>
               </div>
             ))}
-            {!listed.length && <p className="dashboard-empty">{selectedDate ? `${selectedLabel}에는 지출이 없어요.` : '이 달에는 아직 기록된 지출이 없어요.'}</p>}
+            {!listed.length && (selectedDate ? (
+              <div className="dashboard-empty">
+                <p>{selectedLabel} ({formatWeekday(selectedDate).slice(0, 1)}) 에는 지출이 없어요</p>
+                <button type="button" className="text-link" onClick={() => onAddExpense(selectedDate)}>지출 기록하기</button>
+              </div>
+            ) : <p className="dashboard-empty">이 달에는 아직 기록된 지출이 없어요.</p>)}
           </div>
         </section>
 
@@ -192,7 +195,7 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense }) => {
             </div>
           </section>
       </div>
-      <button className="add-expense" aria-label="지출 추가" onClick={onAddExpense}><Icon name="plus" size={22} /><span>지출 기록</span></button>
+      <button className="add-expense" aria-label="지출 추가" onClick={() => onAddExpense()}><Icon name="plus" size={22} /><span>지출 기록</span></button>
     </AppShell>
   );
 };

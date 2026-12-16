@@ -10,7 +10,7 @@ const today = () => {
 
 const MAX_MEMO_SUGGESTIONS = 10;
 
-const ExpenseDialog = ({ open, expense, history = [], currentUserId, onClose, onSave }) => {
+const ExpenseDialog = ({ open, expense, defaultDate, history = [], currentUserId, onClose, onSave }) => {
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState(defaultCategoryId);
   const [memo, setMemo] = useState('');
@@ -48,12 +48,12 @@ const ExpenseDialog = ({ open, expense, history = [], currentUserId, onClose, on
     setAmount(expense ? String(expense.amount) : '');
     setCategory(expense?.category || defaultCategoryId);
     setMemo(expense?.memo ?? '');
-    setDate(expense?.date || today());
+    setDate(expense?.date || defaultDate || today());
     setError('');
     setSaving(false);
     setSuggestionsOpen(false);
     setActiveSuggestion(-1);
-  }, [open, expense]);
+  }, [open, expense, defaultDate]);
 
   useEffect(() => {
     if (!open) return undefined;

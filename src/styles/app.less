@@ -161,9 +161,12 @@
 .expense-history { margin-top: 15px; border-top: 1px solid var(--color-border); }
 .history-day { display: grid; grid-template-columns: 120px 1fr; padding: 18px 0 14px; border-bottom: 1px solid var(--color-border); }
 .history-date { display: flex; align-items: flex-start; flex-direction: column; gap: 4px; padding: 3px 10px 0 4px; small { margin-top: 5px; color: #858c86; font-size: var(--font-size-xs); } }
-.day-odometer { display: inline-flex; flex-direction: column; box-sizing: border-box; width: 42px; margin-bottom: 2px; overflow: hidden; border: 1.5px solid var(--color-odometer); border-radius: 5px; background: #fff; color: var(--color-odometer); font-family: @font-latin; font-variant-numeric: tabular-nums; line-height: 1; text-align: center; .day-odometer-weekday { padding: 2px 0 1px; background: var(--color-odometer); color: #fff; font-size: var(--font-size-date-weekday); font-weight: 700; letter-spacing: .5px; } .day-odometer-day { padding: 4px 0 3px; font-size: var(--font-size-lg); font-weight: 700; letter-spacing: .5px; } }
+.day-odometer { display: inline-flex; flex-direction: column; box-sizing: border-box; width: 42px; margin-bottom: 2px; overflow: hidden; border: 1.5px solid var(--color-odometer); border-radius: 5px; background: #fff; color: var(--color-odometer); font-family: @font-latin; font-variant-numeric: tabular-nums; line-height: 1; text-align: center; .day-odometer-weekday { padding: 2px 0 1px; background: var(--color-odometer); color: #fff; font-family: @font-family; font-size: var(--font-size-date-weekday); font-weight: 700; } .day-odometer-day { padding: 4px 0 3px; font-size: var(--font-size-lg); font-weight: 700; letter-spacing: .5px; } }
 .history-gap { display: flex; align-items: center; flex-direction: column; gap: 2px; padding: 10px 0 12px; border-bottom: 1px solid var(--color-border); color: #a0a49f; font-size: var(--font-size-xs); line-height: 1.4; text-align: center; b { font-weight: 700; letter-spacing: 2px; } }
 .history-rows { min-width: 0; }
+// 지출 내역: 날짜 칸·항목이 화면에 들어올 때 fade in + slide up (useRevealOnScroll)
+.expense-history [data-reveal] { transition: opacity .42s cubic-bezier(.22,.7,.25,1), transform .42s cubic-bezier(.22,.7,.25,1); transition-delay: var(--reveal-delay, 0ms); &:not(.is-inview) { opacity: 0; transform: translateY(12px); } }
+@media (prefers-reduced-motion: reduce) { .expense-history [data-reveal] { opacity: 1; transform: none; transition: none; } }
 .history-row { display: flex; min-height: 59px; align-items: center; gap: 11px; padding: 0 8px; border-bottom: 1px solid #efeee8; &:last-child { border-bottom: 0; } &.is-partner { background: var(--color-partner-row); } }
 .row-actions { display: flex; gap: 6px; margin-left: 4px; button { padding: 5px 6px; border: 0; border-radius: 5px; background: transparent; color: #737b74; cursor: pointer; font-size: var(--font-size-xs); &:hover { background: #f0f1ec; color: var(--color-primary); } } }
 .readonly-label { flex: 0 0 auto; margin-left: auto; padding: 5px 7px; border-radius: 5px; background: #f4f1eb; color: #9a9284; font-size: var(--font-size-xs); }
@@ -242,5 +245,5 @@
 .invite-code-box { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; padding: 12px 14px; border: 1px solid var(--color-border); border-radius: 10px; background: #f8f7f2; }
 .invite-code-value { display: flex; min-width: 0; flex-direction: column; gap: 4px; span { color: var(--color-muted); font-size: var(--font-size-xs); } code { overflow-wrap: anywhere; color: var(--color-ink); font-size: var(--font-size-xs); font-weight: 650; } }
 .invite-code-actions { display: flex; gap: 6px; }
-.dashboard-empty { padding: 24px 0; color: var(--color-muted); font-size: var(--font-size-xs); text-align: center; }
+.dashboard-empty { padding: 24px 0; color: var(--color-muted); font-size: var(--font-size-xs); text-align: center; p { margin: 0 0 6px; } }
 @media (max-width: 380px) { .category-row { gap: 12px; } .category-trend { flex-basis: 96px; flex-wrap: wrap; white-space: normal; text-align: right; word-break: keep-all; line-height: 1.35; } }

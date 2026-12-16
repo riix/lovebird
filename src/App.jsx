@@ -29,6 +29,7 @@ const App = () => {
   const [expenses, setExpenses] = useState([]);
   const [dialogExpense, setDialogExpense] = useState(null);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [dialogDate, setDialogDate] = useState(null);
   const [toast, setToast] = useState('');
   const toastTimerRef = useRef(null);
 
@@ -132,7 +133,8 @@ const App = () => {
     });
   }, [householdId, userId, profilesById, loadWorkspace, handleHouseholdUpdated]);
 
-  const openNewExpense = () => { setDialogExpense(null); setDialogOpen(true); };
+  // date(YYYY-MM-DD)를 주면 그 날짜로 새 지출 창을 열어요. 버튼 클릭 이벤트가 넘어와도 무시해요.
+  const openNewExpense = (date) => { setDialogExpense(null); setDialogDate(typeof date === 'string' ? date : null); setDialogOpen(true); };
   const openEditExpense = (expense) => { setDialogExpense(expense); setDialogOpen(true); };
 
   const saveExpense = async (values) => {
@@ -301,6 +303,7 @@ const App = () => {
       <ExpenseDialog
         open={dialogOpen}
         expense={dialogExpense}
+        defaultDate={dialogDate}
         history={expenses}
         currentUserId={userId}
         onClose={() => setDialogOpen(false)}
