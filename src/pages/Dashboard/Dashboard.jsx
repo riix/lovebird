@@ -207,7 +207,7 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense, onEditExpen
                 <span className="won-label">원</span>
               </div>
             </div>
-            <button type="button" className="text-link category-jump" onClick={scrollToCategories}>어디에 썼을까요</button>
+            <button type="button" className="text-link category-jump" onClick={scrollToCategories}>어디에 썼을까요<Icon name="chevronDown" size={16} strokeWidth={2.2} /></button>
           </div>
           <SummaryTicker key={month} lines={summaryLines} />
           <div className="total-split">

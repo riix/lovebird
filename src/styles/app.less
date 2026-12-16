@@ -130,7 +130,7 @@
 .connected-status { display: inline-flex; align-items: center; gap: 6px; color: #567b61; font-size: var(--font-size-xs); font-weight: 600; i { width: 6px; height: 6px; border-radius: 50%; background: #71a17c; } }
 .invite-row { display: flex; justify-content: space-between; align-items: center; padding: 16px 4px 8px; border-bottom: 1px solid var(--color-border); b { color: var(--color-text); font-size: var(--font-size-xs); } p { margin: 5px 0 0; color: var(--color-muted); font-size: var(--font-size-xs); } }
 .settings-account { padding-bottom: 7px; }
-.logout-button { display: flex; width: 100%; justify-content: space-between; padding: 15px 4px; border: 0; border-bottom: 1px solid var(--color-border); background: transparent; color: #8a5e59; cursor: pointer; font-size: var(--font-size-xs); text-align: left; &:hover { color: #a53c36; } span { font-size: var(--font-size-md); } }
+.logout-button { display: inline-flex; align-items: center; gap: 6px; padding: 12px 4px; border: 0; background: transparent; color: #8a5e59; cursor: pointer; font-size: var(--font-size-xs); text-align: left; &:hover { color: #a53c36; } span { font-size: var(--font-size-md); } }
 .dialog-backdrop { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 18px; background: rgba(27,33,29,.42); backdrop-filter: blur(2px); }
 .expense-dialog, .confirm-dialog { width: min(100%, 420px); max-height: min(90vh, 740px); overflow: auto; padding: 23px; border-radius: 14px; background: #fffefa; box-shadow: 0 20px 70px rgba(23,32,26,.2); }
 .dialog-heading { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; h2 { margin: 6px 0 0; color: var(--color-ink); font-size: var(--font-size-lg); letter-spacing: -.5px; } }
@@ -141,6 +141,8 @@
 .category-choice-icon svg { width: 78%; height: 78%; }
 .category-choice-icon { display: grid; width: 30px; height: 30px; place-items: center; border-radius: 9px; background: color-mix(in srgb, var(--category-color) 13%, white); color: var(--category-color); }
 .amount-input-wrap { display: flex; align-items: center; gap: 8px; padding: 4px 0 8px; border-bottom: 1px solid #cfd7d0; &:focus-within { border-color: var(--color-primary); } input { width: 100%; border: 0; outline: 0; background: transparent; color: var(--color-ink); font: inherit; font-size: var(--font-size-2xl); font-weight: 650; letter-spacing: -1px; font-variant-numeric: tabular-nums; text-align: right; } input::placeholder { color: #c6cbc5; } span { color: #777f78; font-size: var(--font-size-sm); } }
+// iOS의 날짜 칸은 기본 모양이면 다른 칸보다 커지고 글자가 위로 붙어요: 기본 모양을 끄고 줄 높이로 세로 가운데.
+.expense-dialog input[type='date'].text-input { -webkit-appearance: none; appearance: none; display: block; min-width: 0; line-height: 40px; text-align: left; &::-webkit-date-and-time-value { margin: 0; line-height: 40px; text-align: left; } }
 .expense-dialog select, .expense-dialog .text-input { width: 100%; height: 42px; padding: 0 11px; border: 1px solid var(--color-border); border-radius: 7px; background: #fff; color: #464e48; font: inherit; font-size: var(--font-size-input); &:focus { border-color: #6a9279; outline: 2px solid rgba(56,107,88,.12); } }
 // 지출 기록 창: 열 때 배경 fade in + 창 slide up, 닫을 때 반대로
 .dialog-backdrop:has(.expense-dialog) { animation: dialog-fade .2s ease-out both; .expense-dialog { animation: dialog-slide .24s cubic-bezier(.22,.7,.25,1) both; } &.is-closing { animation: dialog-fade-out .24s ease-in both; .expense-dialog { animation: dialog-slide-out .24s ease-in both; } } }
