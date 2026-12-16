@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import AppShell from '../../components/layout/AppShell.jsx';
 import Icon from '../../components/layout/Icon.jsx';
-import { categories } from '../../constants/categories.js';
+import { categories, getCategory } from '../../constants/categories.js';
 import { formatCurrency } from '../../utils/currency.js';
 import { getExpenseStats, getCategoryComparison, getTotalComparison, getDaysSinceLastRecord } from '../../utils/expenseStats.js';
 import { getCurrentMonth, formatShortMonth, getMonthOptions } from '../../utils/month.js';
@@ -58,14 +58,32 @@ const CategoryTrend = ({ result }) => {
 };
 
 const TotalTrend = ({ result }) => {
-  if (result.status === 'no-history') return <p className="total-trend">지난달 기록이 없어 비교할 수 없어요</p>;
-  if (result.status === 'same') return <p className="total-trend">지난달과 같아요</p>;
+  if (result.status === 'no-history') return <>지난달 기록이 없어 비교할 수 없어요</>;
+  if (result.status === 'same') return <>지난달과 같아요</>;
   const isUp = result.status === 'up';
+  return <>지난달보다 <em className={isUp ? 'is-up' : 'is-down'}>{result.percent}% {isUp ? '늘었어요' : '줄었어요'}</em></>;
+};
+
+const TICKER_MS = 3200;
+// 총액 아래 한 줄 요약: 지난달 대비, 가장 많이 쓴 카테고리를 번갈아 아래→위로 굴려 보여줘요.
+// 모션 줄이기면 굴리지 않고 두 줄을 함께 보여줘요.
+const SummaryTicker = ({ lines }) => {
+  const [index, setIndex] = useState(0);
+  const [reduceMotion] = useState(() => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  useEffect(() => {
+    setIndex(0);
+    if (reduceMotion || lines.length < 2) return undefined;
+    const timer = window.setInterval(() => setIndex((value) => (value + 1) % lines.length), TICKER_MS);
+    return () => window.clearInterval(timer);
+  }, [lines.length, reduceMotion]);
+  if (reduceMotion || lines.length < 2) {
+    return <div className="total-summary is-static">{lines.map((line) => <p key={line.key}>{line.node}</p>)}</div>;
+  }
+  const current = lines[index % lines.length];
   return (
-    <p className={`total-trend ${isUp ? 'is-up' : 'is-down'}`}>
-      <Icon name={isUp ? 'trendUp' : 'trendDown'} size={14} strokeWidth={2} />
-      지난달보다 {result.percent}% {isUp ? '늘었어요' : '줄었어요'}
-    </p>
+    <div className="total-summary" aria-live="off">
+      <p key={`${current.key}-${index}`}>{current.node}</p>
+    </div>
   );
 };
 
@@ -88,6 +106,7 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense, onEditExpen
     .map((category) => ({ ...category, amount: stats.categories[category.id] || 0 }))
     .filter((category) => category.amount)
     .sort((a, b) => b.amount - a.amount);
+  const topCategory = categoryRows[0] ? getCategory(categoryRows[0].id) : null;
   const maxCategory = Math.max(1, ...categoryRows.map((category) => category.amount));
   const meAmount = stats.people.me || 0;
   const partnerAmount = stats.people.partner || 0;
@@ -95,13 +114,9 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense, onEditExpen
   const partnerPercent = stats.total ? 100 - minePercent : 0;
   const sorted = [...stats.expenses]
     .sort((a, b) => `${b.date} ${b.createdAt || b.time}`.localeCompare(`${a.date} ${a.createdAt || a.time}`));
-  // 날짜별 합계와 그날 가장 큰 지출(같으면 먼저 기록한 것)을 한 번에 모아요.
+  // 날짜별 합계(달력 날짜 아래, 지출 목록 날짜 머리말)
   const dayTotals = {};
-  const dayTops = {};
-  sorted.forEach((expense) => {
-    dayTotals[expense.date] = (dayTotals[expense.date] || 0) + expense.amount;
-    if (!dayTops[expense.date] || expense.amount >= dayTops[expense.date].amount) dayTops[expense.date] = expense;
-  });
+  sorted.forEach((expense) => { dayTotals[expense.date] = (dayTotals[expense.date] || 0) + expense.amount; });
   // 날짜를 고르면 그날 지출 전부, 아니면 최근 5건. 날짜별로 묶고 합계는 그날 전체 지출이에요.
   const listed = selectedDate ? sorted.filter((expense) => expense.date === selectedDate) : sorted.slice(0, 5);
   const listedDays = listed.reduce((result, expense) => { (result[expense.date] ||= []).push(expense); return result; }, {});
@@ -109,6 +124,16 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense, onEditExpen
   const formatWeekday = (date) => new Intl.DateTimeFormat('ko-KR', { weekday: 'long', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`));
   const months = getMonthOptions(expenses);
   const monthLabel = formatShortMonth(month);
+
+  const isCurrentMonth = month === getCurrentMonth();
+  const summaryLines = [{ key: 'trend', node: <TotalTrend result={totalTrend} /> }];
+  if (topCategory) {
+    summaryLines.push({ key: 'top', node: <>{isCurrentMonth ? '이번 달' : `${monthLabel}엔`} <em style={{ color: topCategory.color }}>{topCategory.label}</em>에서 가장 많이 썼어요</> });
+  }
+  const scrollToCategories = () => {
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    document.getElementById('category-statistics')?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+  };
 
   const [categoryRef, categoryInView] = useInView();
   const revealClass = (inView) => `chart-reveal${inView ? ' is-inview' : ''}`;
@@ -119,20 +144,23 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense, onEditExpen
   return (
     <AppShell household={household} me={me} partner={partner}>
       <div className="dashboard">
-        <header className="page-header">
-          <h1>{household?.name || '우리의 생활비'}</h1>
+        <header className="page-header dashboard-header">
           <MonthNav months={months} value={month} onChange={changeMonth} />
+          <span className="dashboard-household">{household?.name || '우리의 생활비'}</span>
         </header>
 
         <section className="total-section" aria-labelledby="total-title">
           <div className="total-head">
-            <span id="total-title" className="total-topline">{monthLabel} 함께 쓴 돈</span>
-            <div className="total-amount">
-              <Odometer key={`${month}-${stats.total}`} value={stats.total} />
-              <span className="won-label">원</span>
+            <div className="total-main">
+              <span id="total-title" className="total-topline">{monthLabel} 함께 쓴 돈</span>
+              <div className="total-amount">
+                <Odometer key={`${month}-${stats.total}`} value={stats.total} />
+                <span className="won-label">원</span>
+              </div>
             </div>
+            <button type="button" className="category-jump" onClick={scrollToCategories}><Icon name="bars" size={16} strokeWidth={2.6} />소비 분류</button>
           </div>
-          <TotalTrend result={totalTrend} />
+          <SummaryTicker key={month} lines={summaryLines} />
           <div className="total-split">
             <div className="total-person is-mine">
               <span className="total-person-name"><i />{myName}</span>
@@ -157,7 +185,7 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense, onEditExpen
         </section>
 
         <section className="calendar-section" aria-label={`${monthLabel} 달력`}>
-          <MonthCalendar month={month} dayTotals={dayTotals} dayTops={dayTops} selectedDate={selectedDate} onSelect={setSelectedDate} myName={myName} partnerName={partnerName} />
+          <MonthCalendar month={month} dayTotals={dayTotals} selectedDate={selectedDate} onSelect={setSelectedDate} />
         </section>
 
         <section className="recent-section">
