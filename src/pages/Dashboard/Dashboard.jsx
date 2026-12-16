@@ -90,7 +90,6 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense }) => {
   const months = getMonthOptions(expenses);
   const monthLabel = formatShortMonth(month);
 
-  const [totalRef, totalInView] = useInView();
   const [categoryRef, categoryInView] = useInView();
   const revealClass = (inView) => `chart-reveal${inView ? ' is-inview' : ''}`;
 
@@ -105,7 +104,7 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense }) => {
           <MonthNav months={months} value={month} onChange={changeMonth} />
         </header>
 
-        <section ref={totalRef} className={`total-section ${revealClass(totalInView)}`} aria-labelledby="total-title">
+        <section className="total-section" aria-labelledby="total-title">
           <div className="total-head">
             <span id="total-title" className="total-topline">{monthLabel} 함께 쓴 돈</span>
             <div className="total-amount">
@@ -116,12 +115,12 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense }) => {
           <div className="total-split">
             <div className="total-person is-mine">
               <span className="total-person-name"><i />{myName}</span>
-              <span className="total-person-amount"><Odometer key={`${month}-me-${meAmount}`} value={meAmount} /><small>원</small><b>{minePercent}%</b></span>
+              <span className="total-person-amount"><Odometer key={`${month}-me-${meAmount}`} value={meAmount} /><small>원</small><b className="total-person-percent"><Odometer key={`${month}-me-p-${minePercent}`} value={minePercent} />%</b></span>
             </div>
             {partner ? (
               <div className="total-person is-partner">
                 <span className="total-person-name"><i />{partnerName}</span>
-                <span className="total-person-amount"><Odometer key={`${month}-partner-${partnerAmount}`} value={partnerAmount} /><small>원</small><b>{partnerPercent}%</b></span>
+                <span className="total-person-amount"><Odometer key={`${month}-partner-${partnerAmount}`} value={partnerAmount} /><small>원</small><b className="total-person-percent"><Odometer key={`${month}-partner-p-${partnerPercent}`} value={partnerPercent} />%</b></span>
               </div>
             ) : (
               <Link className="total-person is-invite" to="/settings">
@@ -131,7 +130,7 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense }) => {
             )}
           </div>
           <div className="total-rule" role="img" aria-label={`${myName} ${minePercent}%, ${partnerName} ${partnerPercent}%`}>
-            <span style={{ width: stats.total ? `${minePercent}%` : 0 }} />
+            <span key={`${month}-${minePercent}`} style={{ width: stats.total ? `${minePercent}%` : 0 }} />
           </div>
         </section>
 

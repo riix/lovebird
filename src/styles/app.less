@@ -46,9 +46,12 @@
 .odometer-digit-strip { display: flex; flex-direction: column; will-change: transform; animation: odometer-count-up 1.1s cubic-bezier(.22,.7,.25,1) both; > span { display: block; height: 1.1em; line-height: 1.1em; text-align: center; } }
 @keyframes odometer-cell-on { from { opacity: 0; } }
 @keyframes odometer-count-up { from { transform: translateY(0); } }
-@media (prefers-reduced-motion: reduce) { .odometer-digit-window, .odometer-separator, .odometer-digit-strip { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .odometer-digit-window, .odometer-separator, .odometer-digit-strip, .total-rule span { animation: none; } }
 .won-label { color: #c6d6cc; font-size: var(--font-size-lg); font-weight: 450; letter-spacing: 0; }
-.total-rule { position: absolute; right: 0; bottom: 0; left: 0; height: 10px; background: #e7b1a3; span { display: block; height: 100%; background: #a9cdb7; } }
+.total-rule { position: absolute; right: 0; bottom: 0; left: 0; height: 10px; background: #e7b1a3; span { display: block; height: 100%; background: #a9cdb7; transform-origin: left center; animation: total-rule-grow 1.1s cubic-bezier(.22,.7,.25,1) both; } }
+// 금액·비율 오도미터와 같은 순간(카드가 그려질 때, 달을 바꿀 때) 같은 길이·곡선으로 출발
+@keyframes total-rule-grow { from { transform: scaleX(0); } }
+.total-person-percent { display: inline-flex; align-items: baseline; .odometer { font-size: inherit; } }
 // 총액 카드: 위는 라벨 | 합계 두 열, 아래는 각자 금액(옅게)과 비율, 맨 아래는 나 초록·상대방 분홍 비율 막대
 .total-split { display: grid; grid-template-columns: 1fr 1fr; gap: var(--spacing-sm); margin-top: var(--spacing-md); }
 .total-person { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 6px; padding: 10px 12px; border-radius: var(--radius-sm); background: rgba(255,255,255,.08); color: #cfe0d5; }
@@ -93,10 +96,9 @@
 
 /* Dashboard charts animate when their parent section scrolls into view (useInView). */
 .chart-reveal {
-  .total-rule span { transform-origin: left center; transition: transform .9s cubic-bezier(.22,.7,.25,1) .25s, width .6s ease; }
   .category-track span { transform-origin: left center; transition: transform .8s cubic-bezier(.22,.7,.25,1), width .6s ease; transition-delay: calc(var(--reveal-order, 0) * 70ms), 0s; }
   &:not(.is-inview) {
-    .total-rule span, .category-track span { transform: scaleX(0); }
+    .category-track span { transform: scaleX(0); }
   }
 }
 .dashboard-footer { display: flex; flex-direction: column; gap: 4px; margin-top: 31px; padding-top: 13px; line-height: 1.5; border-top: 1px solid var(--color-border); color: #a0a49f; font-size: var(--font-size-xs); }
