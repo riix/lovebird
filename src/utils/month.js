@@ -13,10 +13,17 @@ export const formatShortMonth = (value) => {
   return value.slice(0, 4) === getCurrentMonth().slice(0, 4) ? `${monthNumber}월` : `${value.slice(0, 4)}년 ${monthNumber}월`;
 };
 
-// 가장 오래된 기록이 있는 달부터 이번 달(또는 가장 최근 기록 달)까지 빠짐없이, 최신순.
+export const getPreviousMonth = () => {
+  const now = new Date();
+  const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  return `${prev.getFullYear()}-${String(prev.getMonth() + 1).padStart(2, '0')}`;
+};
+
+// 지난달(또는 더 오래된 기록 달)부터 이번 달(또는 가장 최근 기록 달)까지 빠짐없이, 최신순.
+// 지난달은 기록이 없어도 넣어서 지난달 날짜를 골라 지출을 기록할 수 있게 해요.
 // 중간에 기록 없는 달도 넣어야 달력 줄과 월 이동이 끊기지 않아요.
 export const getMonthOptions = (expenses) => {
-  const recorded = [getCurrentMonth(), ...expenses.map((expense) => expense.date.slice(0, 7))].sort();
+  const recorded = [getPreviousMonth(), getCurrentMonth(), ...expenses.map((expense) => expense.date.slice(0, 7))].sort();
   const result = [];
   let [year, month] = recorded[0].split('-').map(Number);
   const last = recorded[recorded.length - 1];
