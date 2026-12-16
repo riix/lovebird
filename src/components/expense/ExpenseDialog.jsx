@@ -133,7 +133,6 @@ const ExpenseDialog = ({ open, expense, defaultDate, history = [], currentUserId
     <section className="expense-dialog" role="dialog" aria-modal="true" aria-labelledby="expense-dialog-title">
       <div className="dialog-heading"><div><span className="eyebrow">나의 기록</span><h2 id="expense-dialog-title">{expense ? '지출 수정' : '지출 기록'}</h2></div><button className="dialog-close" type="button" aria-label="닫기" onClick={onClose}>×</button></div>
       <form onSubmit={submit}>
-        <label className="field-label is-first" htmlFor="expense-date">날짜</label><input className="text-input" id="expense-date" type="date" value={date} onChange={(event) => setDate(event.target.value)} />
         <label className="field-label" htmlFor="expense-amount">얼마를 썼나요?</label><div className="amount-input-wrap"><input id="expense-amount" autoFocus inputMode="numeric" autoComplete="off" placeholder="0" value={amount} onChange={(event) => setAmount(event.target.value.replace(/[^\d,]/g, ''))} /><span>원</span></div>
         <div className="field-label" id="expense-category-label">카테고리</div>
         <div className="category-picker" role="group" aria-labelledby="expense-category-label">
@@ -198,6 +197,7 @@ const ExpenseDialog = ({ open, expense, defaultDate, history = [], currentUserId
             </div>
           )}
         </div>
+        <label className="field-label" htmlFor="expense-date">날짜</label><input className="text-input" id="expense-date" type="date" value={date} onChange={(event) => setDate(event.target.value)} />
         {error && <p className="form-error" role="alert">{error}</p>}
         <div className="dialog-actions"><button className="button-secondary" type="button" onClick={onClose} disabled={saving}>취소</button><button className="button-primary" type="submit" disabled={saving}>{saving ? '저장 중…' : expense ? '수정 저장' : '기록하기'}</button></div>
       </form>
