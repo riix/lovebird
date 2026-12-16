@@ -218,7 +218,7 @@ const App = () => {
   if (!session) {
     return (
       <>
-        <Auth onNotify={notify} />
+        <Auth />
         <Toast message={toast} />
       </>
     );
