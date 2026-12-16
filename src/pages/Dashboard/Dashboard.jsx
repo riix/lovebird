@@ -139,7 +139,23 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense }) => {
             <Odometer key={`${month}-${stats.total}`} value={stats.total} />
             <span className="won-label">원</span>
           </div>
-          {!partner && <p className="total-note">설정에서 상대방을 초대해 함께 기록해 보세요</p>}
+          <div className="total-split">
+            <div className="total-person is-mine">
+              <span className="total-person-name"><i />{myName}</span>
+              <span className="total-person-amount"><Odometer key={`${month}-me-${meAmount}`} value={meAmount} /><small>원</small></span>
+            </div>
+            {partner ? (
+              <div className="total-person is-partner">
+                <span className="total-person-name"><i />{partnerName}</span>
+                <span className="total-person-amount"><Odometer key={`${month}-partner-${partnerAmount}`} value={partnerAmount} /><small>원</small></span>
+              </div>
+            ) : (
+              <Link className="total-person is-invite" to="/settings">
+                <span className="total-person-name"><i />상대방</span>
+                <span className="total-invite">초대하기 <Icon name="arrow" size={14} /></span>
+              </Link>
+            )}
+          </div>
           <div className="total-rule" role="img" aria-label={`${myName} ${minePercent}%, ${partnerName} ${stats.total ? 100 - minePercent : 0}%`}>
             <span style={{ width: stats.total ? `${minePercent}%` : 0 }} />
           </div>

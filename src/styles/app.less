@@ -54,6 +54,13 @@
 .total-section .text-link { color: #e2eee6; font-size: var(--font-size-xs); }
 // 총액 카드 아래 막대: 나(초록)와 상대방(분홍)의 비율
 .total-rule { position: absolute; right: 0; bottom: 0; left: 0; height: 5px; background: #e7b1a3; span { display: block; height: 100%; background: #a9cdb7; } }
+.total-split { display: grid; grid-template-columns: 1fr 1fr; margin-top: var(--spacing-md); border-top: 1px solid rgba(255,255,255,.14); }
+.total-person { display: flex; min-width: 0; flex-direction: column; gap: 6px; padding: 12px 0 2px; color: #fff; & + & { padding-left: var(--spacing-md); border-left: 1px solid rgba(255,255,255,.14); } &:first-child { padding-right: var(--spacing-md); } }
+.total-person-name { display: flex; align-items: center; gap: 6px; overflow: hidden; color: rgba(255,255,255,.75); font-size: var(--font-size-xs); white-space: nowrap; i { width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: #a9cdb7; } }
+.is-partner .total-person-name i { background: #e7b1a3; }
+.is-invite .total-person-name i { background: transparent; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.5); }
+.total-person-amount { display: flex; align-items: baseline; justify-content: flex-end; gap: 3px; .odometer { font-size: var(--font-size-xl); } small { color: #c6d6cc; font-size: var(--font-size-xs); } }
+.total-invite { display: flex; align-items: center; justify-content: flex-end; gap: 3px; height: 1.1em; color: #e2eee6; font-size: var(--font-size-sm); font-weight: 650; line-height: 1.6; }
 .total-section .total-note { margin: var(--spacing-sm) 0 0; color: rgba(255,255,255,.7); font-size: var(--font-size-xs); text-align: right; }
 .people-section { margin-top: 28px; }
 .section-heading { display: flex; justify-content: space-between; align-items: center; gap: var(--spacing-sm); .section-note { color: #959a94; font-size: var(--font-size-xs); } h2 { margin: 0; color: var(--color-ink); font-size: var(--font-size-md); font-weight: 690; letter-spacing: -.35px; } p { margin: 6px 0 0; color: #959a94; font-size: var(--font-size-xs); } }
