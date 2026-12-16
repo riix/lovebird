@@ -169,8 +169,8 @@
 .filter-reset { height: 37px; padding: 0 10px; border: 0; background: transparent; color: var(--color-primary); cursor: pointer; font-size: var(--font-size-xs); font-weight: 650; }
 .expense-history { margin-top: 15px; border-top: 1px solid var(--color-border); }
 .history-day { display: grid; grid-template-columns: 120px 1fr; padding: 18px 0 14px; border-bottom: 1px solid var(--color-border); }
-.history-date { display: flex; align-items: flex-start; flex-direction: column; gap: 4px; padding: 3px 10px 0 4px; > span { color: #989d97; font-size: var(--font-size-xs); } small { margin-top: 5px; color: #858c86; font-size: var(--font-size-xs); } }
-.day-odometer { display: inline-flex; margin-bottom: 2px; &.is-saturday span { background: var(--color-odometer-saturday); } &.is-sunday span { background: var(--color-odometer-sunday); } span { position: relative; display: grid; min-width: 38px; height: 30px; place-items: center; padding: 0 5px; overflow: hidden; border-radius: 5px; background: var(--color-odometer); box-shadow: inset 0 1px 0 rgba(255,255,255,.12); color: #fff; font-family: @font-latin; font-size: var(--font-size-lg); font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .5px; line-height: 1; &::before { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(255,255,255,.1), transparent 30%, transparent 70%, rgba(0,0,0,.35)); content: ''; } &::after { position: absolute; top: 50%; right: 0; left: 0; height: 1px; background: rgba(0,0,0,.32); content: ''; } } &.is-small { margin-bottom: 0; span::after { display: none; } span { min-width: 30px; height: 22px; padding: 0 4px; border-radius: 4px; font-size: var(--font-size-sm); } } }
+.history-date { display: flex; align-items: flex-start; flex-direction: column; gap: 4px; padding: 3px 10px 0 4px; small { margin-top: 5px; color: #858c86; font-size: var(--font-size-xs); } }
+.day-odometer { display: inline-flex; flex-direction: column; box-sizing: border-box; width: 42px; margin-bottom: 2px; overflow: hidden; border: 1.5px solid var(--color-odometer); border-radius: 5px; background: #fff; color: var(--color-odometer); font-family: @font-latin; font-variant-numeric: tabular-nums; line-height: 1; text-align: center; .day-odometer-weekday { padding: 2px 0 1px; background: var(--color-odometer); color: #fff; font-size: var(--font-size-date-weekday); font-weight: 700; letter-spacing: .5px; } .day-odometer-day { padding: 4px 0 3px; font-size: var(--font-size-lg); font-weight: 700; letter-spacing: .5px; } }
 .history-gap { display: flex; align-items: center; flex-direction: column; gap: 2px; padding: 10px 0 12px; border-bottom: 1px solid var(--color-border); color: #a0a49f; font-size: var(--font-size-xs); line-height: 1.4; text-align: center; b { font-weight: 700; letter-spacing: 2px; } }
 .history-rows { min-width: 0; }
 .history-row { display: flex; min-height: 59px; align-items: center; gap: 11px; padding: 0 8px; border-bottom: 1px solid #efeee8; &:last-child { border-bottom: 0; } &.is-partner { background: var(--color-partner-row); } }
@@ -222,7 +222,8 @@
   .filter-panel { gap: 8px; label { flex: 1; min-width: 0; } select { width: 100%; min-width: 0; padding-right: 20px; } }
   .history-day { grid-template-columns: 63px 1fr; padding: 15px 0 11px; }
   .history-date { padding-right: 4px; }
-  .day-odometer span { min-width: 34px; height: 27px; font-size: var(--font-size-md); }
+  .day-odometer { width: 38px; }
+  .day-odometer-day { font-size: var(--font-size-md); }
   .history-row { gap: 7px; min-height: 57px; padding: 0 6px; .category-mark { width: 31px; height: 31px; flex-basis: 31px; border-radius: 10px; } }
   .row-actions { gap: 0; margin-left: 0; button { padding: 4px 3px; } }
   .readonly-label { display: none; }

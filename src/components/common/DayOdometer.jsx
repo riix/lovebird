@@ -1,18 +1,15 @@
-// Day of month as one black odometer tile holding both digits, e.g. "2026-12-05" -> [05].
-// Saturday tiles are blue and Sunday tiles are red.
-const weekdayClass = (date) => {
-  const [year, month, day] = date.slice(0, 10).split('-').map(Number);
-  const weekday = new Date(year, month - 1, day).getDay();
-  if (weekday === 6) return ' is-saturday';
-  if (weekday === 0) return ' is-sunday';
-  return '';
-};
+// Day of month as a small desk-calendar tile: English weekday on a black band above,
+// the two-digit day on white below, framed by a black border, e.g. "2026-12-05" -> [SAT|05].
+const WEEKDAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 
-const DayOdometer = ({ date, size }) => {
-  const day = date.slice(8, 10);
+const DayOdometer = ({ date }) => {
+  const [year, month, day] = date.slice(0, 10).split('-').map(Number);
+  const weekday = WEEKDAYS[new Date(year, month - 1, day).getDay()];
+  const dayText = date.slice(8, 10);
   return (
-    <b className={`day-odometer${size === 'sm' ? ' is-small' : ''}${weekdayClass(date)}`} aria-label={`${Number(day)}일`}>
-      <span aria-hidden="true">{day}</span>
+    <b className="day-odometer" aria-label={`${day}일`}>
+      <span className="day-odometer-weekday" aria-hidden="true">{weekday}</span>
+      <span className="day-odometer-day" aria-hidden="true">{dayText}</span>
     </b>
   );
 };
