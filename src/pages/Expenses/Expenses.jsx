@@ -102,7 +102,6 @@ const Expenses = ({ expenses, household, me, partner, onAddExpense, onEditExpens
             <div className="history-day">
               <div className="history-date">
                 <DayOdometer date={date} />
-                <span>{new Intl.DateTimeFormat('ko-KR', { weekday: 'long', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`))}</span>
                 <small>{formatCurrency(rows.reduce((sum, item) => sum + item.amount, 0))}원</small>
               </div>
               <div className="history-rows">

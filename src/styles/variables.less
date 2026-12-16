@@ -28,6 +28,8 @@
   --font-size-xl: 22px;
   --font-size-2xl: 28px;
   --font-size-display: clamp(38px, 4.1vw, 51px);
+  // Exception to the 12px minimum: weekday label (MON) inside the date calendar tile only.
+  --font-size-date-weekday: 10px;
   // iOS Safari zooms into inputs below 16px, so inputs never go under this.
   --font-size-input: var(--font-size-md);
 }
