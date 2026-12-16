@@ -49,8 +49,9 @@
 .calendar-weekdays, .calendar-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .calendar-weekdays span { display: block; padding-bottom: var(--spacing-sm); color: var(--color-text-muted); font-size: var(--font-size-sm); text-align: center; &:first-child { color: var(--color-sunday); } &:last-child { color: var(--color-saturday); } }
 .calendar-week { border-radius: var(--radius-md); &.is-this-week { background: var(--color-surface-muted); } }
-.calendar-day { display: flex; min-width: 0; height: 68px; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0 0; border: 0; background: transparent; color: var(--color-text-faint); cursor: pointer; font-variant-numeric: tabular-nums; -webkit-tap-highlight-color: transparent;
+.calendar-day { display: flex; min-width: 0; height: 76px; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0 0; border: 0; background: transparent; color: var(--color-text-faint); cursor: pointer; font-variant-numeric: tabular-nums; -webkit-tap-highlight-color: transparent;
   &.is-blank { cursor: default; }
+  &.is-outside { cursor: default; opacity: .4; }
   &.has-amount, &.is-today { color: var(--color-text); }
   &.has-amount.is-sunday .calendar-date { color: var(--color-sunday); }
   &.has-amount.is-saturday .calendar-date { color: var(--color-saturday); }
@@ -61,14 +62,30 @@
   &.is-today .calendar-amount, &.is-selected .calendar-amount { color: var(--color-text-strong); font-weight: 700; }
 }
 .calendar-date { display: grid; width: 34px; height: 34px; place-items: center; border-radius: 50%; font-family: @font-latin; font-size: var(--font-size-lg); font-weight: 600; line-height: 1; }
+.calendar-people { display: flex; height: 6px; justify-content: center; gap: 3px; i { width: 5px; height: 5px; border-radius: 50%; } .is-me { background: var(--color-me); } .is-partner { background: var(--color-partner); } }
+.calendar-weekday { color: var(--color-text-muted); font-size: var(--font-size-xs); line-height: 1.4; }
+.calendar-day.is-sunday .calendar-weekday { color: var(--color-sunday); }
+.calendar-day.is-saturday .calendar-weekday { color: var(--color-saturday); }
 .calendar-amount { max-width: 100%; overflow: hidden; color: var(--color-text-muted); font-size: var(--font-size-xs); letter-spacing: -.4px; line-height: 1.2; white-space: nowrap; }
+/* 접힌 달력: 모든 달의 날짜가 한 줄로 이어져 가로로 흐르고, 하루 단위로 멈춰요 */
+.calendar-strip { overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; user-select: none; -webkit-user-select: none; -webkit-overflow-scrolling: touch;
+  &::-webkit-scrollbar { display: none; }
+  &.is-dragging { scroll-snap-type: none; cursor: grabbing; }
+}
+.calendar-strip-row { display: flex; }
+.calendar-strip .calendar-day { flex: 0 0 calc(100% / 7); height: 96px; scroll-snap-align: start;
+  &.is-this-week { background: var(--color-surface-muted); }
+  &.is-this-week.is-sunday { border-radius: var(--radius-md) 0 0 var(--radius-md); }
+  &.is-this-week.is-saturday { border-radius: 0 var(--radius-md) var(--radius-md) 0; }
+}
 .calendar-toggle { display: grid; width: 56px; height: 32px; margin: var(--spacing-xs) auto 0; place-items: center; padding: 0; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-text-faint); cursor: pointer; &:hover { color: var(--color-text-muted); } &:focus-visible { outline: 2px solid var(--color-primary); } }
 
 @media (max-width: 760px) {
   .dashboard-header { margin-bottom: var(--spacing-sm); }
   .category-jump { padding: var(--spacing-sm) 12px; font-size: var(--font-size-xs); }
   .won-label { font-size: var(--font-size-lg); }
-  .calendar-day { height: 60px; }
+  .calendar-day { height: 68px; }
+  .calendar-strip .calendar-day { height: 88px; }
   .calendar-date { width: 30px; height: 30px; font-size: var(--font-size-md); }
 }
 @media (max-width: 380px) {
@@ -89,5 +106,5 @@
 .history-row.is-partner .expense-person i { background: var(--color-partner); }
 .expense-side { display: flex; flex: 0 0 auto; flex-direction: column; align-items: flex-end; gap: 2px; }
 .row-actions { display: flex; gap: 2px; margin-right: -6px; button { padding: 2px 6px; border: 0; border-radius: 5px; background: transparent; color: var(--color-text-muted); cursor: pointer; font-size: var(--font-size-xs); &:hover { background: var(--color-surface-muted); color: var(--color-primary); } } }
-.history-gap { display: flex; align-items: center; justify-content: center; gap: 6px; padding: var(--spacing-sm) 0; color: var(--color-text-faint); font-size: var(--font-size-xs); b { font-weight: 700; letter-spacing: 2px; } }
+.history-gap { display: flex; align-items: center; flex-direction: column; justify-content: center; gap: 2px; padding: var(--spacing-sm) 0; color: var(--color-text-faint); font-size: var(--font-size-xs); b { font-weight: 700; letter-spacing: 2px; } }
 .recent-section .history-day:first-child { padding-top: var(--spacing-xs); }

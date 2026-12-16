@@ -1,16 +1,20 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Icon from '../layout/Icon.jsx';
 import { formatCurrency } from '../../utils/currency.js';
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
-// 접힘(한 주)이 기본이고, 펼쳐 둔 경우만 기기에 저장해요.
+// 접힘(가로로 흐르는 날짜 줄)이 기본이고, 펼쳐 둔 경우만 기기에 저장해요.
 const EXPANDED_KEY = 'inko.calendarExpanded';
 const SWIPE_PX = 40;
 const WHEEL_LOCK_MS = 450;
+const DAY_MS = 86400000;
 
 const pad = (value) => String(value).padStart(2, '0');
-
 const toLocalDate = (date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+const toUtc = (date) => Date.parse(`${date}T00:00:00Z`);
+const fromUtc = (time) => new Date(time).toISOString().slice(0, 10);
+const weekdayOf = (date) => new Date(toUtc(date)).getUTCDay();
+const lastDateOf = (month) => fromUtc(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 0));
 
 // 날짜 아래 합계는 그대로 쓰고(93,367), 칸을 넘는 100만 원 이상만 "123만"처럼 줄여요.
 export const formatDayAmount = (amount) => (amount < 1000000 ? formatCurrency(amount) : `${Math.round(amount / 10000)}만`);
@@ -19,14 +23,156 @@ const readCollapsed = () => {
   try { return window.localStorage.getItem(EXPANDED_KEY) !== '1'; } catch { return true; }
 };
 
-// 숫자만 있는 이번 달 달력: 날짜 아래 그날 합계. 오늘은 검정 원, 지나지 않은 날·지출 없는 날은 흐리게,
-// 이번 주는 옅은 줄, 고른 날은 초록 원. 기본은 한 주(고른 날 > 오늘 > 첫 주)만 보이게 접혀 있고 화살표로 펼쳐요.
-// 좌우로 밀면(터치·마우스 끌기·트랙패드 가로 스크롤) 접힌 상태는 앞뒤 주로, 펼친 상태는 앞뒤 달로 넘어가요.
-// 주를 넘기다 달 경계를 지나면 그 달로 바뀌어요(이전 달이면 마지막 주부터). months: 갈 수 있는 달(최신순).
-const MonthCalendar = ({ month, months = [], onMonthChange, dayTotals, selectedDate, onSelect }) => {
+// 날짜 한 칸: (접힘이면 요일) · 숫자 · 기록한 사람 점(나 초록·상대방 분홍) · 그날 합계
+const DayCell = ({ date, today, thisWeek, selectedDate, dayTotals, dayPeople, onSelect, showWeekday, outside }) => {
+  const amount = dayTotals[date] || 0;
+  const people = dayPeople[date] || {};
+  const day = Number(date.slice(8));
+  const weekday = weekdayOf(date);
+  const classes = ['calendar-day'];
+  if (weekday === 0) classes.push('is-sunday');
+  if (weekday === 6) classes.push('is-saturday');
+  if (date === today) classes.push('is-today');
+  if (date === selectedDate) classes.push('is-selected');
+  if (date > today) classes.push('is-future');
+  if (amount) classes.push('has-amount');
+  if (thisWeek) classes.push('is-this-week');
+  if (outside) classes.push('is-outside');
+  const who = [people.me && '나', people.partner && '상대방'].filter(Boolean).join('·');
+  return (
+    <button
+      type="button"
+      role="gridcell"
+      className={classes.join(' ')}
+      data-date={date}
+      disabled={outside}
+      aria-pressed={date === selectedDate}
+      aria-label={`${Number(date.slice(5, 7))}월 ${day}일 ${WEEKDAYS[weekday]}요일${date === today ? ' 오늘' : ''}, ${amount ? `${formatCurrency(amount)}원${who ? ` (${who})` : ''}` : '지출 없음'}`}
+      onClick={() => onSelect(date === selectedDate ? null : date)}
+    >
+      {showWeekday && <span className="calendar-weekday">{WEEKDAYS[weekday]}</span>}
+      <span className="calendar-date">{day}</span>
+      <span className="calendar-people" aria-hidden="true">{people.me && <i className="is-me" />}{people.partner && <i className="is-partner" />}</span>
+      <span className="calendar-amount">{amount > 0 ? formatDayAmount(amount) : ''}</span>
+    </button>
+  );
+};
+
+// 접힌 달력: 갈 수 있는 모든 달의 날짜가 한 줄로 이어져 가로로 흘러가요(하루 단위로 멈춤).
+// 화면 가운데 날짜의 달이 바뀌면 그 달로 따라가요. 처음엔 고른 날 > 오늘 > 1일이 있는 주의 일요일부터 보여요.
+const DayStrip = ({ month, months, onMonthChange, selectedDate, onSelect, cellProps }) => {
+  const scroller = useRef(null);
+  const fromStrip = useRef(null); // 줄을 넘기다 바뀐 달이면 다시 맞춰 스크롤하지 않아요.
+  const drag = useRef(null);
+  const lastDrag = useRef(0);
+  const { today } = cellProps;
+  const oldest = months[months.length - 1] || month;
+  const newest = months[0] || month;
+  const startTime = toUtc(`${oldest < month ? oldest : month}-01`);
+  const first = startTime - weekdayOf(fromUtc(startTime)) * DAY_MS;
+  const endDate = lastDateOf(newest > month ? newest : month);
+  const last = toUtc(endDate) + (6 - weekdayOf(endDate)) * DAY_MS;
+  const days = [];
+  for (let time = first; time <= last; time += DAY_MS) days.push(fromUtc(time));
+  const todayTime = toUtc(today);
+  const weekStart = todayTime - weekdayOf(today) * DAY_MS;
+
+  const cellWidth = () => (scroller.current ? scroller.current.clientWidth / 7 : 1);
+
+  useLayoutEffect(() => {
+    const node = scroller.current;
+    if (!node) return;
+    if (fromStrip.current === month) { fromStrip.current = null; return; }
+    const focus = selectedDate?.startsWith(month) ? selectedDate : today.startsWith(month) ? today : `${month}-01`;
+    const index = (toUtc(focus) - first) / DAY_MS - weekdayOf(focus);
+    node.scrollLeft = Math.max(0, index) * cellWidth();
+  }, [month]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // 멈추면 가운데(넷째 칸) 날짜의 달로 따라가요.
+  useEffect(() => {
+    const node = scroller.current;
+    if (!node) return undefined;
+    let timer;
+    const settle = () => {
+      const index = Math.round(node.scrollLeft / cellWidth()) + 3;
+      const target = days[Math.min(index, days.length - 1)]?.slice(0, 7);
+      if (target && target !== month && months.includes(target)) {
+        fromStrip.current = target;
+        onMonthChange(target);
+      }
+    };
+    const onScroll = () => { window.clearTimeout(timer); timer = window.setTimeout(settle, 140); };
+    node.addEventListener('scroll', onScroll, { passive: true });
+    return () => { node.removeEventListener('scroll', onScroll); window.clearTimeout(timer); };
+  });
+
+  // 데스크톱: 마우스로 끌어서 넘기기(끄는 동안은 스냅을 끄고, 놓으면 가까운 날짜에 멈춰요)
+  const onPointerDown = (event) => {
+    if (event.pointerType !== 'mouse' || event.button !== 0) return;
+    drag.current = { x: event.clientX, left: scroller.current.scrollLeft, moved: false };
+  };
+  const onPointerMove = (event) => {
+    const start = drag.current;
+    if (!start) return;
+    const dx = event.clientX - start.x;
+    if (!start.moved && Math.abs(dx) > 5) { start.moved = true; scroller.current.classList.add('is-dragging'); }
+    if (start.moved) scroller.current.scrollLeft = start.left - dx;
+  };
+  const endDrag = () => {
+    const start = drag.current;
+    drag.current = null;
+    if (!start?.moved) return;
+    lastDrag.current = Date.now();
+    const node = scroller.current;
+    node.classList.remove('is-dragging');
+    node.scrollTo({ left: Math.round(node.scrollLeft / cellWidth()) * cellWidth(), behavior: 'smooth' });
+  };
+
+  const select = (date) => {
+    if (Date.now() - lastDrag.current < 250) return;
+    if (date && !date.startsWith(month)) fromStrip.current = date.slice(0, 7);
+    onSelect(date);
+  };
+
+  return (
+    <div
+      className="calendar-strip"
+      ref={scroller}
+      role="grid"
+      aria-label="날짜별 지출, 좌우로 넘겨 보기"
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={endDrag}
+      onPointerLeave={endDrag}
+    >
+      <div className="calendar-strip-row" role="row">
+        {days.map((date) => {
+          const time = toUtc(date);
+          return (
+            <DayCell
+              key={date}
+              {...cellProps}
+              date={date}
+              showWeekday
+              outside={!months.includes(date.slice(0, 7)) && !date.startsWith(month)}
+              thisWeek={time >= weekStart && time < weekStart + 7 * DAY_MS}
+              selectedDate={selectedDate}
+              onSelect={select}
+            />
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
+// 숫자만 있는 달력: 날짜 아래 기록한 사람 점과 그날 합계. 오늘은 검정 원, 고른 날은 초록 원,
+// 지나지 않은 날·지출 없는 날은 흐리게, 이번 주는 옅은 줄.
+// 기본은 접힘(가로로 흐르는 날짜 줄), 화살표로 펼치면 한 달 칸이고 좌우로 넘기면 앞뒤 달로 가요.
+// months: 갈 수 있는 달(최신순). dayTotals·dayPeople: 날짜별 합계와 기록한 사람({ me, partner }).
+const MonthCalendar = ({ month, months = [], onMonthChange, dayTotals, dayPeople = {}, selectedDate, onSelect }) => {
   const [collapsed, setCollapsed] = useState(readCollapsed);
-  const [weekPick, setWeekPick] = useState(null); // { month, index | 'last' }: 넘겨서 고른 주. 없으면 기본 주
-  const [slide, setSlide] = useState(null); // { direction: 'next' | 'prev', key }: 넘겨서 들어온 화면에만 모션
+  const [slide, setSlide] = useState(null); // { direction, month }: 펼친 상태에서 넘겨 들어온 달에만 모션
   const drag = useRef(null);
   const lastSwipe = useRef(0);
   const wheelLock = useRef(0);
@@ -35,6 +181,7 @@ const MonthCalendar = ({ month, months = [], onMonthChange, dayTotals, selectedD
   const lastDay = new Date(year, monthIndex + 1, 0).getDate();
   const firstWeekday = new Date(year, monthIndex, 1).getDay();
   const today = toLocalDate(new Date());
+  const cellProps = { today, dayTotals, dayPeople };
 
   const cells = [
     ...Array.from({ length: firstWeekday }, () => null),
@@ -42,33 +189,15 @@ const MonthCalendar = ({ month, months = [], onMonthChange, dayTotals, selectedD
   ];
   while (cells.length % 7) cells.push(null);
   const weeks = Array.from({ length: cells.length / 7 }, (_, index) => cells.slice(index * 7, index * 7 + 7));
-  const selectedWeek = weeks.findIndex((week) => selectedDate && week.includes(selectedDate));
-  const todayWeek = weeks.findIndex((week) => week.includes(today));
-  const defaultWeek = selectedWeek >= 0 ? selectedWeek : Math.max(0, todayWeek);
-  const picked = weekPick?.month === month ? weekPick.index : null;
-  const currentWeek = picked === 'last' ? weeks.length - 1 : Math.min(picked ?? defaultWeek, weeks.length - 1);
-  const viewKey = `${month}-${collapsed ? currentWeek : 'all'}`;
-  const shownWeeks = collapsed ? [weeks[currentWeek]] : weeks;
-
-  // 날짜를 고르면 그 주를 기준으로
-  useEffect(() => { if (selectedDate) setWeekPick(null); }, [selectedDate]);
 
   const monthIndexInList = months.indexOf(month);
   const prevMonth = monthIndexInList === -1 ? undefined : months[monthIndexInList + 1];
   const nextMonth = monthIndexInList > 0 ? months[monthIndexInList - 1] : undefined;
 
   const go = (direction) => {
-    const step = direction === 'next' ? 1 : -1;
-    if (collapsed && currentWeek + step >= 0 && currentWeek + step < weeks.length) {
-      setWeekPick({ month, index: currentWeek + step });
-      setSlide({ direction, key: `${month}-${currentWeek + step}` });
-      return;
-    }
     const target = direction === 'next' ? nextMonth : prevMonth;
     if (!target || !onMonthChange) return;
-    // 접힌 상태로 달을 넘으면 다음 달은 첫 주부터, 이전 달은 마지막 주부터
-    setWeekPick(collapsed ? { month: target, index: direction === 'next' ? 0 : 'last' } : null);
-    setSlide({ direction, key: target });
+    setSlide({ direction, month: target });
     onMonthChange(target);
   };
 
@@ -102,59 +231,39 @@ const MonthCalendar = ({ month, months = [], onMonthChange, dayTotals, selectedD
       try { window.localStorage.setItem(EXPANDED_KEY, value ? '1' : '0'); } catch { /* 저장 못 해도 접기는 동작 */ }
       return !value;
     });
-    setWeekPick(null);
     setSlide(null);
   };
 
   return (
     <div className={`month-calendar${collapsed ? ' is-collapsed' : ''}`}>
-      <div
-        className="calendar-grid"
-        role="grid"
-        aria-label={`${monthIndex + 1}월 날짜별 지출`}
-        onPointerDown={onPointerDown}
-        onPointerUp={onPointerUp}
-        onPointerCancel={() => { drag.current = null; }}
-        onClickCapture={onClickCapture}
-        onWheel={onWheel}
-      >
-        <div className="calendar-weekdays" role="row">
-          {WEEKDAYS.map((label) => <span key={label} role="columnheader">{label}</span>)}
-        </div>
-        <div className={`calendar-weeks${slide && viewKey.startsWith(slide.key) ? ` is-slide-${slide.direction}` : ''}`} key={viewKey}>
-        {shownWeeks.map((week) => (
-          <div className={`calendar-week${week.includes(today) ? ' is-this-week' : ''}`} role="row" key={week.find(Boolean)}>
-            {week.map((date, index) => {
-              if (!date) return <span className="calendar-day is-blank" role="gridcell" key={`blank-${index}`} />;
-              const amount = dayTotals[date] || 0;
-              const day = Number(date.slice(8));
-              const classes = ['calendar-day'];
-              if (index === 0) classes.push('is-sunday');
-              if (index === 6) classes.push('is-saturday');
-              if (date === today) classes.push('is-today');
-              if (date === selectedDate) classes.push('is-selected');
-              if (date > today) classes.push('is-future');
-              if (amount) classes.push('has-amount');
-              return (
-                <button
-                  type="button"
-                  role="gridcell"
-                  className={classes.join(' ')}
-                  key={date}
-                  aria-pressed={date === selectedDate}
-                  aria-label={`${day}일${date === today ? ' 오늘' : ''}, ${amount ? `${formatCurrency(amount)}원` : '지출 없음'}`}
-                  onClick={() => onSelect(date === selectedDate ? null : date)}
-                >
-                  <span className="calendar-date">{day}</span>
-                  <span className="calendar-amount">{amount > 0 ? formatDayAmount(amount) : ''}</span>
-                </button>
-              );
-            })}
+      {collapsed ? (
+        <DayStrip month={month} months={months} onMonthChange={onMonthChange} selectedDate={selectedDate} onSelect={onSelect} cellProps={cellProps} />
+      ) : (
+        <div
+          className="calendar-grid"
+          role="grid"
+          aria-label={`${monthIndex + 1}월 날짜별 지출`}
+          onPointerDown={onPointerDown}
+          onPointerUp={onPointerUp}
+          onPointerCancel={() => { drag.current = null; }}
+          onClickCapture={onClickCapture}
+          onWheel={onWheel}
+        >
+          <div className="calendar-weekdays" role="row">
+            {WEEKDAYS.map((label) => <span key={label} role="columnheader">{label}</span>)}
           </div>
-        ))}
+          <div className={`calendar-weeks${slide?.month === month ? ` is-slide-${slide.direction}` : ''}`} key={month}>
+            {weeks.map((week) => (
+              <div className={`calendar-week${week.includes(today) ? ' is-this-week' : ''}`} role="row" key={week.find(Boolean)}>
+                {week.map((date, index) => (date
+                  ? <DayCell key={date} {...cellProps} date={date} selectedDate={selectedDate} onSelect={onSelect} />
+                  : <span className="calendar-day is-blank" role="gridcell" key={`blank-${index}`} />))}
+              </div>
+            ))}
+          </div>
         </div>
-      </div>
-      <button type="button" className="calendar-toggle" onClick={toggle} aria-expanded={!collapsed} aria-label={collapsed ? '달력 펼치기' : '이번 주만 보기'}>
+      )}
+      <button type="button" className="calendar-toggle" onClick={toggle} aria-expanded={!collapsed} aria-label={collapsed ? '달력 펼치기' : '달력 접기'}>
         <Icon name={collapsed ? 'chevronDown' : 'chevronUp'} size={26} strokeWidth={2.4} />
       </button>
     </div>
