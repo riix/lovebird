@@ -9,6 +9,7 @@ const today = () => {
 };
 
 const MAX_MEMO_SUGGESTIONS = 10;
+const CLOSE_MS = 200; // 닫힘 fade/slide 길이(CSS와 같게)
 
 const ExpenseDialog = ({ open, expense, defaultDate, history = [], currentUserId, onClose, onSave }) => {
   const [amount, setAmount] = useState('');
@@ -20,6 +21,17 @@ const ExpenseDialog = ({ open, expense, defaultDate, history = [], currentUserId
   const [suggestionsOpen, setSuggestionsOpen] = useState(false);
   const [activeSuggestion, setActiveSuggestion] = useState(-1);
   const [dismissedMemos, setDismissedMemos] = useState([]);
+  // 닫을 때 바로 지우지 않고 fade/slide out이 끝난 뒤 내려요.
+  const [rendered, setRendered] = useState(open);
+  const [closing, setClosing] = useState(false);
+  useEffect(() => {
+    if (open) { setRendered(true); setClosing(false); return undefined; }
+    if (!rendered) return undefined;
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    setClosing(true);
+    const timer = window.setTimeout(() => { setRendered(false); setClosing(false); }, reduceMotion ? 0 : CLOSE_MS);
+    return () => window.clearTimeout(timer);
+  }, [open]);
 
   const memoHistory = useMemo(() => {
     const seen = new Set();
@@ -62,7 +74,7 @@ const ExpenseDialog = ({ open, expense, defaultDate, history = [], currentUserId
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [open, onClose]);
 
-  if (!open) return null;
+  if (!rendered) return null;
 
   const submit = async (event) => {
     event.preventDefault();
@@ -117,10 +129,11 @@ const ExpenseDialog = ({ open, expense, defaultDate, history = [], currentUserId
     }
   };
 
-  return <div className="dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+  return <div className={`dialog-backdrop${closing ? ' is-closing' : ''}`} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
     <section className="expense-dialog" role="dialog" aria-modal="true" aria-labelledby="expense-dialog-title">
       <div className="dialog-heading"><div><span className="eyebrow">나의 기록</span><h2 id="expense-dialog-title">{expense ? '지출 수정' : '지출 기록'}</h2></div><button className="dialog-close" type="button" aria-label="닫기" onClick={onClose}>×</button></div>
       <form onSubmit={submit}>
+        <label className="field-label is-first" htmlFor="expense-date">날짜</label><input className="text-input" id="expense-date" type="date" value={date} onChange={(event) => setDate(event.target.value)} />
         <label className="field-label" htmlFor="expense-amount">얼마를 썼나요?</label><div className="amount-input-wrap"><input id="expense-amount" autoFocus inputMode="numeric" autoComplete="off" placeholder="0" value={amount} onChange={(event) => setAmount(event.target.value.replace(/[^\d,]/g, ''))} /><span>원</span></div>
         <div className="field-label" id="expense-category-label">카테고리</div>
         <div className="category-picker" role="group" aria-labelledby="expense-category-label">
@@ -144,7 +157,7 @@ const ExpenseDialog = ({ open, expense, defaultDate, history = [], currentUserId
             className="text-input"
             id="expense-memo"
             maxLength={200}
-            placeholder="이전 기록 검색 또는 새 메모 입력"
+            placeholder="어디에 썼나요?"
             value={memo}
             autoComplete="off"
             role="combobox"
@@ -185,7 +198,6 @@ const ExpenseDialog = ({ open, expense, defaultDate, history = [], currentUserId
             </div>
           )}
         </div>
-        <label className="field-label" htmlFor="expense-date">날짜</label><input className="text-input" id="expense-date" type="date" value={date} onChange={(event) => setDate(event.target.value)} />
         {error && <p className="form-error" role="alert">{error}</p>}
         <div className="dialog-actions"><button className="button-secondary" type="button" onClick={onClose} disabled={saving}>취소</button><button className="button-primary" type="submit" disabled={saving}>{saving ? '저장 중…' : expense ? '수정 저장' : '기록하기'}</button></div>
       </form>

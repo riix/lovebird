@@ -69,6 +69,43 @@ const TotalTrend = ({ result }) => {
   );
 };
 
+// 카테고리별 파이: 12시 방향에서 시계 방향으로 큰 순서대로. 감싼 섹션이 화면에 들어오면(is-inview) 원이 시계 방향으로 펼쳐져요.
+const CategoryPie = ({ rows, total }) => {
+  let start = 0;
+  const point = (ratio) => {
+    const angle = ratio * 2 * Math.PI - Math.PI / 2;
+    return `${(50 + 50 * Math.cos(angle)).toFixed(3)} ${(50 + 50 * Math.sin(angle)).toFixed(3)}`;
+  };
+  const slices = rows.map((row) => {
+    const ratio = row.amount / total;
+    const from = start;
+    start += ratio;
+    const d = ratio >= 0.9999
+      ? null
+      : `M50 50 L${point(from)} A50 50 0 ${ratio > 0.5 ? 1 : 0} 1 ${point(start)} Z`;
+    return { ...row, ratio, d };
+  });
+  return (
+    <div className="category-pie">
+      <svg viewBox="0 0 100 100" role="img" aria-label={slices.map((slice) => `${slice.label} ${Math.round(slice.ratio * 100)}%`).join(', ')}>
+        <defs>
+          <mask id="category-pie-mask"><circle className="category-pie-sweep" cx="50" cy="50" r="25" pathLength="100" transform="rotate(-90 50 50)" /></mask>
+        </defs>
+        <g mask="url(#category-pie-mask)">
+          {slices.map((slice) => (slice.d
+            ? <path key={slice.id} d={slice.d} fill={slice.color} stroke="#fffefa" strokeWidth="0.8" strokeLinejoin="round" />
+            : <circle key={slice.id} cx="50" cy="50" r="50" fill={slice.color} />))}
+        </g>
+      </svg>
+      <ul className="category-pie-legend">
+        {slices.map((slice) => (
+          <li key={slice.id}><i style={{ backgroundColor: slice.color }} />{slice.label}<b>{Math.round(slice.ratio * 100)}%</b></li>
+        ))}
+      </ul>
+    </div>
+  );
+};
+
 const STALE_RECORD_DAYS = 3;
 // 각자 칸 막대 아래: 마지막 기록 후 지난 날(3일 이상이면 강조), 기록이 없으면 시작 안내.
 const RecordAge = ({ days }) => {
@@ -188,6 +225,7 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense, onEditExpen
               <h2>어디에 썼을까요</h2>
               <span className="section-note">{comparison.isCurrent ? `지난달 ${comparison.prevEndDay}일까지와 비교` : '지난달과 비교'}</span>
             </div>
+            {categoryRows.length > 0 && <CategoryPie rows={categoryRows} total={categoryRows.reduce((sum, row) => sum + row.amount, 0)} />}
             <div className="category-list">
               {categoryRows.map((category, index) => (
                 <div className="category-row" key={category.id} style={{ '--reveal-order': index }}>
