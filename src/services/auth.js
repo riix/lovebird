@@ -2,15 +2,6 @@ import { requireSupabase, supabase } from '../lib/supabase.js';
 
 const translateAuthError = (error) => {
   const message = error?.message || '';
-  if (message.includes('Invalid login credentials')) {
-    return '이메일 또는 비밀번호가 올바르지 않습니다.';
-  }
-  if (message.includes('Email not confirmed')) {
-    return '이메일 인증이 필요합니다. 메일함을 확인해 주세요.';
-  }
-  if (message.includes('Unable to validate email address')) {
-    return '올바른 이메일 주소를 입력해 주세요.';
-  }
   return message || '인증 처리 중 문제가 발생했습니다.';
 };
 
@@ -27,16 +18,6 @@ export const onAuthStateChange = (callback) => {
     callback(event, session);
   });
   return () => data.subscription.unsubscribe();
-};
-
-export const signInWithEmail = async ({ email, password }) => {
-  const client = requireSupabase();
-  const { data, error } = await client.auth.signInWithPassword({
-    email: email.trim(),
-    password,
-  });
-  if (error) throw new Error(translateAuthError(error));
-  return data;
 };
 
 export const NICKNAME_MAX_LENGTH = 8;
