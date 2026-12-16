@@ -99,6 +99,11 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense, onEditExpen
   const [month, setMonth] = useState(getCurrentMonth);
   const [selectedDate, setSelectedDate] = useState(null);
   const changeMonth = (value) => { setMonth(value); setSelectedDate(null); };
+  // 달력 줄에서 다른 달 날짜를 고르면 그 달로 함께 옮겨요.
+  const selectDate = (date) => {
+    if (date && !date.startsWith(month)) setMonth(date.slice(0, 7));
+    setSelectedDate(date);
+  };
   const stats = getExpenseStats(expenses, month);
   const comparison = getCategoryComparison(expenses, month);
   const totalTrend = getTotalComparison(expenses, month);
@@ -115,8 +120,13 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense, onEditExpen
   const sorted = [...stats.expenses]
     .sort((a, b) => `${b.date} ${b.createdAt || b.time}`.localeCompare(`${a.date} ${a.createdAt || a.time}`));
   // 날짜별 합계(달력 날짜 아래, 지출 목록 날짜 머리말)
+  // 날짜별 합계와 기록한 사람(달력은 달을 넘어 이어지므로 전체 기록으로 모아요)
   const dayTotals = {};
-  sorted.forEach((expense) => { dayTotals[expense.date] = (dayTotals[expense.date] || 0) + expense.amount; });
+  const dayPeople = {};
+  expenses.forEach((expense) => {
+    dayTotals[expense.date] = (dayTotals[expense.date] || 0) + expense.amount;
+    (dayPeople[expense.date] ||= {})[expense.person] = true;
+  });
   // 날짜를 고르면 그날 지출 전부, 아니면 최근 5건. 날짜별로 묶고 합계는 그날 전체 지출이에요.
   const listed = selectedDate ? sorted.filter((expense) => expense.date === selectedDate) : sorted.slice(0, 5);
   const listedDays = listed.reduce((result, expense) => { (result[expense.date] ||= []).push(expense); return result; }, {});
@@ -185,7 +195,7 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense, onEditExpen
         </section>
 
         <section className="calendar-section" aria-label={`${monthLabel} 달력`}>
-          <MonthCalendar month={month} dayTotals={dayTotals} selectedDate={selectedDate} onSelect={setSelectedDate} />
+          <MonthCalendar month={month} months={months} onMonthChange={changeMonth} dayTotals={dayTotals} dayPeople={dayPeople} selectedDate={selectedDate} onSelect={selectDate} />
         </section>
 
         <section className="recent-section">
