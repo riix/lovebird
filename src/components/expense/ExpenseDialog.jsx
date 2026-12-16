@@ -9,7 +9,7 @@ const today = () => {
 };
 
 const MAX_MEMO_SUGGESTIONS = 10;
-const CLOSE_MS = 200; // 닫힘 fade/slide 길이(CSS와 같게)
+const CLOSE_MS = 240; // 닫힘 fade/slide 길이(CSS와 같게)
 
 const ExpenseDialog = ({ open, expense, defaultDate, history = [], currentUserId, onClose, onSave }) => {
   const [amount, setAmount] = useState('');

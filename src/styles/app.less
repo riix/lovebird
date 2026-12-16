@@ -205,10 +205,12 @@
 .amount-input-wrap { display: flex; align-items: center; gap: 8px; padding: 4px 0 8px; border-bottom: 1px solid #cfd7d0; &:focus-within { border-color: var(--color-primary); } input { width: 100%; border: 0; outline: 0; background: transparent; color: var(--color-ink); font: inherit; font-size: var(--font-size-2xl); font-weight: 650; letter-spacing: -1px; font-variant-numeric: tabular-nums; text-align: right; } input::placeholder { color: #c6cbc5; } span { color: #777f78; font-size: var(--font-size-sm); } }
 .expense-dialog select, .expense-dialog .text-input { width: 100%; height: 42px; padding: 0 11px; border: 1px solid var(--color-border); border-radius: 7px; background: #fff; color: #464e48; font: inherit; font-size: var(--font-size-input); &:focus { border-color: #6a9279; outline: 2px solid rgba(56,107,88,.12); } }
 // 지출 기록 창: 열 때 배경 fade in + 창 slide up, 닫을 때 반대로
-.dialog-backdrop:has(.expense-dialog) { animation: dialog-fade .2s ease-out both; .expense-dialog { animation: dialog-slide .24s cubic-bezier(.22,.7,.25,1) both; } &.is-closing { animation: dialog-fade .2s ease-in reverse both; .expense-dialog { animation: dialog-slide-out .2s ease-in both; } } }
+.dialog-backdrop:has(.expense-dialog) { animation: dialog-fade .2s ease-out both; .expense-dialog { animation: dialog-slide .24s cubic-bezier(.22,.7,.25,1) both; } &.is-closing { animation: dialog-fade-out .24s ease-in both; .expense-dialog { animation: dialog-slide-out .24s ease-in both; } } }
 @keyframes dialog-fade { from { opacity: 0; } }
 @keyframes dialog-slide { from { opacity: 0; transform: translateY(24px); } }
-@keyframes dialog-slide-out { to { opacity: 0; transform: translateY(24px); } }
+// 닫힘은 이름이 다른 keyframe이어야 다시 재생돼요(같은 이름에 reverse만 바꾸면 끝 상태로 바로 튀어요).
+@keyframes dialog-fade-out { to { opacity: 0; } }
+@keyframes dialog-slide-out { to { opacity: 0; transform: translateY(32px); } }
 .expense-dialog input[type='date'] { display: block; min-width: 0; max-width: 100%; -webkit-appearance: none; appearance: none; text-align: left; &::-webkit-date-and-time-value { min-height: 1.5em; text-align: left; } }
 .memo-autocomplete { position: relative; }
 .memo-suggestions { position: relative; z-index: 3; overflow: hidden; max-height: 308px; margin-top: 5px; overflow-y: auto; padding: 4px; border: 1px solid #e4e6df; border-radius: 9px; background: #fffefa; box-shadow: 0 10px 28px rgba(31,42,34,.13); }
