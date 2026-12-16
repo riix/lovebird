@@ -58,15 +58,15 @@ const ExpenseDialog = ({ open, expense, defaultDate, history = [], currentUserId
       .slice(0, MAX_MEMO_SUGGESTIONS);
   }, [memo, memoHistory, dismissedMemos]);
 
-  // 날짜는 지난달(또는 더 오래된 기록 달) 1일 ~ 이번 달 말일. 수정하는 기록이 범위 밖이면 그 날짜까지 넓혀요.
+  // 날짜는 두 달 전 달의 1일 ~ 이번 달 말일. 수정하는 기록이 범위 밖이면 그 날짜까지 넓혀요.
   const dateRange = useMemo(() => {
-    const range = getExpenseDateRange(history);
+    const range = getExpenseDateRange();
     const own = expense?.date;
     return {
       min: own && own < range.min ? own : range.min,
       max: own && own > range.max ? own : range.max,
     };
-  }, [history, expense]);
+  }, [expense, open]);
 
   useEffect(() => {
     if (!open) return;
