@@ -102,6 +102,10 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense }) => {
   const sorted = [...stats.expenses]
     .sort((a, b) => `${b.date} ${b.createdAt || b.time}`.localeCompare(`${a.date} ${a.createdAt || a.time}`));
   const dayTotals = sorted.reduce((result, expense) => ({ ...result, [expense.date]: (result[expense.date] || 0) + expense.amount }), {});
+  // 그날 가장 큰 지출 (같으면 먼저 기록한 것)
+  const dayTops = sorted.reduce((result, expense) => (
+    !result[expense.date] || expense.amount >= result[expense.date].amount ? { ...result, [expense.date]: expense } : result
+  ), {});
   // 날짜를 고르면 그날 지출 전부, 아니면 최근 5건. 날짜별로 묶고 합계는 그날 전체 지출이에요.
   const listed = selectedDate ? sorted.filter((expense) => expense.date === selectedDate) : sorted.slice(0, 5);
   const listedDays = listed.reduce((result, expense) => { (result[expense.date] ||= []).push(expense); return result; }, {});
@@ -142,7 +146,7 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense }) => {
         </section>
 
         <section className="calendar-section" aria-label={`${monthLabel} 달력`}>
-          <MonthCalendar month={month} dayTotals={dayTotals} selectedDate={selectedDate} onSelect={setSelectedDate} />
+          <MonthCalendar month={month} dayTotals={dayTotals} dayTops={dayTops} selectedDate={selectedDate} onSelect={setSelectedDate} myName={myName} partnerName={partnerName} />
         </section>
 
         <section className="recent-section">
