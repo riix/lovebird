@@ -50,3 +50,14 @@ export const getCategoryComparison = (expenses, month, today = new Date()) => {
 
   return { compare, isCurrent, endDay, prevMonth, prevEndDay };
 };
+
+// 총액 추이: 비교 구간은 카테고리 비교와 같아요(이번 달이면 1일~오늘 vs 지난달 1일~같은 날).
+export const getTotalComparison = (expenses, month, today = new Date()) => {
+  const { endDay, prevMonth, prevEndDay } = getCategoryComparison(expenses, month, today);
+  const now = sumByCategory(expenses, `${month}-01`, `${month}-${pad(endDay)}`).$total;
+  const before = sumByCategory(expenses, `${prevMonth}-01`, `${prevMonth}-${pad(prevEndDay)}`).$total;
+  if (!before) return { status: 'no-history' };
+  const percent = Math.round(((now - before) / before) * 100);
+  if (percent === 0) return { status: 'same', percent: 0 };
+  return { status: percent > 0 ? 'up' : 'down', percent: Math.abs(percent) };
+};

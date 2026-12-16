@@ -4,7 +4,7 @@ import AppShell from '../../components/layout/AppShell.jsx';
 import Icon from '../../components/layout/Icon.jsx';
 import { categories } from '../../constants/categories.js';
 import { formatCurrency } from '../../utils/currency.js';
-import { getExpenseStats, getCategoryComparison } from '../../utils/expenseStats.js';
+import { getExpenseStats, getCategoryComparison, getTotalComparison } from '../../utils/expenseStats.js';
 import { getCurrentMonth, formatShortMonth, getMonthOptions } from '../../utils/month.js';
 import MonthNav from '../../components/common/MonthNav.jsx';
 import ExpenseDayList from '../../components/expense/ExpenseDayList.jsx';
@@ -57,12 +57,25 @@ const CategoryTrend = ({ result }) => {
   );
 };
 
+const TotalTrend = ({ result }) => {
+  if (result.status === 'no-history') return <p className="total-trend">지난달 기록이 없어 비교할 수 없어요</p>;
+  if (result.status === 'same') return <p className="total-trend">지난달과 같아요</p>;
+  const isUp = result.status === 'up';
+  return (
+    <p className={`total-trend ${isUp ? 'is-up' : 'is-down'}`}>
+      <Icon name={isUp ? 'trendUp' : 'trendDown'} size={14} strokeWidth={2} />
+      지난달보다 {result.percent}% {isUp ? '늘었어요' : '줄었어요'}
+    </p>
+  );
+};
+
 const Dashboard = ({ expenses, household, me, partner, onAddExpense, onEditExpense, onDeleteExpense }) => {
   const [month, setMonth] = useState(getCurrentMonth);
   const [selectedDate, setSelectedDate] = useState(null);
   const changeMonth = (value) => { setMonth(value); setSelectedDate(null); };
   const stats = getExpenseStats(expenses, month);
   const comparison = getCategoryComparison(expenses, month);
+  const totalTrend = getTotalComparison(expenses, month);
   const categoryRows = categories
     .map((category) => ({ ...category, amount: stats.categories[category.id] || 0 }))
     .filter((category) => category.amount)
@@ -111,15 +124,18 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense, onEditExpen
               <span className="won-label">원</span>
             </div>
           </div>
+          <TotalTrend result={totalTrend} />
           <div className="total-split">
             <div className="total-person is-mine">
               <span className="total-person-name"><i />{myName}</span>
               <span className="total-person-amount"><Odometer key={`${month}-me-${meAmount}`} value={meAmount} /><small>원</small><b className="total-person-percent"><Odometer key={`${month}-me-p-${minePercent}`} value={minePercent} />%</b></span>
+              <span className="total-person-bar" aria-hidden="true"><span key={`${month}-${minePercent}`} style={{ width: `${minePercent}%` }} /></span>
             </div>
             {partner ? (
               <div className="total-person is-partner">
                 <span className="total-person-name"><i />{partnerName}</span>
                 <span className="total-person-amount"><Odometer key={`${month}-partner-${partnerAmount}`} value={partnerAmount} /><small>원</small><b className="total-person-percent"><Odometer key={`${month}-partner-p-${partnerPercent}`} value={partnerPercent} />%</b></span>
+                <span className="total-person-bar" aria-hidden="true"><span key={`${month}-${partnerPercent}`} style={{ width: `${partnerPercent}%` }} /></span>
               </div>
             ) : (
               <Link className="total-person is-invite" to="/settings">
@@ -127,9 +143,6 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense, onEditExpen
                 <span className="total-invite">초대하기 <Icon name="arrow" size={14} /></span>
               </Link>
             )}
-          </div>
-          <div className="total-rule" role="img" aria-label={`${myName} ${minePercent}%, ${partnerName} ${partnerPercent}%`}>
-            <span key={`${month}-${minePercent}`} style={{ width: stats.total ? `${minePercent}%` : 0 }} />
           </div>
         </section>
 
@@ -151,6 +164,11 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense, onEditExpen
                 <button type="button" className="text-link" onClick={() => onAddExpense(selectedDate)}>지출 기록하기</button>
               </div>
             ) : <p className="dashboard-empty">이 달에는 아직 기록된 지출이 없어요.</p>)}
+            {selectedDate && listed.length > 0 && (
+              <div className="recent-add" style={{ '--enter-order': listed.length + 1 }}>
+                <button type="button" className="text-link" onClick={() => onAddExpense(selectedDate)}>{selectedLabel} 지출 추가하기</button>
+              </div>
+            )}
           </div>
         </section>
 
