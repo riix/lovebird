@@ -1,0 +1,87 @@
+// 대시보드(벤치마킹 구조, 12/16): 머리말 → 총액·한 줄 요약·소비 분류 → 각자 칸 → 숫자 달력(접기) → 지출 목록 → 어디에 썼을까요
+
+.dashboard-header { align-items: center; margin-bottom: var(--spacing-md); margin-left: calc(var(--spacing-sm) * -1); }
+.dashboard-household { overflow: hidden; color: var(--color-text-muted); font-size: var(--font-size-xs); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 총액: 카드 없이 큰 금액 + 한 줄 요약, 오른쪽 '소비 분류' 버튼 */
+.total-section { position: relative; }
+.total-head { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-md); }
+.total-main { display: flex; min-width: 0; flex-direction: column; gap: var(--spacing-xs); }
+.total-topline { color: var(--color-text-muted); font-size: var(--font-size-xs); font-weight: 600; }
+.total-amount { display: flex; align-items: baseline; gap: var(--spacing-xs); color: var(--color-text-strong); font-variant-numeric: tabular-nums; }
+.won-label { color: var(--color-text-strong); font-size: var(--font-size-xl); font-weight: 800; }
+.category-jump { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 6px; padding: 10px var(--spacing-md); border: 1.5px solid var(--color-border-strong); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text-strong); cursor: pointer; font: inherit; font-size: var(--font-size-sm); font-weight: 700;
+  &:hover { background: var(--color-surface-muted); }
+  &:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+}
+// 한 줄 요약: 지난달 대비 ↔ 가장 많이 쓴 카테고리를 아래→위로 번갈아
+.total-summary { height: 1.5em; margin-top: var(--spacing-sm); overflow: hidden; color: var(--color-text); font-size: var(--font-size-sm); line-height: 1.5;
+  p { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: summary-up .5s cubic-bezier(.22,.7,.25,1) both; }
+  em { font-style: normal; font-weight: 700; &.is-up { color: var(--color-trend-up); } &.is-down { color: var(--color-trend-down); } }
+  &.is-static { height: auto; p { animation: none; } }
+}
+@keyframes summary-up { from { opacity: 0; transform: translateY(100%); } }
+
+/* 각자 칸: 작게, 옅은 나/상대방 색 */
+.total-split { display: grid; grid-template-columns: 1fr 1fr; gap: var(--spacing-sm); margin-top: var(--spacing-md); }
+.total-person { display: flex; min-width: 0; flex-direction: column; gap: 6px; padding: 10px var(--spacing-sm) 10px 12px; border-radius: var(--radius-sm); background: var(--color-me-soft); color: var(--color-text);
+  &.is-partner, &.is-invite { background: var(--color-partner-soft); }
+}
+.total-person-name { display: flex; align-items: center; gap: 6px; overflow: hidden; color: var(--color-text-muted); font-size: var(--font-size-xs); font-weight: 600; white-space: nowrap; i { width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: var(--color-me); } }
+.total-person.is-partner .total-person-name i { background: var(--color-partner); }
+.total-person.is-invite .total-person-name i { background: transparent; box-shadow: inset 0 0 0 1.5px var(--color-partner); }
+.total-person-amount { display: flex; align-items: baseline; gap: 2px; color: var(--color-text-strong); .odometer { font-size: var(--font-size-md); font-weight: 600; } small { color: var(--color-text-muted); font-size: var(--font-size-xs); } b { margin-left: auto; color: var(--color-text); font-size: var(--font-size-xs); font-weight: 600; } }
+.total-person-bar { width: 100%; height: 4px; overflow: hidden; border-radius: 2px; background: var(--color-surface); span { display: block; height: 100%; border-radius: inherit; background: var(--color-me); transform-origin: left center; animation: total-rule-grow 1.1s cubic-bezier(.22,.7,.25,1) both; } }
+.total-person.is-partner .total-person-bar span { background: var(--color-partner); }
+.total-person-age { align-self: flex-start; color: var(--color-text-muted); font-size: var(--font-size-xs); line-height: 1.35; word-break: keep-all; &.is-stale { padding: 2px 6px; border-radius: 4px; background: var(--color-warning-soft); color: var(--color-on-warning); font-weight: 600; } }
+.total-invite { display: flex; align-items: center; gap: 3px; color: var(--color-text-strong); font-size: var(--font-size-sm); font-weight: 600; }
+
+/* 숫자만 있는 달력: 날짜 아래 그날 합계. 오늘 검정 원, 고른 날 초록 원, 지나지 않은 날·지출 없는 날 흐리게 */
+.calendar-section { margin-top: var(--spacing-lg); padding-bottom: var(--spacing-xs); border-bottom: 1px solid var(--color-border); }
+.calendar-grid { display: flex; flex-direction: column; gap: var(--spacing-xs); }
+.calendar-weekdays, .calendar-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.calendar-weekdays span { padding-bottom: var(--spacing-sm); color: var(--color-text-muted); font-size: var(--font-size-sm); text-align: center; &:first-child { color: var(--color-sunday); } &:last-child { color: var(--color-saturday); } }
+.calendar-week { border-radius: var(--radius-md); &.is-this-week { background: var(--color-surface-muted); } }
+.calendar-day { display: flex; min-width: 0; height: 68px; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0 0; border: 0; background: transparent; color: var(--color-text-faint); cursor: pointer; font-variant-numeric: tabular-nums; -webkit-tap-highlight-color: transparent;
+  &.is-blank { cursor: default; }
+  &.has-amount, &.is-today { color: var(--color-text); }
+  &.has-amount.is-sunday .calendar-date { color: var(--color-sunday); }
+  &.has-amount.is-saturday .calendar-date { color: var(--color-saturday); }
+  &:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; border-radius: var(--radius-sm); }
+  &.is-selected .calendar-date { box-shadow: inset 0 0 0 2px var(--color-primary); color: var(--color-primary); }
+  &.is-today .calendar-date { background: var(--color-text-strong); color: var(--color-on-strong); box-shadow: none; }
+  &.is-today.is-selected .calendar-date { box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-primary); }
+  &.is-today .calendar-amount, &.is-selected .calendar-amount { color: var(--color-text-strong); font-weight: 700; }
+}
+.calendar-date { display: grid; width: 34px; height: 34px; place-items: center; border-radius: 50%; font-family: @font-latin; font-size: var(--font-size-lg); font-weight: 600; line-height: 1; }
+.calendar-amount { max-width: 100%; overflow: hidden; color: var(--color-text-muted); font-size: var(--font-size-xs); letter-spacing: -.4px; line-height: 1.2; white-space: nowrap; }
+.month-calendar.is-collapsed .calendar-week { animation: recent-enter .3s cubic-bezier(.22,.7,.25,1) both; }
+.calendar-toggle { display: grid; width: 56px; height: 32px; margin: var(--spacing-xs) auto 0; place-items: center; padding: 0; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-text-faint); cursor: pointer; &:hover { color: var(--color-text-muted); } &:focus-visible { outline: 2px solid var(--color-primary); } }
+
+@media (max-width: 760px) {
+  .dashboard-header { margin-bottom: var(--spacing-sm); }
+  .category-jump { padding: var(--spacing-sm) 12px; font-size: var(--font-size-xs); }
+  .won-label { font-size: var(--font-size-lg); }
+  .calendar-day { height: 60px; }
+  .calendar-date { width: 30px; height: 30px; font-size: var(--font-size-md); }
+}
+@media (max-width: 380px) {
+  .calendar-amount { letter-spacing: -.6px; }
+  .total-person-amount .odometer { font-size: var(--font-size-sm); }
+}
+@media (prefers-reduced-motion: reduce) { .total-summary p, .month-calendar.is-collapsed .calendar-week { animation: none; } }
+
+/* 지출 목록(대시보드·지출 내역 공용 ExpenseDayList): '12. 16(수) · 오늘' 머리말 아래 항목 */
+.history-day { padding: var(--spacing-md) 0 var(--spacing-xs); }
+.history-date { display: flex; align-items: baseline; justify-content: space-between; gap: var(--spacing-sm); padding: 0 var(--spacing-xs) var(--spacing-xs);
+  h3 { margin: 0; color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: 600; span { font-weight: 600; } }
+  small { color: var(--color-text-muted); font-size: var(--font-size-xs); font-variant-numeric: tabular-nums; }
+}
+.history-rows { min-width: 0; }
+.history-row { display: flex; min-height: 64px; align-items: center; gap: 12px; padding: var(--spacing-sm) var(--spacing-xs); }
+.expense-person { display: inline-flex; align-items: center; gap: 4px; i { width: 6px; height: 6px; border-radius: 50%; background: var(--color-me); } }
+.history-row.is-partner .expense-person i { background: var(--color-partner); }
+.expense-side { display: flex; flex: 0 0 auto; flex-direction: column; align-items: flex-end; gap: 2px; }
+.row-actions { display: flex; gap: 2px; margin-right: -6px; button { padding: 2px 6px; border: 0; border-radius: 5px; background: transparent; color: var(--color-text-muted); cursor: pointer; font-size: var(--font-size-xs); &:hover { background: var(--color-surface-muted); color: var(--color-primary); } } }
+.history-gap { display: flex; align-items: center; justify-content: center; gap: 6px; padding: var(--spacing-sm) 0; color: var(--color-text-faint); font-size: var(--font-size-xs); b { font-weight: 700; letter-spacing: 2px; } }
+.recent-section .history-day:first-child { padding-top: var(--spacing-xs); }

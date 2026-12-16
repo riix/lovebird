@@ -1,6 +1,5 @@
 import { Fragment, useState } from 'react';
 import ConfirmDialog from '../common/ConfirmDialog.jsx';
-import DayOdometer from '../common/DayOdometer.jsx';
 import CategoryIcon from './CategoryIcon.jsx';
 import { getCategory } from '../../constants/categories.js';
 import { formatCurrency } from '../../utils/currency.js';
@@ -11,7 +10,19 @@ const formatMonthDay = (time) => {
   const day = new Date(time);
   return `${day.getUTCMonth() + 1}/${day.getUTCDate()}`;
 };
-const formatWeekday = (date) => new Intl.DateTimeFormat('ko-KR', { weekday: 'long', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`));
+const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
+const pad = (value) => String(value).padStart(2, '0');
+const localDate = (offset = 0) => {
+  const day = new Date();
+  day.setDate(day.getDate() + offset);
+  return `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`;
+};
+// 날짜 머리말: '12. 16(수)', 오늘·어제는 ' · 오늘' / ' · 어제'를 붙여요.
+const formatDayHeading = (date) => {
+  const weekday = WEEKDAYS[new Date(`${date}T00:00:00Z`).getUTCDay()];
+  const relative = date === localDate() ? '오늘' : date === localDate(-1) ? '어제' : '';
+  return { label: `${Number(date.slice(5, 7))}. ${Number(date.slice(8))}(${weekday})`, relative };
+};
 
 // Label for the empty days between a newer and an older date group, or null when the days are consecutive.
 const getGapLabel = (newerDate, olderDate) => {
@@ -23,7 +34,8 @@ const getGapLabel = (newerDate, olderDate) => {
 };
 
 // 대시보드 지출 목록과 지출 내역 페이지가 함께 쓰는 날짜별 지출 묶음.
-// 날짜 카드(MON/19) 밑에 한글 요일과 그날 합계, 오른쪽에 그날 항목. 본인 지출은 수정·삭제할 수 있어요.
+// '12. 16(수) · 오늘' 머리말(오른쪽에 그날 합계) 아래로 항목: 카테고리 아이콘, 메모, 시간·기록한 사람, 금액.
+// 본인 지출은 수정·삭제할 수 있어요.
 // days: [[date, rows], ...] 최신 날짜부터. dayTotals: 날짜별 합계(없으면 rows 합계).
 // --enter-order(대시보드 날짜 선택 시 차례로 떠오름), data-reveal(지출 내역 inview)은 감싼 쪽 CSS가 골라 써요.
 const ExpenseDayList = ({ days, dayTotals = {}, showGaps = false, onEditExpense, onDeleteExpense }) => {
@@ -46,34 +58,39 @@ const ExpenseDayList = ({ days, dayTotals = {}, showGaps = false, onEditExpense,
       {days.map(([date, rows], index) => {
         const gapLabel = showGaps && index > 0 ? getGapLabel(days[index - 1][0], date) : null;
         const total = dayTotals[date] ?? rows.reduce((sum, item) => sum + item.amount, 0);
+        const heading = formatDayHeading(date);
         return (
           <Fragment key={date}>
             {gapLabel && <div className="history-gap" role="separator" data-reveal><b aria-hidden="true">...</b><span>{gapLabel}</span></div>}
             <div className="history-day">
               <div className="history-date" style={{ '--enter-order': 0 }} data-reveal>
-                <DayOdometer date={date} />
-                <span className="history-weekday">{formatWeekday(date)}</span>
+                <h3>{heading.label}{heading.relative && <span> · {heading.relative}</span>}</h3>
                 <small>{formatCurrency(total)}원</small>
               </div>
               <div className="history-rows">
                 {rows.map((expense, rowIndex) => {
                   const item = getCategory(expense.category);
+                  const hasMemo = expense.merchant && expense.merchant !== item.label;
                   return (
                     <article className={`history-row${expense.person === 'partner' ? ' is-partner' : ''}`} key={expense.id} style={{ '--enter-order': rowIndex + 1 }} data-reveal>
                       <span className="category-mark" style={{ '--category-color': item.color }} title={item.label}><CategoryIcon name={item.icon} size={19} /></span>
                       <div className="expense-main">
                         <b>{expense.merchant || item.label}</b>
-                        <span>{expense.name} · {item.label} · {expense.time}</span>
+                        <span>
+                          {expense.time && <>{expense.time} · </>}
+                          <span className="expense-person"><i aria-hidden="true" />{expense.name}</span>
+                          {hasMemo && <> · {item.label}</>}
+                        </span>
                       </div>
-                      <b className="expense-amount">−{formatCurrency(expense.amount)}<small>원</small></b>
-                      {expense.person === 'me' && onEditExpense
-                        ? (
+                      <div className="expense-side">
+                        <b className="expense-amount">{formatCurrency(expense.amount)}<small>원</small></b>
+                        {expense.person === 'me' && onEditExpense && (
                           <div className="row-actions">
                             <button onClick={() => onEditExpense(expense)} aria-label={`${expense.merchant} 수정`}>수정</button>
                             <button onClick={() => setDeleteTarget(expense)} aria-label={`${expense.merchant} 삭제`}>삭제</button>
                           </div>
-                        )
-                        : <span className="readonly-label">상대방 기록</span>}
+                        )}
+                      </div>
                     </article>
                   );
                 })}
