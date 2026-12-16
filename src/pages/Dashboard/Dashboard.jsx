@@ -12,34 +12,6 @@ import DayOdometer from '../../components/common/DayOdometer.jsx';
 import MonthCalendar from '../../components/common/MonthCalendar.jsx';
 import useInView from '../../hooks/useInView.js';
 
-// Two SVG arcs on a track: mine (green) from 9 o'clock clockwise, then partner (pink).
-// pathLength=100 lets the dash lengths be plain percentages. The partner dash starts
-// where mine ends and runs to the end of the path (a dash never wraps past it).
-const DONUT_FULL_TURN = 2.4; // seconds for a full circle; each arc takes its share of it
-
-const Donut = ({ mine, total, myName, partnerName }) => {
-  const minePercent = total ? Math.round((mine / total) * 100) : 0;
-  const partnerPercent = 100 - minePercent;
-  return (
-    <div className="donut" role="img" aria-label={`${myName} ${minePercent}%, ${partnerName} ${partnerPercent}%`}>
-      <svg
-        className="donut-ring"
-        viewBox="0 0 120 120"
-        aria-hidden="true"
-        style={{
-          '--mine-duration': `${(minePercent / 100) * DONUT_FULL_TURN}s`,
-          '--partner-duration': `${(partnerPercent / 100) * DONUT_FULL_TURN}s`,
-        }}
-      >
-        <circle className="donut-track" cx="60" cy="60" r="52.5" pathLength="100" />
-        <circle className="donut-mine" cx="60" cy="60" r="52.5" pathLength="100" style={{ strokeDasharray: `${minePercent} 100` }} />
-        <circle className="donut-partner" cx="60" cy="60" r="52.5" pathLength="100" style={{ strokeDasharray: '100 100', strokeDashoffset: -minePercent }} />
-      </svg>
-      <div className="donut-center"><b>{minePercent}<small>%</small></b><span>나의 비율</span></div>
-    </div>
-  );
-};
-
 const ODOMETER_STAGGER = 0.14; // seconds between columns, starting from the ones place
 
 // Each column is its own wheel: columns switch on one at a time from the ones place
@@ -99,13 +71,17 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense }) => {
   const maxCategory = Math.max(1, ...categoryRows.map((category) => category.amount));
   const meAmount = stats.people.me || 0;
   const partnerAmount = stats.people.partner || 0;
+  const minePercent = stats.total ? Math.round((meAmount / stats.total) * 100) : 0;
+  const partnerPercent = stats.total ? 100 - minePercent : 0;
   const sorted = [...stats.expenses]
     .sort((a, b) => `${b.date} ${b.createdAt || b.time}`.localeCompare(`${a.date} ${a.createdAt || a.time}`));
-  const dayTotals = sorted.reduce((result, expense) => ({ ...result, [expense.date]: (result[expense.date] || 0) + expense.amount }), {});
-  // 그날 가장 큰 지출 (같으면 먼저 기록한 것)
-  const dayTops = sorted.reduce((result, expense) => (
-    !result[expense.date] || expense.amount >= result[expense.date].amount ? { ...result, [expense.date]: expense } : result
-  ), {});
+  // 날짜별 합계와 그날 가장 큰 지출(같으면 먼저 기록한 것)을 한 번에 모아요.
+  const dayTotals = {};
+  const dayTops = {};
+  sorted.forEach((expense) => {
+    dayTotals[expense.date] = (dayTotals[expense.date] || 0) + expense.amount;
+    if (!dayTops[expense.date] || expense.amount >= dayTops[expense.date].amount) dayTops[expense.date] = expense;
+  });
   // 날짜를 고르면 그날 지출 전부, 아니면 최근 5건. 날짜별로 묶고 합계는 그날 전체 지출이에요.
   const listed = selectedDate ? sorted.filter((expense) => expense.date === selectedDate) : sorted.slice(0, 5);
   const listedDays = listed.reduce((result, expense) => { (result[expense.date] ||= []).push(expense); return result; }, {});
@@ -115,8 +91,6 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense }) => {
   const monthLabel = formatShortMonth(month);
 
   const [totalRef, totalInView] = useInView();
-  const [peopleRef, peopleInView] = useInView();
-  const minePercent = stats.total ? Math.round((meAmount / stats.total) * 100) : 0;
   const [categoryRef, categoryInView] = useInView();
   const revealClass = (inView) => `chart-reveal${inView ? ' is-inview' : ''}`;
 
@@ -132,22 +106,22 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense }) => {
         </header>
 
         <section ref={totalRef} className={`total-section ${revealClass(totalInView)}`} aria-labelledby="total-title">
-          <div className="total-topline">
-            <span id="total-title">{monthLabel} 함께 쓴 돈</span>
-          </div>
-          <div className="total-amount">
-            <Odometer key={`${month}-${stats.total}`} value={stats.total} />
-            <span className="won-label">원</span>
+          <div className="total-head">
+            <span id="total-title" className="total-topline">{monthLabel} 함께 쓴 돈</span>
+            <div className="total-amount">
+              <Odometer key={`${month}-${stats.total}`} value={stats.total} />
+              <span className="won-label">원</span>
+            </div>
           </div>
           <div className="total-split">
             <div className="total-person is-mine">
               <span className="total-person-name"><i />{myName}</span>
-              <span className="total-person-amount"><Odometer key={`${month}-me-${meAmount}`} value={meAmount} /><small>원</small></span>
+              <span className="total-person-amount"><Odometer key={`${month}-me-${meAmount}`} value={meAmount} /><small>원</small><b>{minePercent}%</b></span>
             </div>
             {partner ? (
               <div className="total-person is-partner">
                 <span className="total-person-name"><i />{partnerName}</span>
-                <span className="total-person-amount"><Odometer key={`${month}-partner-${partnerAmount}`} value={partnerAmount} /><small>원</small></span>
+                <span className="total-person-amount"><Odometer key={`${month}-partner-${partnerAmount}`} value={partnerAmount} /><small>원</small><b>{partnerPercent}%</b></span>
               </div>
             ) : (
               <Link className="total-person is-invite" to="/settings">
@@ -156,7 +130,7 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense }) => {
               </Link>
             )}
           </div>
-          <div className="total-rule" role="img" aria-label={`${myName} ${minePercent}%, ${partnerName} ${stats.total ? 100 - minePercent : 0}%`}>
+          <div className="total-rule" role="img" aria-label={`${myName} ${minePercent}%, ${partnerName} ${partnerPercent}%`}>
             <span style={{ width: stats.total ? `${minePercent}%` : 0 }} />
           </div>
         </section>
@@ -198,20 +172,7 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense }) => {
           </div>
         </section>
 
-        <section ref={peopleRef} className={`people-section ${revealClass(peopleInView)}`} aria-label="개인별 지출">
-          <div className="section-heading"><h2>각자의 지출</h2></div>
-          <div className="people-content">
-            <div className="share-visual">
-              <Donut mine={meAmount} total={stats.total} myName={myName} partnerName={partnerName} />
-              <div className="share-legend">
-                <span><i className="legend-dot legend-mine" />{myName} <b>{formatCurrency(meAmount)}원 · {minePercent}%</b></span>
-                <span><i className="legend-dot legend-partner" />{partnerName} <b>{formatCurrency(partnerAmount)}원 · {stats.total ? 100 - minePercent : 0}%</b></span>
-              </div>
-            </div>
-          </div>
-        </section>
 
-        <div className="lower-grid">
           <section ref={categoryRef} className={`category-section ${revealClass(categoryInView)}`} id="category-statistics">
             <div className="section-heading">
               <h2>어디에 썼을까요</h2>
@@ -230,7 +191,6 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense }) => {
               {!categoryRows.length && <p className="dashboard-empty">카테고리별 지출이 표시됩니다.</p>}
             </div>
           </section>
-        </div>
       </div>
       <button className="add-expense" aria-label="지출 추가" onClick={onAddExpense}><Icon name="plus" size={22} /><span>지출 기록</span></button>
     </AppShell>
