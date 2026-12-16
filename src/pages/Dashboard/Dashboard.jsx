@@ -185,7 +185,7 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense, onEditExpen
         </section>
 
         <section className="calendar-section" aria-label={`${monthLabel} 달력`}>
-          <MonthCalendar month={month} dayTotals={dayTotals} selectedDate={selectedDate} onSelect={setSelectedDate} />
+          <MonthCalendar month={month} months={months} onMonthChange={changeMonth} dayTotals={dayTotals} selectedDate={selectedDate} onSelect={setSelectedDate} />
         </section>
 
         <section className="recent-section">
