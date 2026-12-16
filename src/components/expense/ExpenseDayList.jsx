@@ -34,10 +34,10 @@ const getGapLabel = (newerDate, olderDate) => {
 };
 
 // 대시보드 지출 목록과 지출 내역 페이지가 함께 쓰는 날짜별 지출 묶음.
-// '12. 16(수) · 오늘' 머리말(오른쪽에 그날 합계) 아래로 항목: 카테고리 아이콘, 메모, 시간·기록한 사람, 금액.
+// '12. 16(수) · 오늘' 머리말(오른쪽에 그날 합계) 아래로 항목: 카테고리 아이콘, 메모, '●이름 · 카테고리 18:38', 금액.
 // 본인 지출은 수정·삭제할 수 있어요.
 // days: [[date, rows], ...] 최신 날짜부터. dayTotals: 날짜별 합계(없으면 rows 합계).
-// --enter-order(대시보드 날짜 선택 시 차례로 떠오름), data-reveal(지출 내역 inview)은 감싼 쪽 CSS가 골라 써요.
+// data-reveal: 감싼 쪽이 useRevealOnScroll로 화면에 들어올 때 차례로 떠오르게 해요(대시보드·지출 내역 공통).
 const ExpenseDayList = ({ days, dayTotals = {}, showGaps = false, onEditExpense, onDeleteExpense }) => {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
@@ -63,23 +63,23 @@ const ExpenseDayList = ({ days, dayTotals = {}, showGaps = false, onEditExpense,
           <Fragment key={date}>
             {gapLabel && <div className="history-gap" role="separator" data-reveal><b aria-hidden="true">...</b><span>{gapLabel}</span></div>}
             <div className="history-day">
-              <div className="history-date" style={{ '--enter-order': 0 }} data-reveal>
+              <div className="history-date" data-reveal>
                 <h3>{heading.label}{heading.relative && <span> · {heading.relative}</span>}</h3>
                 <small>{formatCurrency(total)}원</small>
               </div>
               <div className="history-rows">
-                {rows.map((expense, rowIndex) => {
+                {rows.map((expense) => {
                   const item = getCategory(expense.category);
                   const hasMemo = expense.merchant && expense.merchant !== item.label;
                   return (
-                    <article className={`history-row${expense.person === 'partner' ? ' is-partner' : ''}`} key={expense.id} style={{ '--enter-order': rowIndex + 1 }} data-reveal>
+                    <article className={`history-row${expense.person === 'partner' ? ' is-partner' : ''}`} key={expense.id} data-reveal>
                       <span className="category-mark" style={{ '--category-color': item.color }} title={item.label}><CategoryIcon name={item.icon} size={19} /></span>
                       <div className="expense-main">
                         <b>{expense.merchant || item.label}</b>
                         <span>
-                          {expense.time && <>{expense.time} · </>}
                           <span className="expense-person"><i aria-hidden="true" />{expense.name}</span>
                           {hasMemo && <> · {item.label}</>}
+                          {expense.time && <> <time className="expense-time">{expense.time}</time></>}
                         </span>
                       </div>
                       <div className="expense-side">

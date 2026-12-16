@@ -17,13 +17,14 @@
 @media (max-width: 760px) { .month-title { font-size: var(--font-size-xl); } }
 
 // '월 선택' 시트: 배경 fade, 시트는 아래에서 위로(닫을 땐 아래로).
+// 높이는 내용에 맞추되 화면의 1/3 이상 2/3 이하, 넘치면 시트 안에서 스크롤해요.
 .sheet-backdrop { position: fixed; inset: 0; z-index: 25; display: flex; align-items: flex-end; justify-content: center; background: var(--color-overlay); animation: dialog-fade .2s ease-out both;
   &.is-closing { animation: dialog-fade-out .24s ease-in both; .month-sheet { animation: sheet-down .24s ease-in both; } }
 }
-.month-sheet { display: flex; width: min(100%, 520px); max-height: min(78vh, 720px); flex-direction: column; padding: var(--spacing-lg) var(--spacing-lg) calc(var(--spacing-md) + env(safe-area-inset-bottom)); border-radius: var(--radius-lg) var(--radius-lg) 0 0; background: var(--color-surface); box-shadow: var(--shadow-sheet); animation: sheet-up .28s cubic-bezier(.22,.7,.25,1) both; }
+.month-sheet { display: flex; width: min(100%, 520px); min-height: 33.333vh; min-height: 33.333dvh; max-height: 66.667vh; max-height: 66.667dvh; flex-direction: column; padding: var(--spacing-lg) var(--spacing-lg) calc(var(--spacing-md) + env(safe-area-inset-bottom)); border-radius: var(--radius-lg) var(--radius-lg) 0 0; background: var(--color-surface); box-shadow: var(--shadow-sheet); animation: sheet-up .28s cubic-bezier(.22,.7,.25,1) both; }
 .sheet-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--spacing-md); h2 { margin: 0; color: var(--color-text-strong); font-size: var(--font-size-xl); font-weight: 800; letter-spacing: -.6px; } }
 .sheet-close { display: grid; width: 36px; height: 36px; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--color-surface-muted); color: var(--color-text-strong); cursor: pointer; &:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; } }
-.month-sheet-body { overflow-y: auto; }
+.month-sheet-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .month-sheet-year { display: grid; grid-template-columns: 72px 1fr; align-items: start;
   & + & { margin-top: var(--spacing-md); }
   > b { padding-top: var(--spacing-md); color: var(--color-text-strong); font-family: @font-latin; font-size: var(--font-size-lg); font-weight: 800; }

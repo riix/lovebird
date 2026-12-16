@@ -32,7 +32,8 @@ const MonthSheet = ({ months, value, onSelect, onClose }) => {
           <button type="button" className="sheet-close" ref={closeRef} onClick={() => close()} aria-label="닫기"><Icon name="close" size={18} strokeWidth={2.2} /></button>
         </div>
         <div className="month-sheet-body">
-          {Object.entries(years).map(([year, items]) => (
+          {/* 연도 키는 숫자처럼 오름차순으로 나열되므로 최신 연도가 위로 오게 다시 정렬해요. */}
+          {Object.entries(years).sort(([a], [b]) => b.localeCompare(a)).map(([year, items]) => (
             <div className="month-sheet-year" key={year}>
               <b>{year}</b>
               <ul>

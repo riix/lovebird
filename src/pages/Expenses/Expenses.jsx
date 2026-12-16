@@ -43,7 +43,7 @@ const Expenses = ({ expenses, household, me, partner, onAddExpense, onEditExpens
         <div className="expense-summary">
           <div><span>필터 결과</span><b>{filtered.length}<small>건</small></b></div>
           <div><span>지출 합계</span><b>{formatCurrency(total)}<small>원</small></b></div>
-          <button className="button-primary compact-button" onClick={onAddExpense}><Icon name="plus" size={17} /> 지출 기록</button>
+          <button className="button-primary compact-button" onClick={onAddExpense}><Icon name="plus" size={17} /> 추가</button>
         </div>
 
         <section className="filter-panel" aria-label="지출 필터">

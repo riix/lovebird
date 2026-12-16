@@ -8,6 +8,7 @@ import { getExpenseStats, getCategoryComparison, getTotalComparison, getDaysSinc
 import { getCurrentMonth, formatShortMonth, getMonthOptions } from '../../utils/month.js';
 import MonthNav from '../../components/common/MonthNav.jsx';
 import ExpenseDayList from '../../components/expense/ExpenseDayList.jsx';
+import useRevealOnScroll from '../../hooks/useRevealOnScroll.js';
 import MonthCalendar from '../../components/common/MonthCalendar.jsx';
 import useInView from '../../hooks/useInView.js';
 
@@ -178,6 +179,9 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense, onEditExpen
   };
 
   const [categoryRef, categoryInView] = useInView();
+  // 최근 지출: 지출 내역 페이지와 같이 화면에 들어올 때(처음 열 때·스크롤·날짜 고를 때) 차례로 떠올라요.
+  const listedKey = `${selectedDate || 'recent'}:${listed.map((expense) => expense.id).join(',')}`;
+  const recentRef = useRevealOnScroll([listedKey]);
   const revealClass = (inView) => `chart-reveal${inView ? ' is-inview' : ''}`;
 
   const myName = me?.nickname || '나';
@@ -235,17 +239,17 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense, onEditExpen
             <h2>{selectedDate ? `${selectedLabel} 지출` : '최근 지출'}</h2>
             <Link className="text-link" to="/expenses">전체 보기 <Icon name="arrow" size={16} /></Link>
           </div>
-          {/* 날짜를 고르면 목록을 새로 그려 항목이 차례로 떠오르게 해요(최근 지출로 돌아갈 땐 그대로). */}
-          <div className={`recent-days${selectedDate ? ' is-entering' : ''}`} key={selectedDate || 'recent'}>
+          {/* 날짜를 바꾸면 목록을 새로 그려 항목이 다시 차례로 떠오르게 해요. */}
+          <div className="recent-days" key={selectedDate || 'recent'} ref={recentRef}>
             <ExpenseDayList days={Object.entries(listedDays)} dayTotals={dayTotals} onEditExpense={onEditExpense} onDeleteExpense={onDeleteExpense} />
             {!listed.length && (selectedDate ? (
-              <div className="dashboard-empty">
+              <div className="dashboard-empty" data-reveal>
                 <p>{selectedLabel} ({formatWeekday(selectedDate).slice(0, 1)}) 에는 지출이 없어요</p>
                 <button type="button" className="text-link" onClick={() => onAddExpense(selectedDate)}>지출 기록하기</button>
               </div>
-            ) : <p className="dashboard-empty">이 달에는 아직 기록된 지출이 없어요.</p>)}
+            ) : <p className="dashboard-empty" data-reveal>이 달에는 아직 기록된 지출이 없어요.</p>)}
             {selectedDate && listed.length > 0 && (
-              <div className="recent-add" style={{ '--enter-order': listed.length + 1 }}>
+              <div className="recent-add" data-reveal>
                 <button type="button" className="text-link" onClick={() => onAddExpense(selectedDate)}>{selectedLabel} 지출 추가하기</button>
               </div>
             )}
