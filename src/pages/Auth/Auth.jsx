@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { signInWithGoogle } from '../../services/auth.js';
-import BrandMark from '../../components/common/BrandMark.jsx';
 
 // 가입과 로그인은 소셜 로그인으로만 받습니다.
 const Auth = () => {
@@ -23,8 +22,8 @@ const Auth = () => {
   return (
     <div className="entry-shell">
       <main className="entry-card" aria-labelledby="auth-title">
-        <div className="entry-brand">
-          <BrandMark />
+        <div className="entry-logo">
+          <img src="/brand/logo-horizontal.webp" alt="Lovebird" width="442" height="129" />
           <span>커플 가계부 잉꼬</span>
         </div>
         <div className="entry-header">

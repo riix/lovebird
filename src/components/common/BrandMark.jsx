@@ -1,7 +1,8 @@
+// 잉꼬 심볼(투명 배경). 옆에 '커플 가계부 잉꼬' 문구와 함께 씁니다.
 export default function BrandMark() {
   return (
     <span className="brand-mark" aria-hidden="true">
-      <img src="/logo.png" alt="" width="100%" height="100%" style={{ display: 'block', borderRadius: 'inherit' }} />
+      <img src="/brand/symbol.webp" alt="" width="132" height="96" decoding="async" />
     </span>
   );
 }
