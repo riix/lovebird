@@ -47,17 +47,12 @@
 @keyframes odometer-count-up { from { transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) { .odometer-digit-window, .odometer-separator, .odometer-digit-strip, .total-person-bar span { animation: none; } }
 .recent-add { display: flex; justify-content: center; padding: 14px 0 4px; }
-.recent-days.is-entering .recent-add { animation: recent-enter .42s cubic-bezier(.22,.7,.25,1) both; animation-delay: calc(var(--enter-order, 0) * 60ms); }
 // 금액·비율 오도미터와 같은 순간(카드가 그려질 때, 달을 바꿀 때) 같은 길이·곡선으로 출발
 @keyframes total-rule-grow { from { transform: scaleX(0); } }
 .total-person-percent { display: inline-flex; align-items: baseline; .odometer { font-size: inherit; font-weight: inherit; } }
 .section-heading { display: flex; justify-content: space-between; align-items: center; gap: var(--spacing-sm); .section-note { color: #959a94; font-size: var(--font-size-xs); } h2 { margin: 0; color: var(--color-ink); font-size: var(--font-size-md); font-weight: 690; letter-spacing: -.35px; } p { margin: 6px 0 0; color: #959a94; font-size: var(--font-size-xs); } }
 .dashboard > .recent-section, .dashboard > .category-section { margin-top: var(--spacing-xl); }
 .recent-days .history-day:last-child { border-bottom: 0; }
-// 고른 날짜의 지출: 날짜 칸, 항목 순으로 0.06초 간격 fade in + slide up
-.recent-days.is-entering { .history-date, .history-row, .dashboard-empty { animation: recent-enter .42s cubic-bezier(.22,.7,.25,1) both; animation-delay: calc(var(--enter-order, 0) * 60ms); } }
-@keyframes recent-enter { from { opacity: 0; transform: translateY(12px); } }
-@media (prefers-reduced-motion: reduce) { .recent-days.is-entering * { animation: none; } }
 
 .recent-section, .category-section { min-width: 0; }
 .recent-section .section-heading, .category-section .section-heading { margin-bottom: 12px; }
@@ -117,9 +112,9 @@
 .filter-panel { display: flex; align-items: flex-end; gap: 13px; margin: 22px 0 5px; label { display: flex; flex-direction: column; gap: 7px; color: #858c86; font-size: var(--font-size-xs); } select { min-width: 155px; height: 37px; padding: 0 30px 0 10px; border: 1px solid var(--color-border); border-radius: 7px; background: var(--color-surface); color: #49504b; font: inherit; font-size: var(--font-size-input); } }
 .filter-reset { height: 37px; padding: 0 10px; border: 0; background: transparent; color: var(--color-primary); cursor: pointer; font-size: var(--font-size-xs); font-weight: 650; }
 .expense-history { margin-top: 15px; border-top: 1px solid var(--color-border); }
-// 지출 내역: 날짜 칸·항목이 화면에 들어올 때 fade in + slide up (useRevealOnScroll)
-.expense-history [data-reveal] { transition: opacity .42s cubic-bezier(.22,.7,.25,1), transform .42s cubic-bezier(.22,.7,.25,1); transition-delay: var(--reveal-delay, 0ms); &:not(.is-inview) { opacity: 0; transform: translateY(12px); } }
-@media (prefers-reduced-motion: reduce) { .expense-history [data-reveal] { opacity: 1; transform: none; transition: none; } }
+// 대시보드 최근 지출·지출 내역: 날짜 칸·항목이 화면에 들어올 때 0.06초 간격 fade in + slide up (useRevealOnScroll)
+.recent-days [data-reveal], .expense-history [data-reveal] { transition: opacity .42s cubic-bezier(.22,.7,.25,1), transform .42s cubic-bezier(.22,.7,.25,1); transition-delay: var(--reveal-delay, 0ms); &:not(.is-inview) { opacity: 0; transform: translateY(12px); } }
+@media (prefers-reduced-motion: reduce) { .recent-days [data-reveal], .expense-history [data-reveal] { opacity: 1; transform: none; transition: none; } }
 .empty-state { display: flex; min-height: 280px; align-items: center; justify-content: center; flex-direction: column; text-align: center; .empty-mark { display: grid; width: 42px; height: 42px; place-items: center; border-radius: 50%; background: #e9f0eb; color: #6d8d78; font-size: var(--font-size-2xl); } h2 { margin: 14px 0 6px; color: var(--color-ink); font-size: var(--font-size-sm); } p { margin: 0 0 16px; color: var(--color-muted); font-size: var(--font-size-xs); } }
 .settings-section { margin-top: 29px; padding-top: 1px; }
 .settings-title { margin-bottom: 12px; h2 { margin: 0; color: var(--color-ink); font-size: var(--font-size-sm); } p { margin: 5px 0 0; color: var(--color-muted); font-size: var(--font-size-xs); } }

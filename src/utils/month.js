@@ -35,3 +35,15 @@ export const getMonthOptions = (expenses) => {
   }
   return result.reverse();
 };
+
+const lastDayOf = (monthValue) => {
+  const [year, month] = monthValue.split('-').map(Number);
+  return `${monthValue}-${String(new Date(year, month, 0).getDate()).padStart(2, '0')}`;
+};
+
+// 지출 기록 날짜로 고를 수 있는 범위: 월 목록(getMonthOptions)의 가장 오래된 달 1일 ~ 이번 달 말일.
+// 지난달은 기록이 없어도 늘 포함되고, 더 오래된 기록이 있으면 그 달 1일까지 넓어져요.
+export const getExpenseDateRange = (expenses) => {
+  const months = getMonthOptions(expenses);
+  return { min: `${months[months.length - 1]}-01`, max: lastDayOf(getCurrentMonth()) };
+};

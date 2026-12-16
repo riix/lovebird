@@ -2,11 +2,14 @@ import { Fragment, useEffect, useMemo, useState } from 'react';
 import { categories, defaultCategoryId, getCategory } from '../../constants/categories.js';
 import CategoryIcon from './CategoryIcon.jsx';
 import { createKoreanMatcher } from '../../utils/hangul.js';
+import { getExpenseDateRange } from '../../utils/month.js';
 
 const today = () => {
   const now = new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 };
+
+const formatDateLabel = (value) => `${Number(value.slice(5, 7))}월 ${Number(value.slice(8))}일`;
 
 const MAX_MEMO_SUGGESTIONS = 10;
 const CLOSE_MS = 240; // 닫힘 fade/slide 길이(CSS와 같게)
@@ -55,6 +58,16 @@ const ExpenseDialog = ({ open, expense, defaultDate, history = [], currentUserId
       .slice(0, MAX_MEMO_SUGGESTIONS);
   }, [memo, memoHistory, dismissedMemos]);
 
+  // 날짜는 지난달(또는 더 오래된 기록 달) 1일 ~ 이번 달 말일. 수정하는 기록이 범위 밖이면 그 날짜까지 넓혀요.
+  const dateRange = useMemo(() => {
+    const range = getExpenseDateRange(history);
+    const own = expense?.date;
+    return {
+      min: own && own < range.min ? own : range.min,
+      max: own && own > range.max ? own : range.max,
+    };
+  }, [history, expense]);
+
   useEffect(() => {
     if (!open) return;
     setAmount(expense ? String(expense.amount) : '');
@@ -81,6 +94,10 @@ const ExpenseDialog = ({ open, expense, defaultDate, history = [], currentUserId
     const value = Number(amount.replaceAll(',', ''));
     if (!Number.isSafeInteger(value) || value < 1) { setError('1원 이상의 금액을 입력해 주세요.'); return; }
     if (!date) { setError('지출 날짜를 선택해 주세요.'); return; }
+    if (date < dateRange.min || date > dateRange.max) {
+      setError(`${formatDateLabel(dateRange.min)}부터 ${formatDateLabel(dateRange.max)}까지 고를 수 있어요.`);
+      return;
+    }
     const memoKey = memo.trim().toLocaleLowerCase('ko-KR');
     setDismissedMemos((current) => current.filter((item) => item !== memoKey));
     setSaving(true);
@@ -197,7 +214,7 @@ const ExpenseDialog = ({ open, expense, defaultDate, history = [], currentUserId
             </div>
           )}
         </div>
-        <label className="field-label" htmlFor="expense-date">날짜</label><input className="text-input" id="expense-date" type="date" value={date} onChange={(event) => setDate(event.target.value)} />
+        <label className="field-label" htmlFor="expense-date">날짜</label><input className="text-input" id="expense-date" type="date" min={dateRange.min} max={dateRange.max} value={date} onChange={(event) => setDate(event.target.value)} />
         {error && <p className="form-error" role="alert">{error}</p>}
         <div className="dialog-actions"><button className="button-secondary" type="button" onClick={onClose} disabled={saving}>취소</button><button className="button-primary" type="submit" disabled={saving}>{saving ? '저장 중…' : expense ? '수정 저장' : '기록하기'}</button></div>
       </form>
