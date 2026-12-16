@@ -4,7 +4,7 @@ import AppShell from '../../components/layout/AppShell.jsx';
 import Icon from '../../components/layout/Icon.jsx';
 import { categories } from '../../constants/categories.js';
 import { formatCurrency } from '../../utils/currency.js';
-import { getExpenseStats, getCategoryComparison, getTotalComparison } from '../../utils/expenseStats.js';
+import { getExpenseStats, getCategoryComparison, getTotalComparison, getDaysSinceLastRecord } from '../../utils/expenseStats.js';
 import { getCurrentMonth, formatShortMonth, getMonthOptions } from '../../utils/month.js';
 import MonthNav from '../../components/common/MonthNav.jsx';
 import ExpenseDayList from '../../components/expense/ExpenseDayList.jsx';
@@ -69,6 +69,14 @@ const TotalTrend = ({ result }) => {
   );
 };
 
+const STALE_RECORD_DAYS = 3;
+// 각자 칸 막대 아래: 마지막 기록 후 지난 날(3일 이상이면 강조), 기록이 없으면 시작 안내.
+const RecordAge = ({ days }) => {
+  if (days === null) return <span className="total-person-age">지출 기록을 시작해보세요</span>;
+  if (days >= STALE_RECORD_DAYS) return <span className="total-person-age is-stale">기록한지 {days}일이나 지났어요</span>;
+  return <span className="total-person-age">기록한지 {days}일 지났어요</span>;
+};
+
 const Dashboard = ({ expenses, household, me, partner, onAddExpense, onEditExpense, onDeleteExpense }) => {
   const [month, setMonth] = useState(getCurrentMonth);
   const [selectedDate, setSelectedDate] = useState(null);
@@ -130,12 +138,14 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense, onEditExpen
               <span className="total-person-name"><i />{myName}</span>
               <span className="total-person-amount"><Odometer key={`${month}-me-${meAmount}`} value={meAmount} /><small>원</small><b className="total-person-percent"><Odometer key={`${month}-me-p-${minePercent}`} value={minePercent} />%</b></span>
               <span className="total-person-bar" aria-hidden="true"><span key={`${month}-${minePercent}`} style={{ width: `${minePercent}%` }} /></span>
+              <RecordAge days={getDaysSinceLastRecord(expenses, 'me')} />
             </div>
             {partner ? (
               <div className="total-person is-partner">
                 <span className="total-person-name"><i />{partnerName}</span>
                 <span className="total-person-amount"><Odometer key={`${month}-partner-${partnerAmount}`} value={partnerAmount} /><small>원</small><b className="total-person-percent"><Odometer key={`${month}-partner-p-${partnerPercent}`} value={partnerPercent} />%</b></span>
                 <span className="total-person-bar" aria-hidden="true"><span key={`${month}-${partnerPercent}`} style={{ width: `${partnerPercent}%` }} /></span>
+                <RecordAge days={getDaysSinceLastRecord(expenses, 'partner')} />
               </div>
             ) : (
               <Link className="total-person is-invite" to="/settings">

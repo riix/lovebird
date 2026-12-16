@@ -61,3 +61,17 @@ export const getTotalComparison = (expenses, month, today = new Date()) => {
   if (percent === 0) return { status: 'same', percent: 0 };
   return { status: percent > 0 ? 'up' : 'down', percent: Math.abs(percent) };
 };
+
+// 사람별 마지막 기록 후 지난 날 수(오늘 기록했으면 0). 기록한 시각(createdAt) 기준이고, 없으면 지출 날짜로 봐요.
+// 월 이동과 무관하게 오늘 기준이에요. 기록이 하나도 없으면 null.
+const toLocalDay = (value) => {
+  const date = new Date(value);
+  return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+};
+export const getDaysSinceLastRecord = (expenses, person, today = new Date()) => {
+  const times = expenses
+    .filter((expense) => expense.person === person)
+    .map((expense) => (expense.createdAt ? toLocalDay(expense.createdAt) : Date.parse(`${expense.date}T00:00:00Z`)));
+  if (!times.length) return null;
+  return Math.max(0, Math.round((toLocalDay(today) - Math.max(...times)) / 86400000));
+};
