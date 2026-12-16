@@ -1,5 +1,5 @@
-// Day of month as one black odometer tile holding both digits, e.g. "2026-12-05" -> [05].
-// Saturday tiles are blue and Sunday tiles are red.
+// Day of month as one white bordered tile holding both digits, e.g. "2026-12-05" -> [05].
+// Border and digits are black, blue on Saturday and red on Sunday.
 const weekdayClass = (date) => {
   const [year, month, day] = date.slice(0, 10).split('-').map(Number);
   const weekday = new Date(year, month - 1, day).getDay();
