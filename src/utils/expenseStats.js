@@ -50,3 +50,28 @@ export const getCategoryComparison = (expenses, month, today = new Date()) => {
 
   return { compare, isCurrent, endDay, prevMonth, prevEndDay };
 };
+
+// 총액 추이: 비교 구간은 카테고리 비교와 같아요(이번 달이면 1일~오늘 vs 지난달 1일~같은 날).
+export const getTotalComparison = (expenses, month, today = new Date()) => {
+  const { endDay, prevMonth, prevEndDay } = getCategoryComparison(expenses, month, today);
+  const now = sumByCategory(expenses, `${month}-01`, `${month}-${pad(endDay)}`).$total;
+  const before = sumByCategory(expenses, `${prevMonth}-01`, `${prevMonth}-${pad(prevEndDay)}`).$total;
+  if (!before) return { status: 'no-history' };
+  const percent = Math.round(((now - before) / before) * 100);
+  if (percent === 0) return { status: 'same', percent: 0 };
+  return { status: percent > 0 ? 'up' : 'down', percent: Math.abs(percent) };
+};
+
+// 사람별 마지막 기록 후 지난 날 수(오늘 기록했으면 0). 기록한 시각(createdAt) 기준이고, 없으면 지출 날짜로 봐요.
+// 월 이동과 무관하게 오늘 기준이에요. 기록이 하나도 없으면 null.
+const toLocalDay = (value) => {
+  const date = new Date(value);
+  return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+};
+export const getDaysSinceLastRecord = (expenses, person, today = new Date()) => {
+  const times = expenses
+    .filter((expense) => expense.person === person)
+    .map((expense) => (expense.createdAt ? toLocalDay(expense.createdAt) : Date.parse(`${expense.date}T00:00:00Z`)));
+  if (!times.length) return null;
+  return Math.max(0, Math.round((toLocalDay(today) - Math.max(...times)) / 86400000));
+};

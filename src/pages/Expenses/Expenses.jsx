@@ -1,36 +1,17 @@
-import { Fragment, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import AppShell from '../../components/layout/AppShell.jsx';
 import Icon from '../../components/layout/Icon.jsx';
-import ConfirmDialog from '../../components/common/ConfirmDialog.jsx';
-import { categories, getCategory } from '../../constants/categories.js';
-import CategoryIcon from '../../components/expense/CategoryIcon.jsx';
+import { categories } from '../../constants/categories.js';
+import ExpenseDayList from '../../components/expense/ExpenseDayList.jsx';
 import { formatCurrency } from '../../utils/currency.js';
 import { getCurrentMonth, getMonthOptions } from '../../utils/month.js';
 import MonthNav from '../../components/common/MonthNav.jsx';
-import DayOdometer from '../../components/common/DayOdometer.jsx';
-
-const DAY_MS = 24 * 60 * 60 * 1000;
-const toUtc = (date) => Date.parse(`${date}T00:00:00Z`);
-const formatMonthDay = (time) => {
-  const day = new Date(time);
-  return `${day.getUTCMonth() + 1}/${day.getUTCDate()}`;
-};
-
-// Label for the empty days between a newer and an older date group, or null when the days are consecutive.
-const getGapLabel = (newerDate, olderDate) => {
-  const first = toUtc(olderDate) + DAY_MS;
-  const last = toUtc(newerDate) - DAY_MS;
-  if (first > last) return null;
-  const range = first === last ? formatMonthDay(first) : `${formatMonthDay(first)} ~ ${formatMonthDay(last)}`;
-  return `${range} 지출 내역 없음`;
-};
+import useRevealOnScroll from '../../hooks/useRevealOnScroll.js';
 
 const Expenses = ({ expenses, household, me, partner, onAddExpense, onEditExpense, onDeleteExpense }) => {
   const [month, setMonth] = useState(getCurrentMonth);
   const [category, setCategory] = useState('all');
   const [person, setPerson] = useState('all');
-  const [deleteTarget, setDeleteTarget] = useState(null);
-  const [deleting, setDeleting] = useState(false);
 
   const filtered = useMemo(() => [...expenses]
     .filter((expense) => expense.date.startsWith(month))
@@ -42,19 +23,10 @@ const Expenses = ({ expenses, household, me, partner, onAddExpense, onEditExpens
   const months = getMonthOptions(expenses);
   const grouped = filtered.reduce((result, expense) => { (result[expense.date] ||= []).push(expense); return result; }, {});
 
+  const historyRef = useRevealOnScroll([filtered]);
+
   const myName = me?.nickname || '나';
   const partnerName = partner?.nickname || '상대방';
-
-  const handleConfirmDelete = async () => {
-    if (!deleteTarget || deleting) return;
-    setDeleting(true);
-    try {
-      await onDeleteExpense(deleteTarget.id);
-      setDeleteTarget(null);
-    } finally {
-      setDeleting(false);
-    }
-  };
 
   return (
     <AppShell household={household} me={me} partner={partner}>
@@ -93,44 +65,10 @@ const Expenses = ({ expenses, household, me, partner, onAddExpense, onEditExpens
           <button className="filter-reset" onClick={() => { setCategory('all'); setPerson('all'); }}>초기화</button>
         </section>
 
-        <section className="expense-history" aria-label="날짜별 지출 목록">
-          {Object.entries(grouped).length ? Object.entries(grouped).map(([date, rows], index, days) => {
-            const gapLabel = index > 0 ? getGapLabel(days[index - 1][0], date) : null;
-            return (
-            <Fragment key={date}>
-            {gapLabel && <div className="history-gap" role="separator"><b aria-hidden="true">...</b><span>{gapLabel}</span></div>}
-            <div className="history-day">
-              <div className="history-date">
-                <DayOdometer date={date} />
-                <small>{formatCurrency(rows.reduce((sum, item) => sum + item.amount, 0))}원</small>
-              </div>
-              <div className="history-rows">
-                {rows.map((expense) => {
-                  const item = getCategory(expense.category);
-                  return (
-                    <article className={`history-row${expense.person === 'partner' ? ' is-partner' : ''}`} key={expense.id}>
-                      <span className="category-mark" style={{ '--category-color': item.color }} title={item.label}><CategoryIcon name={item.icon} size={19} /></span>
-                      <div className="expense-main">
-                        <b>{expense.merchant || item.label}</b>
-                        <span>{expense.name} · {item.label} · {expense.time}</span>
-                      </div>
-                      <b className="expense-amount">−{formatCurrency(expense.amount)}<small>원</small></b>
-                      {expense.person === 'me'
-                        ? (
-                          <div className="row-actions">
-                            <button onClick={() => onEditExpense(expense)} aria-label={`${expense.merchant} 수정`}>수정</button>
-                            <button onClick={() => setDeleteTarget(expense)} aria-label={`${expense.merchant} 삭제`}>삭제</button>
-                          </div>
-                        )
-                        : <span className="readonly-label">상대방 기록</span>}
-                    </article>
-                  );
-                })}
-              </div>
-            </div>
-            </Fragment>
-            );
-          }) : (
+        <section ref={historyRef} className="expense-history" aria-label="날짜별 지출 목록">
+          {Object.keys(grouped).length ? (
+            <ExpenseDayList days={Object.entries(grouped)} showGaps onEditExpense={onEditExpense} onDeleteExpense={onDeleteExpense} />
+          ) : (
             <div className="empty-state">
               <span className="empty-mark">○</span>
               <h2>조건에 맞는 지출이 없어요</h2>
@@ -146,14 +84,6 @@ const Expenses = ({ expenses, household, me, partner, onAddExpense, onEditExpens
         </footer>
       </div>
       <button className="add-expense" aria-label="지출 추가" onClick={onAddExpense}><Icon name="plus" size={22} /><span>지출 기록</span></button>
-      {deleteTarget && (
-        <ConfirmDialog
-          title="이 지출을 삭제할까요?"
-          message="삭제한 기록은 복구할 수 없습니다."
-          onCancel={() => { if (!deleting) setDeleteTarget(null); }}
-          onConfirm={handleConfirmDelete}
-        />
-      )}
     </AppShell>
   );
 };

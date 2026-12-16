@@ -2,13 +2,12 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import AppShell from '../../components/layout/AppShell.jsx';
 import Icon from '../../components/layout/Icon.jsx';
-import { categories, getCategory } from '../../constants/categories.js';
-import CategoryIcon from '../../components/expense/CategoryIcon.jsx';
+import { categories } from '../../constants/categories.js';
 import { formatCurrency } from '../../utils/currency.js';
-import { getExpenseStats, getCategoryComparison } from '../../utils/expenseStats.js';
+import { getExpenseStats, getCategoryComparison, getTotalComparison, getDaysSinceLastRecord } from '../../utils/expenseStats.js';
 import { getCurrentMonth, formatShortMonth, getMonthOptions } from '../../utils/month.js';
 import MonthNav from '../../components/common/MonthNav.jsx';
-import DayOdometer from '../../components/common/DayOdometer.jsx';
+import ExpenseDayList from '../../components/expense/ExpenseDayList.jsx';
 import MonthCalendar from '../../components/common/MonthCalendar.jsx';
 import useInView from '../../hooks/useInView.js';
 
@@ -58,12 +57,33 @@ const CategoryTrend = ({ result }) => {
   );
 };
 
-const Dashboard = ({ expenses, household, me, partner, onAddExpense }) => {
+const TotalTrend = ({ result }) => {
+  if (result.status === 'no-history') return <p className="total-trend">지난달 기록이 없어 비교할 수 없어요</p>;
+  if (result.status === 'same') return <p className="total-trend">지난달과 같아요</p>;
+  const isUp = result.status === 'up';
+  return (
+    <p className={`total-trend ${isUp ? 'is-up' : 'is-down'}`}>
+      <Icon name={isUp ? 'trendUp' : 'trendDown'} size={14} strokeWidth={2} />
+      지난달보다 {result.percent}% {isUp ? '늘었어요' : '줄었어요'}
+    </p>
+  );
+};
+
+const STALE_RECORD_DAYS = 3;
+// 각자 칸 막대 아래: 마지막 기록 후 지난 날(3일 이상이면 강조), 기록이 없으면 시작 안내.
+const RecordAge = ({ days }) => {
+  if (days === null) return <span className="total-person-age">지출 기록을 시작해보세요</span>;
+  if (days >= STALE_RECORD_DAYS) return <span className="total-person-age is-stale">기록한지 {days}일이나 지났어요</span>;
+  return <span className="total-person-age">기록한지 {days}일 지났어요</span>;
+};
+
+const Dashboard = ({ expenses, household, me, partner, onAddExpense, onEditExpense, onDeleteExpense }) => {
   const [month, setMonth] = useState(getCurrentMonth);
   const [selectedDate, setSelectedDate] = useState(null);
   const changeMonth = (value) => { setMonth(value); setSelectedDate(null); };
   const stats = getExpenseStats(expenses, month);
   const comparison = getCategoryComparison(expenses, month);
+  const totalTrend = getTotalComparison(expenses, month);
   const categoryRows = categories
     .map((category) => ({ ...category, amount: stats.categories[category.id] || 0 }))
     .filter((category) => category.amount)
@@ -112,15 +132,20 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense }) => {
               <span className="won-label">원</span>
             </div>
           </div>
+          <TotalTrend result={totalTrend} />
           <div className="total-split">
             <div className="total-person is-mine">
               <span className="total-person-name"><i />{myName}</span>
               <span className="total-person-amount"><Odometer key={`${month}-me-${meAmount}`} value={meAmount} /><small>원</small><b className="total-person-percent"><Odometer key={`${month}-me-p-${minePercent}`} value={minePercent} />%</b></span>
+              <span className="total-person-bar" aria-hidden="true"><span key={`${month}-${minePercent}`} style={{ width: `${minePercent}%` }} /></span>
+              <RecordAge days={getDaysSinceLastRecord(expenses, 'me')} />
             </div>
             {partner ? (
               <div className="total-person is-partner">
                 <span className="total-person-name"><i />{partnerName}</span>
                 <span className="total-person-amount"><Odometer key={`${month}-partner-${partnerAmount}`} value={partnerAmount} /><small>원</small><b className="total-person-percent"><Odometer key={`${month}-partner-p-${partnerPercent}`} value={partnerPercent} />%</b></span>
+                <span className="total-person-bar" aria-hidden="true"><span key={`${month}-${partnerPercent}`} style={{ width: `${partnerPercent}%` }} /></span>
+                <RecordAge days={getDaysSinceLastRecord(expenses, 'partner')} />
               </div>
             ) : (
               <Link className="total-person is-invite" to="/settings">
@@ -128,9 +153,6 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense }) => {
                 <span className="total-invite">초대하기 <Icon name="arrow" size={14} /></span>
               </Link>
             )}
-          </div>
-          <div className="total-rule" role="img" aria-label={`${myName} ${minePercent}%, ${partnerName} ${partnerPercent}%`}>
-            <span key={`${month}-${minePercent}`} style={{ width: stats.total ? `${minePercent}%` : 0 }} />
           </div>
         </section>
 
@@ -141,34 +163,22 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense }) => {
         <section className="recent-section">
           <div className="section-heading">
             <h2>{selectedDate ? `${selectedLabel} 지출` : '최근 지출'}</h2>
-            {selectedDate
-              ? <button type="button" className="text-link" onClick={() => setSelectedDate(null)}>최근 지출 보기</button>
-              : <Link className="text-link" to="/expenses">전체 보기 <Icon name="arrow" size={16} /></Link>}
+            <Link className="text-link" to="/expenses">전체 보기 <Icon name="arrow" size={16} /></Link>
           </div>
           {/* 날짜를 고르면 목록을 새로 그려 항목이 차례로 떠오르게 해요(최근 지출로 돌아갈 땐 그대로). */}
           <div className={`recent-days${selectedDate ? ' is-entering' : ''}`} key={selectedDate || 'recent'}>
-            {Object.entries(listedDays).map(([date, rows]) => (
-              <div className="history-day" key={date}>
-                <div className="history-date" style={{ '--enter-order': 0 }}>
-                  <DayOdometer date={date} />
-                  <span>{formatWeekday(date)}</span>
-                  <small>{formatCurrency(dayTotals[date])}원</small>
-                </div>
-                <div className="history-rows">
-                  {rows.map((expense, index) => {
-                    const category = getCategory(expense.category);
-                    return (
-                      <article className={`history-row${expense.person === 'partner' ? ' is-partner' : ''}`} key={expense.id} style={{ '--enter-order': index + 1 }}>
-                        <span className="category-mark" style={{ '--category-color': category.color }} title={category.label}><CategoryIcon name={category.icon} size={19} /></span>
-                        <div className="expense-main"><b>{expense.merchant}</b><span>{expense.name} · {category.label} · {expense.time}</span></div>
-                        <b className="expense-amount">−{formatCurrency(expense.amount)}<small>원</small></b>
-                      </article>
-                    );
-                  })}
-                </div>
+            <ExpenseDayList days={Object.entries(listedDays)} dayTotals={dayTotals} onEditExpense={onEditExpense} onDeleteExpense={onDeleteExpense} />
+            {!listed.length && (selectedDate ? (
+              <div className="dashboard-empty">
+                <p>{selectedLabel} ({formatWeekday(selectedDate).slice(0, 1)}) 에는 지출이 없어요</p>
+                <button type="button" className="text-link" onClick={() => onAddExpense(selectedDate)}>지출 기록하기</button>
               </div>
-            ))}
-            {!listed.length && <p className="dashboard-empty">{selectedDate ? `${selectedLabel}에는 지출이 없어요.` : '이 달에는 아직 기록된 지출이 없어요.'}</p>}
+            ) : <p className="dashboard-empty">이 달에는 아직 기록된 지출이 없어요.</p>)}
+            {selectedDate && listed.length > 0 && (
+              <div className="recent-add" style={{ '--enter-order': listed.length + 1 }}>
+                <button type="button" className="text-link" onClick={() => onAddExpense(selectedDate)}>{selectedLabel} 지출 추가하기</button>
+              </div>
+            )}
           </div>
         </section>
 
@@ -192,7 +202,7 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense }) => {
             </div>
           </section>
       </div>
-      <button className="add-expense" aria-label="지출 추가" onClick={onAddExpense}><Icon name="plus" size={22} /><span>지출 기록</span></button>
+      <button className="add-expense" aria-label="지출 추가" onClick={() => onAddExpense()}><Icon name="plus" size={22} /><span>지출 기록</span></button>
     </AppShell>
   );
 };
