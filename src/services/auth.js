@@ -8,12 +8,6 @@ const translateAuthError = (error) => {
   if (message.includes('Email not confirmed')) {
     return '이메일 인증이 필요합니다. 메일함을 확인해 주세요.';
   }
-  if (message.includes('User already registered')) {
-    return '이미 가입된 이메일입니다. 로그인해 주세요.';
-  }
-  if (message.includes('Password should be at least')) {
-    return '비밀번호는 6자 이상으로 입력해 주세요.';
-  }
   if (message.includes('Unable to validate email address')) {
     return '올바른 이메일 주소를 입력해 주세요.';
   }
@@ -49,24 +43,6 @@ export const NICKNAME_MAX_LENGTH = 8;
 
 // 한글 한 글자도, 이모지 하나도 1자로 셉니다.
 export const nicknameLength = (value) => Array.from(value.trim()).length;
-
-export const signUpWithEmail = async ({ email, password, nickname }) => {
-  const client = requireSupabase();
-  const cleanNickname = nickname.trim();
-  if (nicknameLength(cleanNickname) > NICKNAME_MAX_LENGTH) {
-    throw new Error(`닉네임은 ${NICKNAME_MAX_LENGTH}자 이하로 입력해 주세요.`);
-  }
-  const { data, error } = await client.auth.signUp({
-    email: email.trim(),
-    password,
-    options: {
-      emailRedirectTo: window.location.origin,
-      data: cleanNickname ? { nickname: cleanNickname } : undefined,
-    },
-  });
-  if (error) throw new Error(translateAuthError(error));
-  return data;
-};
 
 export const signInWithGoogle = async () => {
   const client = requireSupabase();
