@@ -18,6 +18,7 @@ import {
   runDueRecurring,
   startRecurring,
   stopRecurring,
+  updateRecurring,
   subscribeToHouseholdChanges,
   updateExpense,
 } from './services/expense.js';
@@ -198,6 +199,25 @@ const App = () => {
     if (!householdContext?.household || !userId) return;
     const wasRecurring = Boolean(dialogExpense?.recurring);
     let caughtUp = 0;
+    // 다음 달 '나갈 예정' 항목: 규칙만 고치거나(반복일 = 고른 날짜의 일), 스위치를 끄면 반복을 꺼요.
+    if (dialogExpense?.planned) {
+      const ruleId = dialogExpense.recurring.id;
+      if (!repeat) {
+        await stopRecurring(ruleId);
+        setRecurringRules((current) => current.filter((rule) => rule.id !== ruleId));
+        notify('다음 기록부터 자동 기록하지 않아요.');
+      } else {
+        caughtUp = await updateRecurring(ruleId, {
+          ...values,
+          // 날짜를 안 바꿨으면 원래 반복일 유지(31일 반복이 2월 28일로 보여도 31일 그대로)
+          day: values.date === dialogExpense.date ? dialogExpense.recurring.day : Number(values.date.slice(8)),
+        });
+        notify(caughtUp ? `고정 지출을 고치고, 지난 반복일 ${caughtUp}건도 기록했어요.` : '고정 지출을 고쳤어요. 다음 기록부터 적용돼요.');
+      }
+      await refreshExpenses().catch(() => {});
+      setDialogOpen(false);
+      return;
+    }
     if (dialogExpense) {
       const updated = await updateExpense(dialogExpense.id, values, userId, householdContext.profilesById);
       setExpenses((current) => current.map((expense) => (expense.id === dialogExpense.id ? updated : expense)));

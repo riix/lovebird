@@ -278,7 +278,7 @@ const Dashboard = ({ expenses, plannedExpenses = [], household, me, partner, onA
             </div>
             <p className="planned-note">지난 금액 기준이라 달라질 수 있어요</p>
             <div className="recent-days" key="planned" ref={recentRef}>
-              <ExpenseDayList days={Object.entries(plannedDays)} onStopRecurring={onStopRecurring} />
+              <ExpenseDayList days={Object.entries(plannedDays)} onEditExpense={onEditExpense} onStopRecurring={onStopRecurring} />
             </div>
           </section>
         ) : (

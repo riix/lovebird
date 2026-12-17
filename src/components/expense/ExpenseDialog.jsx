@@ -65,8 +65,15 @@ const ExpenseDialog = ({ open, expense, defaultDate, history = [], currentUserId
       .slice(0, MAX_MEMO_SUGGESTIONS);
   }, [memo, memoHistory, dismissedMemos]);
 
+  // 다음 달 '나갈 예정' 고정 지출 수정(planned): 반복 규칙만 고쳐요. 날짜는 그 달 안에서만(일 = 반복일).
+  const planned = Boolean(expense?.planned);
   // 날짜는 두 달 전 달의 1일 ~ 이번 달 말일. 수정하는 기록이 범위 밖이면 그 날짜까지 넓혀요.
   const dateRange = useMemo(() => {
+    if (expense?.planned) {
+      const month = expense.date.slice(0, 7);
+      const [year, monthNumber] = month.split('-').map(Number);
+      return { min: `${month}-01`, max: `${month}-${String(new Date(year, monthNumber, 0).getDate()).padStart(2, '0')}` };
+    }
     const range = getExpenseDateRange();
     const own = expense?.date;
     return {
@@ -126,7 +133,9 @@ const ExpenseDialog = ({ open, expense, defaultDate, history = [], currentUserId
   const amountChanged = recurring && Number(amount.replaceAll(',', '')) !== expense.amount;
   const contentChanged = recurring && (category !== expense.category || memo.trim() !== (expense.memo || ''));
   let repeatHint = '';
-  if (repeat && repeatDay) {
+  if (planned) {
+    repeatHint = repeat ? '다음 기록부터 이 내용으로 자동 기록돼요' : '반복을 꺼요. 이미 기록된 지출은 남아요';
+  } else if (repeat && repeatDay) {
     repeatHint = `매달 ${repeatDay}일에 같은 내용으로 자동 기록돼요${repeatDay >= 29 ? ' (없는 달은 말일)' : ''}`;
     if (recurring?.isLatest && amountChanged) repeatHint = '바꾼 금액은 다음 달에도 적용돼요';
     else if (recurring?.isLatest && contentChanged) repeatHint = '바꾼 내용은 다음 달에도 적용돼요';
@@ -184,9 +193,9 @@ const ExpenseDialog = ({ open, expense, defaultDate, history = [], currentUserId
 
   return <div className={`dialog-backdrop${closing ? ' is-closing' : ''}`} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
     <section className="expense-dialog" role="dialog" aria-modal="true" aria-labelledby="expense-dialog-title">
-      <div className="dialog-heading"><div><span className="eyebrow">나의 기록</span><h2 id="expense-dialog-title">{expense ? '지출 수정' : '지출 기록'}</h2></div><button className="dialog-close" type="button" aria-label="닫기" onClick={onClose}>×</button></div>
+      <div className="dialog-heading"><div><span className="eyebrow">{planned ? '고정 지출' : '나의 기록'}</span><h2 id="expense-dialog-title">{planned ? '예정 수정' : expense ? '지출 수정' : '지출 기록'}</h2></div><button className="dialog-close" type="button" aria-label="닫기" onClick={onClose}>×</button></div>
       <form onSubmit={submit}>
-        <label className="field-label" htmlFor="expense-amount">얼마를 썼나요?</label><div className="amount-input-wrap"><input id="expense-amount" autoFocus inputMode="numeric" autoComplete="off" placeholder="0" value={amount} onChange={handleAmountChange} /><span>원</span></div>
+        <label className="field-label" htmlFor="expense-amount">{planned ? '얼마가 나가나요?' : '얼마를 썼나요?'}</label><div className="amount-input-wrap"><input id="expense-amount" autoFocus inputMode="numeric" autoComplete="off" placeholder="0" value={amount} onChange={handleAmountChange} /><span>원</span></div>
         <div className="field-label" id="expense-category-label">카테고리</div>
         <div className="category-picker" role="group" aria-labelledby="expense-category-label">
           {categories.map((item) => (
@@ -250,7 +259,7 @@ const ExpenseDialog = ({ open, expense, defaultDate, history = [], currentUserId
             </div>
           )}
         </div>
-        <label className="field-label" htmlFor="expense-date">날짜</label><input className="text-input" id="expense-date" type="date" min={dateRange.min} max={dateRange.max} value={date} onChange={(event) => setDate(event.target.value)} />
+        <label className="field-label" htmlFor="expense-date">{planned ? '날짜 (매달 이 날)' : '날짜'}</label><input className="text-input" id="expense-date" type="date" min={dateRange.min} max={dateRange.max} value={date} onChange={(event) => setDate(event.target.value)} />
         <div className="repeat-field">
           <label className="repeat-toggle" htmlFor="expense-repeat">
             <span>매달 반복</span>

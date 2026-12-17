@@ -68,12 +68,13 @@ const RecurringMark = ({ recurring, label, onStop }) => {
 
 // 대시보드 지출 목록과 지출 내역 페이지가 함께 쓰는 날짜별 지출 묶음.
 // '12. 16(수) · 오늘' 머리말(오른쪽에 그날 합계) 아래로 항목: 카테고리 아이콘, 메모, '●이름 · 카테고리 18:38', 금액.
-// 본인 지출은 수정·삭제할 수 있어요. planned(다음 달 예정 고정 지출) 항목은 흐리게, 수정·삭제 없이 ↻ 말풍선(끄기)만.
+// 본인 지출은 수정·삭제할 수 있어요. planned(다음 달 예정 고정 지출) 항목은 흐리게, 본인 것은 '수정·반복 끄기', 상대방 것은 ↻ 말풍선(끄기)만.
 // days: [[date, rows], ...] 최신 날짜부터. dayTotals: 날짜별 합계(없으면 rows 합계).
 // data-reveal: 감싼 쪽이 useRevealOnScroll로 화면에 들어올 때 차례로 떠오르게 해요(대시보드·지출 내역 공통).
 const ExpenseDayList = ({ days, dayTotals = {}, showGaps = false, onEditExpense, onDeleteExpense, onStopRecurring }) => {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [stopTarget, setStopTarget] = useState(null); // 다음 달 예정 항목의 '반복 끄기'
 
   // 반복 항목이면 확인 = '반복도 끄고 삭제', 옆 버튼 = '이 지출만'.
   const handleConfirmDelete = async (alsoStopRecurring = Boolean(deleteTarget?.recurring)) => {
@@ -121,6 +122,12 @@ const ExpenseDayList = ({ days, dayTotals = {}, showGaps = false, onEditExpense,
                       </div>
                       <div className="expense-side">
                         <b className="expense-amount">{formatCurrency(expense.amount)}<small>원</small></b>
+                        {expense.person === 'me' && expense.planned && onEditExpense && (
+                          <div className="row-actions">
+                            <button onClick={() => onEditExpense(expense)} aria-label={`${expense.merchant} 예정 수정`}>수정</button>
+                            <button onClick={() => setStopTarget(expense)} aria-label={`${expense.merchant} 반복 끄기`}>반복 끄기</button>
+                          </div>
+                        )}
                         {expense.person === 'me' && !expense.planned && onEditExpense && (
                           <div className="row-actions">
                             <button onClick={() => onEditExpense(expense)} aria-label={`${expense.merchant} 수정`}>수정</button>
@@ -136,6 +143,19 @@ const ExpenseDayList = ({ days, dayTotals = {}, showGaps = false, onEditExpense,
           </Fragment>
         );
       })}
+      {stopTarget && (
+        <ConfirmDialog
+          title="반복을 끌까요?"
+          message="다음 기록부터 자동 기록하지 않아요. 이미 기록된 지출은 남아요."
+          confirmLabel="반복 끄기"
+          onCancel={() => { if (!deleting) setStopTarget(null); }}
+          onConfirm={async () => {
+            if (deleting) return;
+            setDeleting(true);
+            try { await onStopRecurring(stopTarget.recurring.id); setStopTarget(null); } finally { setDeleting(false); }
+          }}
+        />
+      )}
       {deleteTarget && (deleteTarget.recurring ? (
         <ConfirmDialog
           title="이 지출만 지울까요, 반복도 끌까요?"

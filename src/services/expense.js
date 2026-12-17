@@ -116,6 +116,16 @@ export const startRecurring = async (expenseId) => {
   return data || 0;
 };
 
+// 다음 달 '나갈 예정' 수정: 반복 규칙만 고쳐요(이미 기록된 지출은 그대로). 본인 반복만.
+// 반복일이 이미 지났고 이번 달 기록이 없으면 서버가 바로 기록하고 그 건수를 돌려줘요.
+export const updateRecurring = async (ruleId, { amount, category, memo, day }) => {
+  const { data, error } = await requireSupabase().rpc('update_recurring_expense', {
+    p_rule_id: ruleId, p_amount: amount, p_category: category, p_memo: (memo || '').trim(), p_day: day,
+  });
+  if (error) throw new Error(error.message);
+  return data || 0;
+};
+
 // 반복 끄기(부부 둘 다 가능). 이미 기록된 지출은 남아요.
 export const stopRecurring = async (ruleId) => {
   const { error } = await requireSupabase().rpc('stop_recurring_expense', { p_rule_id: ruleId });
