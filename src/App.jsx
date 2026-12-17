@@ -26,7 +26,7 @@ import BrandMark from './components/common/BrandMark.jsx';
 import ScrollToTop from './components/common/ScrollToTop.jsx';
 import Splash from './components/common/Splash.jsx';
 import { getPlannedExpenses } from './utils/recurring.js';
-import { getNextMonth } from './utils/month.js';
+import { getCurrentMonth, getNextMonth, localToday } from './utils/month.js';
 
 const App = () => {
   const [session, setSession] = useState(null);
@@ -176,11 +176,15 @@ const App = () => {
     });
   }, [expenseRows, recurringRules]);
 
-  // 다음 달 미리 보기: 켜진 고정 지출 규칙으로 다음 달에 나갈 예정 항목(DB 변경 없음).
-  const plannedExpenses = useMemo(() => getPlannedExpenses(recurringRules, getNextMonth(), {
-    currentUserId: userId,
-    profilesById: householdContext?.profilesById,
-  }), [recurringRules, userId, householdContext?.profilesById]);
+  // 나갈 예정 고정 지출(DB 변경 없음): 이번 달에 아직 반복일이 오지 않은 것(오늘 뒤) + 다음 달 미리 보기.
+  // 반복일이 되면 자동 기록되어 실제 지출로 바뀌고, 예정 목록에서는 빠져요.
+  const plannedExpenses = useMemo(() => {
+    const options = { currentUserId: userId, profilesById: householdContext?.profilesById };
+    return [
+      ...getPlannedExpenses(recurringRules, getCurrentMonth(), { ...options, after: localToday() }),
+      ...getPlannedExpenses(recurringRules, getNextMonth(), options),
+    ];
+  }, [recurringRules, userId, householdContext?.profilesById]);
 
   const refreshExpenses = async () => {
     const [rows, rules] = await Promise.all([

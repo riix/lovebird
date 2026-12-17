@@ -23,7 +23,8 @@ export const getNextMonth = () => {
 // 아직 오지 않은 달(다음 달 미리 보기)인지
 export const isFutureMonth = (month) => month > getCurrentMonth();
 
-const localToday = () => {
+// 오늘(기기 시간) YYYY-MM-DD
+export const localToday = () => {
   const now = new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 };

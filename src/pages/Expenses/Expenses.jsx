@@ -9,7 +9,7 @@ import MonthNav from '../../components/common/MonthNav.jsx';
 import useRevealOnScroll from '../../hooks/useRevealOnScroll.js';
 import MonthCalendar from '../../components/common/MonthCalendar.jsx';
 
-const Expenses = ({ expenses, plannedExpenses = [], household, me, partner, onAddExpense, onEditExpense, onDeleteExpense, onStopRecurring }) => {
+const Expenses = ({ expenses, plannedExpenses: allPlanned = [], household, me, partner, onAddExpense, onEditExpense, onDeleteExpense, onStopRecurring }) => {
   const [month, setMonth] = useState(getCurrentMonth);
   const [category, setCategory] = useState('all');
   const [person, setPerson] = useState('all');
@@ -19,24 +19,26 @@ const Expenses = ({ expenses, plannedExpenses = [], household, me, partner, onAd
   // 다음 달 미리 보기: 기록 대신 나갈 예정 고정 지출을 반복일 순서로 보여줘요(같은 필터 적용).
   const isPlanned = isFutureMonth(month);
   const matchesFilter = (expense) => (category === 'all' || expense.category === category) && (person === 'all' || expense.person === person);
+  // 이번 달에 아직 반복일이 오지 않은 고정 지출도 그 날짜 자리에 흐리게 끼워요(합계에는 넣지 않아요).
+  const monthPlanned = allPlanned.filter((expense) => expense.date.startsWith(month));
   const filtered = useMemo(() => (isPlanned
-    ? plannedExpenses.filter(matchesFilter)
-    : [...expenses]
-      .filter((expense) => expense.date.startsWith(month))
+    ? monthPlanned.filter(matchesFilter)
+    : [...expenses.filter((expense) => expense.date.startsWith(month)), ...monthPlanned]
       .filter(matchesFilter)
-      .sort((a, b) => `${b.date} ${b.createdAt || b.time}`.localeCompare(`${a.date} ${a.createdAt || a.time}`))), [expenses, plannedExpenses, isPlanned, category, person, month]); // eslint-disable-line react-hooks/exhaustive-deps
+      .sort((a, b) => `${b.date} ${b.createdAt || b.time}`.localeCompare(`${a.date} ${a.createdAt || a.time}`))), [expenses, allPlanned, isPlanned, category, person, month]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const total = filtered.reduce((sum, expense) => sum + expense.amount, 0);
-  const months = getMonthOptions(expenses, { withNextMonth: plannedExpenses.length > 0 });
+  const total = filtered.reduce((sum, expense) => sum + (isPlanned || !expense.planned ? expense.amount : 0), 0);
+  const count = isPlanned ? filtered.length : filtered.filter((expense) => !expense.planned).length;
+  const months = getMonthOptions(expenses, { withNextMonth: allPlanned.some((expense) => isFutureMonth(expense.date.slice(0, 7))) });
   // 고정 지출을 모두 끄면 다음 달은 목록에서 빠지니 이번 달로 돌아와요.
   useEffect(() => {
     if (!months.includes(month)) changeMonth(getCurrentMonth());
   }, [months.join(), month]); // eslint-disable-line react-hooks/exhaustive-deps
   const plannedTotals = useMemo(() => {
     const totals = {};
-    plannedExpenses.filter(matchesFilter).forEach((expense) => { totals[expense.date] = (totals[expense.date] || 0) + expense.amount; });
+    allPlanned.filter(matchesFilter).forEach((expense) => { totals[expense.date] = (totals[expense.date] || 0) + expense.amount; });
     return totals;
-  }, [plannedExpenses, category, person]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [allPlanned, category, person]); // eslint-disable-line react-hooks/exhaustive-deps
   const grouped = filtered.reduce((result, expense) => { (result[expense.date] ||= []).push(expense); return result; }, {});
 
   const historyRef = useRevealOnScroll([filtered]);
@@ -86,7 +88,7 @@ const Expenses = ({ expenses, plannedExpenses = [], household, me, partner, onAd
         </header>
 
         <div className="expense-summary">
-          <div><span>필터 결과</span><b>{filtered.length}<small>건</small></b></div>
+          <div><span>필터 결과</span><b>{count}<small>건</small></b></div>
           <div><span>{isPlanned ? '나갈 예정' : '지출 합계'}</span><b>{formatCurrency(total)}<small>원</small></b></div>
           <button className="button-primary compact-button" onClick={onAddExpense}><Icon name="plus" size={17} /> 추가</button>
         </div>
