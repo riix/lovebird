@@ -5,7 +5,7 @@ import Icon from '../../components/layout/Icon.jsx';
 import { categories, getCategory } from '../../constants/categories.js';
 import { formatCurrency, formatWon, formatWonShort, formatWonApprox } from '../../utils/currency.js';
 import { getExpenseStats, getCategoryComparison, getTotalComparison, getDaysSinceLastRecord, getMonthInsights } from '../../utils/expenseStats.js';
-import { getCurrentMonth, formatShortMonth, getMonthOptions, getDataDateRange, getExpenseDateRange } from '../../utils/month.js';
+import { getCurrentMonth, formatShortMonth, getMonthOptions, getDataDateRange, getExpenseDateRange, isFutureMonth } from '../../utils/month.js';
 import MonthNav from '../../components/common/MonthNav.jsx';
 import ExpenseDayList from '../../components/expense/ExpenseDayList.jsx';
 import useRevealOnScroll from '../../hooks/useRevealOnScroll.js';
@@ -102,7 +102,7 @@ const RecordAge = ({ days }) => {
   return <span className="total-person-age">기록한지 {days}일 지났어요</span>;
 };
 
-const Dashboard = ({ expenses, household, me, partner, onAddExpense, onEditExpense, onDeleteExpense, onStopRecurring }) => {
+const Dashboard = ({ expenses, plannedExpenses = [], household, me, partner, onAddExpense, onEditExpense, onDeleteExpense, onStopRecurring }) => {
   const [month, setMonth] = useState(getCurrentMonth);
   const [selectedDate, setSelectedDate] = useState(null);
   const changeMonth = (value) => { setMonth(value); setSelectedDate(null); };
@@ -139,13 +139,23 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense, onEditExpen
   const listedDays = listed.reduce((result, expense) => { (result[expense.date] ||= []).push(expense); return result; }, {});
   const selectedLabel = selectedDate ? `${Number(selectedDate.slice(5, 7))}월 ${Number(selectedDate.slice(8))}일` : '';
   const formatWeekday = (date) => new Intl.DateTimeFormat('ko-KR', { weekday: 'long', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`));
-  const months = getMonthOptions(expenses);
+  const months = getMonthOptions(expenses, { withNextMonth: plannedExpenses.length > 0 });
   // 지출 기록 창에서 고를 수 없는 날(두 달 전 1일보다 이른 날)은 추가 링크를 숨겨요.
   const addRange = getExpenseDateRange();
   const canAddOnSelected = selectedDate && selectedDate >= addRange.min && selectedDate <= addRange.max;
   const monthLabel = formatShortMonth(month);
+  // 고정 지출을 모두 끄면 다음 달은 목록에서 빠지니 이번 달로 돌아와요.
+  useEffect(() => {
+    if (!months.includes(month)) changeMonth(getCurrentMonth());
+  }, [months.join(), month]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const isCurrentMonth = month === getCurrentMonth();
+  // 다음 달 미리 보기: 쓴 돈과 섞이지 않게 '나갈 예정' 고정 지출만 보여줘요(오도미터·회전 문구·각자 칸·어디에 썼을까요 숨김).
+  const isPlanned = isFutureMonth(month);
+  const plannedTotal = plannedExpenses.reduce((sum, expense) => sum + expense.amount, 0);
+  const plannedTotals = {};
+  plannedExpenses.forEach((expense) => { plannedTotals[expense.date] = (plannedTotals[expense.date] || 0) + expense.amount; });
+  const plannedDays = plannedExpenses.reduce((result, expense) => { (result[expense.date] ||= []).push(expense); return result; }, {});
   const summaryLines = [{ key: 'trend', node: <TotalTrend result={totalTrend} /> }];
   if (topCategory) {
     summaryLines.push({ key: 'top', node: <>{isCurrentMonth ? '이번 달' : `${monthLabel}엔`} <em style={{ color: topCategory.color }}>{topCategory.label}</em>에서 가장 많이 썼어요</> });
@@ -190,7 +200,7 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense, onEditExpen
 
   const [categoryRef, categoryInView] = useInView();
   // 최근 지출: 지출 내역 페이지와 같이 화면에 들어올 때(처음 열 때·스크롤·날짜 고를 때) 차례로 떠올라요.
-  const listedKey = `${selectedDate || 'recent'}:${listed.map((expense) => expense.id).join(',')}`;
+  const listedKey = `${isPlanned ? 'planned' : selectedDate || 'recent'}:${listed.map((expense) => expense.id).join(',')}`;
   const recentRef = useRevealOnScroll([listedKey]);
   const revealClass = (inView) => `chart-reveal${inView ? ' is-inview' : ''}`;
 
@@ -207,6 +217,18 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense, onEditExpen
           <span className="dashboard-household">{household?.name || '우리의 생활비'}</span>
         </header>
 
+        {isPlanned ? (
+          <section className="total-section is-planned" aria-labelledby="total-title">
+            <div className="total-main">
+              <span id="total-title" className="total-topline">{Number(month.slice(5))}월 나갈 예정</span>
+              <div className="total-amount">
+                <span className="planned-amount">{formatCurrency(plannedTotal)}</span>
+                <span className="won-label">원</span>
+              </div>
+            </div>
+            <div className="total-summary is-static"><p>고정 지출 <em>{plannedExpenses.length}건</em>이 반복일에 자동으로 기록돼요</p></div>
+          </section>
+        ) : (
         <section className="total-section" aria-labelledby="total-title">
           <div className="total-head">
             <div className="total-main">
@@ -241,13 +263,26 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense, onEditExpen
             )}
           </div>
         </section>
+        )}
 
         <section className="calendar-section" aria-label={`${monthLabel} 달력`}>
-          <MonthCalendar month={month} months={months} dateRange={getDataDateRange(expenses)} onMonthChange={changeMonth} dayTotals={dayTotals} dayPeople={dayPeople} selectedDate={selectedDate} onSelect={selectDate} />
+          <MonthCalendar month={month} months={months} dateRange={getDataDateRange(expenses)} onMonthChange={changeMonth} dayTotals={dayTotals} dayPeople={dayPeople} plannedTotals={plannedTotals} selectedDate={selectedDate} onSelect={selectDate} />
         </section>
         </div>
 
         <div className="split-side">
+        {isPlanned ? (
+          <section className="recent-section planned-section">
+            <div className="section-heading">
+              <h2>{Number(month.slice(5))}월 나갈 예정</h2>
+            </div>
+            <p className="planned-note">지난 금액 기준이라 달라질 수 있어요</p>
+            <div className="recent-days" key="planned" ref={recentRef}>
+              <ExpenseDayList days={Object.entries(plannedDays)} onStopRecurring={onStopRecurring} />
+            </div>
+          </section>
+        ) : (
+        <>
         <section className="recent-section">
           <div className="section-heading">
             <h2>{selectedDate ? `${selectedLabel} 지출` : '최근 지출'}</h2>
@@ -289,6 +324,8 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense, onEditExpen
               {!categoryRows.length && <p className="dashboard-empty">카테고리별 지출이 표시됩니다.</p>}
             </div>
           </section>
+        </>
+        )}
         </div>
       </div>
       <button className="add-expense" aria-label="지출 추가" onClick={() => onAddExpense()}><Icon name="plus" size={22} /><span>지출 기록</span></button>

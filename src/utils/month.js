@@ -13,6 +13,16 @@ export const formatShortMonth = (value) => {
   return value.slice(0, 4) === getCurrentMonth().slice(0, 4) ? `${monthNumber}월` : `${value.slice(0, 4)}년 ${monthNumber}월`;
 };
 
+// 이번 달의 다음 달('2026-12' → '2027-01')
+export const getNextMonth = () => {
+  const now = new Date();
+  const next = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+  return `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}`;
+};
+
+// 아직 오지 않은 달(다음 달 미리 보기)인지
+export const isFutureMonth = (month) => month > getCurrentMonth();
+
 const localToday = () => {
   const now = new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
@@ -30,7 +40,8 @@ export const getDataDateRange = (expenses) => {
 };
 
 // getDataDateRange의 달을 빠짐없이, 최신순. 중간에 기록 없는 달도 넣어야 달력 줄과 월 이동이 끊기지 않아요.
-export const getMonthOptions = (expenses) => {
+// withNextMonth: 고정 지출이 있으면 다음 달(예정만 보는 달)까지 열어요. 그 뒤 달은 열지 않아요.
+export const getMonthOptions = (expenses, { withNextMonth = false } = {}) => {
   const range = getDataDateRange(expenses);
   const result = [];
   let [year, month] = range.min.slice(0, 7).split('-').map(Number);
@@ -41,6 +52,7 @@ export const getMonthOptions = (expenses) => {
     if (month > 12) { month = 1; year += 1; }
     value = `${year}-${String(month).padStart(2, '0')}`;
   }
+  if (withNextMonth && !result.includes(getNextMonth())) result.push(getNextMonth());
   return result.reverse();
 };
 

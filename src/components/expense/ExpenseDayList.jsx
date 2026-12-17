@@ -68,7 +68,7 @@ const RecurringMark = ({ recurring, label, onStop }) => {
 
 // 대시보드 지출 목록과 지출 내역 페이지가 함께 쓰는 날짜별 지출 묶음.
 // '12. 16(수) · 오늘' 머리말(오른쪽에 그날 합계) 아래로 항목: 카테고리 아이콘, 메모, '●이름 · 카테고리 18:38', 금액.
-// 본인 지출은 수정·삭제할 수 있어요.
+// 본인 지출은 수정·삭제할 수 있어요. planned(다음 달 예정 고정 지출) 항목은 흐리게, 수정·삭제 없이 ↻ 말풍선(끄기)만.
 // days: [[date, rows], ...] 최신 날짜부터. dayTotals: 날짜별 합계(없으면 rows 합계).
 // data-reveal: 감싼 쪽이 useRevealOnScroll로 화면에 들어올 때 차례로 떠오르게 해요(대시보드·지출 내역 공통).
 const ExpenseDayList = ({ days, dayTotals = {}, showGaps = false, onEditExpense, onDeleteExpense, onStopRecurring }) => {
@@ -106,7 +106,7 @@ const ExpenseDayList = ({ days, dayTotals = {}, showGaps = false, onEditExpense,
                   const item = getCategory(expense.category);
                   const hasMemo = expense.merchant && expense.merchant !== item.label;
                   return (
-                    <article className={`history-row${expense.person === 'partner' ? ' is-partner' : ''}`} key={expense.id} data-reveal>
+                    <article className={`history-row${expense.person === 'partner' ? ' is-partner' : ''}${expense.planned ? ' is-planned' : ''}`} key={expense.id} data-reveal>
                       <span className="category-mark" style={{ '--category-color': item.color }} title={item.label}><CategoryIcon name={item.icon} size={19} /></span>
                       <div className="expense-main">
                         <div className="expense-title">
@@ -121,7 +121,7 @@ const ExpenseDayList = ({ days, dayTotals = {}, showGaps = false, onEditExpense,
                       </div>
                       <div className="expense-side">
                         <b className="expense-amount">{formatCurrency(expense.amount)}<small>원</small></b>
-                        {expense.person === 'me' && onEditExpense && (
+                        {expense.person === 'me' && !expense.planned && onEditExpense && (
                           <div className="row-actions">
                             <button onClick={() => onEditExpense(expense)} aria-label={`${expense.merchant} 수정`}>수정</button>
                             <button onClick={() => setDeleteTarget(expense)} aria-label={`${expense.merchant} 삭제`}>삭제</button>

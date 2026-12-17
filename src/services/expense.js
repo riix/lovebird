@@ -94,11 +94,19 @@ export const listRecurringRules = async (householdId) => {
   const client = requireSupabase();
   const { data, error } = await client
     .from('recurring_expenses')
-    .select('id, user_id, day_of_month, active')
+    .select('id, user_id, amount, category, memo, day_of_month, last_month, active')
     .eq('household_id', householdId)
     .eq('active', true);
   if (error) throw new Error(error.message);
-  return (data || []).map((row) => ({ id: row.id, userId: row.user_id, day: row.day_of_month }));
+  return (data || []).map((row) => ({
+    id: row.id,
+    userId: row.user_id,
+    day: row.day_of_month,
+    amount: row.amount,
+    category: row.category,
+    memo: (row.memo || '').trim(),
+    lastMonth: (row.last_month || '').slice(0, 7),
+  }));
 };
 
 // 내 지출을 매달 반복으로 켜요. 지난 반복일이 이미 지났으면 서버가 바로 기록하고 그 건수를 돌려줘요.

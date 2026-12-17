@@ -1,5 +1,5 @@
 // '< 12월 ▾ >' 머리말: 화살표는 앞뒤 달, 월 이름은 '월 선택' 시트를 열어요.
-.month-nav { display: inline-flex; align-items: center; gap: var(--spacing-xs); }
+.month-nav { display: inline-flex; flex: 0 0 auto; align-items: center; gap: var(--spacing-xs); }
 .month-step {
   display: grid; width: 32px; height: 40px; place-items: center; padding: 0;
   border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-text-strong); cursor: pointer;
@@ -10,7 +10,7 @@
 .month-title {
   display: inline-flex; align-items: center; gap: var(--spacing-xs); padding: var(--spacing-xs) var(--spacing-sm);
   border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-text-strong); cursor: pointer;
-  font: inherit; font-size: var(--font-size-2xl); font-weight: 800; letter-spacing: -1px; line-height: 1.1;
+  font: inherit; font-size: var(--font-size-2xl); font-weight: 800; letter-spacing: -1px; line-height: 1.1; white-space: nowrap;
   &:hover { background: var(--color-surface-muted); }
   &:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 }

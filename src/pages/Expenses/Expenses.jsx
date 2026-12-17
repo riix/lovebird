@@ -4,26 +4,39 @@ import Icon from '../../components/layout/Icon.jsx';
 import { categories } from '../../constants/categories.js';
 import ExpenseDayList from '../../components/expense/ExpenseDayList.jsx';
 import { formatCurrency } from '../../utils/currency.js';
-import { getCurrentMonth, getMonthOptions, getDataDateRange } from '../../utils/month.js';
+import { getCurrentMonth, getMonthOptions, getDataDateRange, isFutureMonth } from '../../utils/month.js';
 import MonthNav from '../../components/common/MonthNav.jsx';
 import useRevealOnScroll from '../../hooks/useRevealOnScroll.js';
 import MonthCalendar from '../../components/common/MonthCalendar.jsx';
 
-const Expenses = ({ expenses, household, me, partner, onAddExpense, onEditExpense, onDeleteExpense, onStopRecurring }) => {
+const Expenses = ({ expenses, plannedExpenses = [], household, me, partner, onAddExpense, onEditExpense, onDeleteExpense, onStopRecurring }) => {
   const [month, setMonth] = useState(getCurrentMonth);
   const [category, setCategory] = useState('all');
   const [person, setPerson] = useState('all');
   const [selectedDate, setSelectedDate] = useState(null);
   const changeMonth = (value) => { setMonth(value); setSelectedDate(null); };
 
-  const filtered = useMemo(() => [...expenses]
-    .filter((expense) => expense.date.startsWith(month))
-    .filter((expense) => category === 'all' || expense.category === category)
-    .filter((expense) => person === 'all' || expense.person === person)
-    .sort((a, b) => `${b.date} ${b.createdAt || b.time}`.localeCompare(`${a.date} ${a.createdAt || a.time}`)), [expenses, category, person, month]);
+  // 다음 달 미리 보기: 기록 대신 나갈 예정 고정 지출을 반복일 순서로 보여줘요(같은 필터 적용).
+  const isPlanned = isFutureMonth(month);
+  const matchesFilter = (expense) => (category === 'all' || expense.category === category) && (person === 'all' || expense.person === person);
+  const filtered = useMemo(() => (isPlanned
+    ? plannedExpenses.filter(matchesFilter)
+    : [...expenses]
+      .filter((expense) => expense.date.startsWith(month))
+      .filter(matchesFilter)
+      .sort((a, b) => `${b.date} ${b.createdAt || b.time}`.localeCompare(`${a.date} ${a.createdAt || a.time}`))), [expenses, plannedExpenses, isPlanned, category, person, month]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const total = filtered.reduce((sum, expense) => sum + expense.amount, 0);
-  const months = getMonthOptions(expenses);
+  const months = getMonthOptions(expenses, { withNextMonth: plannedExpenses.length > 0 });
+  // 고정 지출을 모두 끄면 다음 달은 목록에서 빠지니 이번 달로 돌아와요.
+  useEffect(() => {
+    if (!months.includes(month)) changeMonth(getCurrentMonth());
+  }, [months.join(), month]); // eslint-disable-line react-hooks/exhaustive-deps
+  const plannedTotals = useMemo(() => {
+    const totals = {};
+    plannedExpenses.filter(matchesFilter).forEach((expense) => { totals[expense.date] = (totals[expense.date] || 0) + expense.amount; });
+    return totals;
+  }, [plannedExpenses, category, person]); // eslint-disable-line react-hooks/exhaustive-deps
   const grouped = filtered.reduce((result, expense) => { (result[expense.date] ||= []).push(expense); return result; }, {});
 
   const historyRef = useRevealOnScroll([filtered]);
@@ -74,7 +87,7 @@ const Expenses = ({ expenses, household, me, partner, onAddExpense, onEditExpens
 
         <div className="expense-summary">
           <div><span>필터 결과</span><b>{filtered.length}<small>건</small></b></div>
-          <div><span>지출 합계</span><b>{formatCurrency(total)}<small>원</small></b></div>
+          <div><span>{isPlanned ? '나갈 예정' : '지출 합계'}</span><b>{formatCurrency(total)}<small>원</small></b></div>
           <button className="button-primary compact-button" onClick={onAddExpense}><Icon name="plus" size={17} /> 추가</button>
         </div>
 
@@ -98,14 +111,15 @@ const Expenses = ({ expenses, household, me, partner, onAddExpense, onEditExpens
         </section>
 
         <section className="calendar-section expenses-calendar" aria-label="달력">
-          <MonthCalendar alwaysExpanded month={month} months={months} dateRange={getDataDateRange(expenses)} onMonthChange={changeMonth} dayTotals={dayTotals} dayPeople={dayPeople} selectedDate={selectedDate} onSelect={selectDate} />
+          <MonthCalendar alwaysExpanded month={month} months={months} dateRange={getDataDateRange(expenses)} onMonthChange={changeMonth} dayTotals={dayTotals} dayPeople={dayPeople} plannedTotals={plannedTotals} selectedDate={selectedDate} onSelect={selectDate} />
         </section>
         </div>
 
         <div className="split-side">
         <section ref={historyRef} className="expense-history" aria-label="날짜별 지출 목록">
+          {isPlanned && Object.keys(grouped).length > 0 && <p className="planned-note">지난 금액 기준이라 달라질 수 있어요</p>}
           {Object.keys(grouped).length ? (
-            <ExpenseDayList days={Object.entries(grouped)} showGaps onEditExpense={onEditExpense} onDeleteExpense={onDeleteExpense} onStopRecurring={onStopRecurring} />
+            <ExpenseDayList days={Object.entries(grouped)} showGaps={!isPlanned} onEditExpense={onEditExpense} onDeleteExpense={onDeleteExpense} onStopRecurring={onStopRecurring} />
           ) : (
             <div className="empty-state">
               <span className="empty-mark">○</span>

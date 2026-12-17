@@ -24,6 +24,8 @@ import {
 import BrandMark from './components/common/BrandMark.jsx';
 import ScrollToTop from './components/common/ScrollToTop.jsx';
 import Splash from './components/common/Splash.jsx';
+import { getPlannedExpenses } from './utils/recurring.js';
+import { getNextMonth } from './utils/month.js';
 
 const App = () => {
   const [session, setSession] = useState(null);
@@ -173,6 +175,12 @@ const App = () => {
     });
   }, [expenseRows, recurringRules]);
 
+  // 다음 달 미리 보기: 켜진 고정 지출 규칙으로 다음 달에 나갈 예정 항목(DB 변경 없음).
+  const plannedExpenses = useMemo(() => getPlannedExpenses(recurringRules, getNextMonth(), {
+    currentUserId: userId,
+    profilesById: householdContext?.profilesById,
+  }), [recurringRules, userId, householdContext?.profilesById]);
+
   const refreshExpenses = async () => {
     const [rows, rules] = await Promise.all([
       listExpenses(householdContext.household.id, userId, householdContext.profilesById),
@@ -320,6 +328,7 @@ const App = () => {
           element={(
             <Dashboard
               expenses={expenses}
+              plannedExpenses={plannedExpenses}
               household={household}
               me={me}
               partner={partner}
@@ -335,6 +344,7 @@ const App = () => {
           element={(
             <Expenses
               expenses={expenses}
+              plannedExpenses={plannedExpenses}
               household={household}
               me={me}
               partner={partner}
@@ -365,6 +375,7 @@ const App = () => {
           element={(
             <Dashboard
               expenses={expenses}
+              plannedExpenses={plannedExpenses}
               household={household}
               me={me}
               partner={partner}
