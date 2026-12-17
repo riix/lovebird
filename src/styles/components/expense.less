@@ -15,8 +15,9 @@
 }
 
 // 지출 기록 창: 매달 반복 스위치
-.repeat-field { margin-top: var(--spacing-md); padding-top: var(--spacing-md); border-top: 1px solid var(--color-border); }
-.repeat-toggle { position: relative; display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-md); cursor: pointer;
+// 날짜 칸 바로 아래, 오른쪽 정렬(글자 + 스위치). 켰을 때 안내도 오른쪽.
+.repeat-field { margin-top: var(--spacing-sm); text-align: right; }
+.repeat-toggle { position: relative; display: flex; align-items: center; justify-content: flex-end; gap: var(--spacing-md); cursor: pointer;
   > span { color: var(--color-text); font-size: var(--font-size-sm); font-weight: 600; }
   input { position: absolute; opacity: 0; pointer-events: none; }
   i { position: relative; flex: 0 0 auto; width: var(--switch-width); height: var(--switch-height); border-radius: var(--switch-height); background: var(--color-switch-off); transition: background .2s;
@@ -26,4 +27,10 @@
   input:focus-visible + i { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 }
 .repeat-hint { margin: var(--spacing-sm) 0 0; color: var(--color-text-muted); font-size: var(--font-size-xs); line-height: 1.5; }
-@media (prefers-reduced-motion: reduce) { .repeat-toggle i, .repeat-toggle i::after { transition: none; } }
+
+// 새 기록: 입력 순서대로 칸이 나타나요(DESIGN.md 3.7).
+.dialog-step { animation: dialog-step-in .24s cubic-bezier(.22,.7,.25,1) both; }
+@keyframes dialog-step-in { from { opacity: 0; transform: translateY(8px); } }
+.field-label-row { display: flex; align-items: baseline; justify-content: space-between; gap: var(--spacing-sm); }
+.field-skip { margin: 0 calc(var(--spacing-sm) * -1) 0 0; padding: var(--spacing-xs) var(--spacing-sm); min-height: 32px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-text-muted); cursor: pointer; font: inherit; font-size: var(--font-size-xs); text-decoration: underline; text-underline-offset: 3px; &:hover { color: var(--color-primary); } &:focus-visible { outline: 2px solid var(--color-primary); } }
+@media (prefers-reduced-motion: reduce) { .repeat-toggle i, .repeat-toggle i::after { transition: none; } .dialog-step { animation: none; } }
