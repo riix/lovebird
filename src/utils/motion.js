@@ -1,0 +1,73 @@
+// 손가락을 따라 움직이는 화면(시트 끌어 닫기, 달력 넘기기)에 쓰는 작은 물리 도구 모음.
+// 애플 디자인 스킬(.claude/skills/apple-design)의 원칙을 따라요:
+// - 스프링은 '지금 화면에 보이는 값'에서 출발하고, 손을 뗀 순간의 속도를 이어받아요.
+// - 손을 뗀 위치가 아니라 '속도로 내다본 위치'로 넘길지·돌아갈지 정해요.
+// - 끝에 닿으면 딱 멈추지 않고 점점 덜 따라오게(고무줄) 해요.
+
+export const prefersReducedMotion = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+
+// 스프링 값(애플 방식): damping 1 = 튕김 없음, 0.8 = 살짝 튕김(손으로 던졌을 때만). response = 목표에 닿는 빠르기(초).
+export const SPRING = {
+  default: { damping: 1, response: 0.35 }, // 눌러서 열고 닫기
+  dismiss: { damping: 1, response: 0.3 }, // 끌어서 닫기·넘기기(속도 이어받음)
+  settle: { damping: 0.8, response: 0.3 }, // 끌다 놓았는데 제자리로 돌아갈 때
+};
+
+// from → to 스프링. velocity는 px/s(손가락 속도 그대로). 멈추려면 반환된 함수를 불러요.
+// 멈춘 시점의 값은 onUpdate로 마지막에 받은 값이 곧 '화면에 보이는 값'이에요.
+export const animateSpring = ({ from, to, velocity = 0, damping = 1, response = 0.35, onUpdate, onComplete }) => {
+  const omega = (2 * Math.PI) / response;
+  const stiffness = omega * omega;
+  const friction = 2 * damping * omega;
+  let x = from;
+  let v = velocity;
+  let last = performance.now();
+  let frame = 0;
+  const step = (now) => {
+    const dt = Math.min(0.064, (now - last) / 1000);
+    last = now;
+    const steps = Math.max(1, Math.ceil(dt / 0.004));
+    const h = dt / steps;
+    for (let i = 0; i < steps; i += 1) {
+      const a = -stiffness * (x - to) - friction * v;
+      v += a * h;
+      x += v * h;
+    }
+    if (Math.abs(v) < 4 && Math.abs(x - to) < 0.4) {
+      onUpdate(to);
+      onComplete?.();
+      return;
+    }
+    onUpdate(x);
+    frame = requestAnimationFrame(step);
+  };
+  frame = requestAnimationFrame(step);
+  return () => cancelAnimationFrame(frame);
+};
+
+// 놓은 속도로 멈출 곳 내다보기(스크롤 감속과 같은 식). 0.998 = 보통 스크롤, 0.99 = 더 빨리 멈춤.
+export const project = (velocity, decelerationRate = 0.998) => ((velocity / 1000) * decelerationRate) / (1 - decelerationRate);
+
+// 경계를 넘어 끈 만큼(overshoot)보다 덜 따라오게. dimension = 요소 크기.
+export const rubberband = (overshoot, dimension, constant = 0.55) => (
+  (overshoot * dimension * constant) / (dimension + constant * Math.abs(overshoot))
+);
+
+// 최근 포인터 위치로 속도(px/s) 구하기. 마지막 100ms 안의 기록만 봐요.
+export const createVelocityTracker = () => {
+  let samples = [];
+  return {
+    reset() { samples = []; },
+    add(value, time = performance.now()) {
+      samples.push({ value, time });
+      samples = samples.filter((sample) => time - sample.time <= 100);
+    },
+    velocity() {
+      if (samples.length < 2) return 0;
+      const first = samples[0];
+      const last = samples[samples.length - 1];
+      const dt = (last.time - first.time) / 1000;
+      return dt > 0 ? (last.value - first.value) / dt : 0;
+    },
+  };
+};

@@ -1,56 +1,41 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import Icon from '../layout/Icon.jsx';
+import BottomSheet from './BottomSheet.jsx';
 import { formatMonth, formatShortMonth } from '../../utils/month.js';
-
-const CLOSE_MS = 240;
 
 // '월 선택' 시트: 아래에서 올라오고, 왼쪽에 연도·오른쪽에 그 해의 달(최신순), 고른 달에 체크.
 const MonthSheet = ({ months, value, onSelect, onClose }) => {
-  const [closing, setClosing] = useState(false);
-  const closeRef = useRef(null);
   const years = months.reduce((result, item) => { (result[item.slice(0, 4)] ||= []).push(item); return result; }, {});
 
-  const close = (next) => {
-    if (closing) return;
-    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    setClosing(true);
-    window.setTimeout(() => { if (next) onSelect(next); onClose(); }, reduceMotion ? 0 : CLOSE_MS);
-  };
-
-  useEffect(() => {
-    closeRef.current?.focus();
-    const onKey = (event) => { if (event.key === 'Escape') close(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  });
-
   return (
-    <div className={`sheet-backdrop${closing ? ' is-closing' : ''}`} onClick={(event) => { if (event.target === event.currentTarget) close(); }}>
-      <div className="month-sheet" role="dialog" aria-modal="true" aria-labelledby="month-sheet-title">
-        <div className="sheet-heading">
-          <h2 id="month-sheet-title">월 선택</h2>
-          <button type="button" className="sheet-close" ref={closeRef} onClick={() => close()} aria-label="닫기"><Icon name="close" size={18} strokeWidth={2.2} /></button>
-        </div>
-        <div className="month-sheet-body">
-          {/* 연도 키는 숫자처럼 오름차순으로 나열되므로 최신 연도가 위로 오게 다시 정렬해요. */}
-          {Object.entries(years).sort(([a], [b]) => b.localeCompare(a)).map(([year, items]) => (
-            <div className="month-sheet-year" key={year}>
-              <b>{year}</b>
-              <ul>
-                {items.map((item) => (
-                  <li key={item}>
-                    <button type="button" className={item === value ? 'is-selected' : undefined} aria-current={item === value ? 'true' : undefined} onClick={() => close(item === value ? null : item)}>
-                      {Number(item.slice(5))}월
-                      {item === value && <Icon name="check" size={20} strokeWidth={2.4} />}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
+    <BottomSheet labelledBy="month-sheet-title" onClose={onClose}>
+      {(close) => (
+        <>
+          <div className="sheet-heading">
+            <h2 id="month-sheet-title">월 선택</h2>
+            <button type="button" className="sheet-close" onClick={() => close()} aria-label="닫기"><Icon name="close" size={18} strokeWidth={2.2} /></button>
+          </div>
+          <div className="month-sheet-body">
+            {/* 연도 키는 숫자처럼 오름차순으로 나열되므로 최신 연도가 위로 오게 다시 정렬해요. */}
+            {Object.entries(years).sort(([a], [b]) => b.localeCompare(a)).map(([year, items]) => (
+              <div className="month-sheet-year" key={year}>
+                <b>{year}</b>
+                <ul>
+                  {items.map((item) => (
+                    <li key={item}>
+                      <button type="button" className={item === value ? 'is-selected' : undefined} aria-current={item === value ? 'true' : undefined} onClick={() => close(item === value ? undefined : () => onSelect(item))}>
+                        {Number(item.slice(5))}월
+                        {item === value && <Icon name="check" size={20} strokeWidth={2.4} />}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </BottomSheet>
   );
 };
 

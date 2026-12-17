@@ -19,6 +19,7 @@ const formatDateLabel = (value) => `${Number(value.slice(5, 7))}월 ${Number(val
 
 const MAX_MEMO_SUGGESTIONS = 10;
 const CLOSE_MS = 240; // 닫힘 fade/slide 길이(CSS와 같게)
+const REDUCED_FADE_MS = 200; // 모션 줄이기: 미끄러지지 않고 페이드만(CSS motion-fade-out과 같게)
 
 const ExpenseDialog = ({ open, expense, defaultDate, history = [], currentUserId, onClose, onSave }) => {
   const [amount, setAmount] = useState('');
@@ -42,7 +43,7 @@ const ExpenseDialog = ({ open, expense, defaultDate, history = [], currentUserId
     if (!rendered) return undefined;
     const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     setClosing(true);
-    const timer = window.setTimeout(() => { setRendered(false); setClosing(false); }, reduceMotion ? 0 : CLOSE_MS);
+    const timer = window.setTimeout(() => { setRendered(false); setClosing(false); }, reduceMotion ? REDUCED_FADE_MS : CLOSE_MS);
     return () => window.clearTimeout(timer);
   }, [open]);
 
