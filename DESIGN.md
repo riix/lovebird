@@ -165,6 +165,13 @@ CSS(`@media (prefers-reduced-motion: reduce)`)와 JS(`matchMedia`, `useRevealOnS
 - 전체 높이 `--mobile-nav-height`(80px) 안에 아래 안쪽 여백 `--mobile-nav-pad-bottom`(8px), 그 아래 safe-area를 더합니다.
 - 아이콘 26px, 아이콘과 글자 사이 4px.
 
+### 3.13 지출 내역 하단 안내
+
+- 지출 내역 목록 맨 아래, 선 아래 작은 회색 글씨(`--font-size-xs`, `--color-text-muted`) 다섯 줄. 단어 중간에서 줄바꿈하지 않습니다(`word-break: keep-all`).
+- 문구(사용자 확정, 그대로): 기록 가능 기간(두 달 전 1일~이번 달 말일) / ↻ 고정 지출과 반복일 새벽 자동 기록 / 흐린 '나갈 예정'은 합계 제외 / 없는 날은 말일 기록 / 다음 달 미리 보기. ↻는 목록과 같은 `repeat` 아이콘.
+- 규칙이 바뀌면 이 문구도 같이 고칩니다(`getExpenseDateRange`, 자동 기록 cron, `getRecurringDate`, `getPlannedExpenses`).
+- 떠 있는 '지출 기록' 버튼과 겹치지 않게 아래 여백 `--spacing-xl`(모바일은 safe-area 더함)을 둡니다.
+
 ## 4. 문구 규칙
 
 - 좌상단: `커플 가계부 잉꼬`

@@ -71,7 +71,9 @@
     .category-track span { transform: scaleX(0); }
   }
 }
-.dashboard-footer { display: flex; flex-direction: column; gap: 4px; margin-top: 31px; padding-top: 13px; line-height: 1.5; border-top: 1px solid var(--color-border); color: #a0a49f; font-size: var(--font-size-xs); }
+.dashboard-footer { display: flex; flex-direction: column; gap: 4px; margin-top: 31px; padding-top: 13px; line-height: 1.5; border-top: 1px solid var(--color-border); color: var(--color-text-muted); font-size: var(--font-size-xs); }
+/* 지출 내역 하단 안내: 마지막 줄이 떠 있는 '지출 기록' 버튼과 겹치지 않게 버튼 높이만큼 아래 여백을 둬요(DESIGN.md 3.13). */
+.expenses-footer { padding-bottom: var(--spacing-xl); word-break: keep-all; .footer-icon { display: inline-flex; vertical-align: -1px; } }
 .mobile-header, .mobile-nav { display: none; }
 
 @media (min-width: 1500px) { .main-area { padding-right: 72px; padding-left: 72px; } }
@@ -94,6 +96,7 @@
   .avatar { width: 31px; height: 31px; flex-basis: 31px; }
   .dashboard .split-side > .recent-section, .dashboard .split-side > .category-section { margin-top: var(--spacing-lg); }
   .dashboard-footer { margin-top: 26px; }
+  .expenses-footer { padding-bottom: calc(var(--spacing-xl) + env(safe-area-inset-bottom)); }
   .mobile-nav { position: fixed; right: 0; bottom: 0; left: 0; z-index: 10; display: grid; height: calc(var(--mobile-nav-height) + env(safe-area-inset-bottom)); grid-template-columns: repeat(3, 1fr); padding: 0 0 calc(var(--mobile-nav-pad-bottom) + env(safe-area-inset-bottom)); border-top: 1px solid #e9e8e1; background: rgba(255,254,250,.97); }
   .mobile-nav a { display: flex; width: 100%; height: calc(var(--mobile-nav-height) - var(--mobile-nav-pad-bottom)); align-items: center; justify-content: center; flex-direction: column; gap: 4px; color: #929891; font-size: var(--font-size-xs); font-weight: 550; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; &:active { background: rgba(56,107,88,.06); } }
   .mobile-nav a.is-active { color: var(--color-primary); font-weight: 700; }

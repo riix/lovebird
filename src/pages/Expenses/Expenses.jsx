@@ -132,9 +132,13 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], household, me, p
           )}
         </section>
 
-        <footer className="dashboard-footer">
-          <span>본인 지출은 수정·삭제할 수 있어요.</span>
-          <span>상대방 기록은 함께 확인만 가능해요.</span>
+        {/* 지출 내역 하단 안내(DESIGN.md 3.13). 문구는 실제 규칙과 같아야 해요: 기록 창 getExpenseDateRange, 자동 기록 cron(한국 0시 5분), getRecurringDate, getPlannedExpenses. */}
+        <footer className="dashboard-footer expenses-footer">
+          <span>지출은 두 달 전 1일부터 이번 달 말일까지 기록할 수 있어요.</span>
+          <span><span className="footer-icon" role="img" aria-label="↻"><Icon name="repeat" size={12} strokeWidth={2} /></span> 표시는 매달 반복되는 고정 지출이에요. 반복일 새벽에 자동으로 기록돼요.</span>
+          <span>흐린 &apos;나갈 예정&apos;은 아직 나가지 않은 고정 지출이라 합계에 들어가지 않아요.</span>
+          <span>31일처럼 없는 날이 있는 달에는 말일에 기록돼요.</span>
+          <span>고정 지출이 있으면 다음 달까지 미리 볼 수 있어요.</span>
         </footer>
         </div>
       </div>
