@@ -169,9 +169,11 @@ const DayStrip = ({ month, months, onMonthChange, selectedDate, onSelect, cellPr
 // 숫자만 있는 달력: 날짜 아래 기록한 사람 점과 그날 합계. 오늘은 검정 원, 고른 날은 초록 원,
 // 지나지 않은 날·지출 없는 날은 흐리게, 이번 주는 옅은 줄.
 // 기본은 접힘(가로로 흐르는 날짜 줄), 화살표로 펼치면 한 달 칸이고 좌우로 넘기면 앞뒤 달로 가요.
+// alwaysExpanded: 늘 펼친 한 달 칸으로만 보여요(접기 버튼 없음, PC 지출 내역 왼쪽).
 // months: 갈 수 있는 달(최신순). dateRange: 고를 수 있는 날({ min, max }), 밖의 날은 흐리게 막아요. dayTotals·dayPeople: 날짜별 합계와 기록한 사람({ me, partner }).
-const MonthCalendar = ({ month, months = [], dateRange, onMonthChange, dayTotals, dayPeople = {}, selectedDate, onSelect }) => {
-  const [collapsed, setCollapsed] = useState(readCollapsed);
+const MonthCalendar = ({ month, months = [], dateRange, onMonthChange, dayTotals, dayPeople = {}, selectedDate, onSelect, alwaysExpanded = false }) => {
+  const [storedCollapsed, setCollapsed] = useState(readCollapsed);
+  const collapsed = alwaysExpanded ? false : storedCollapsed;
   const [slide, setSlide] = useState(null); // { direction, month }: 펼친 상태에서 넘겨 들어온 달에만 모션
   const drag = useRef(null);
   const lastSwipe = useRef(0);
@@ -264,9 +266,9 @@ const MonthCalendar = ({ month, months = [], dateRange, onMonthChange, dayTotals
           </div>
         </div>
       )}
-      <button type="button" className="calendar-toggle" onClick={toggle} aria-expanded={!collapsed} aria-label={collapsed ? '달력 펼치기' : '달력 접기'}>
+      {!alwaysExpanded && <button type="button" className="calendar-toggle" onClick={toggle} aria-expanded={!collapsed} aria-label={collapsed ? '달력 펼치기' : '달력 접기'}>
         <Icon name={collapsed ? 'chevronDown' : 'chevronUp'} size={26} strokeWidth={2.4} />
-      </button>
+      </button>}
     </div>
   );
 };
