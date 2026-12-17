@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { categories, defaultCategoryId, getCategory } from '../../constants/categories.js';
 import CategoryIcon from './CategoryIcon.jsx';
 import { createKoreanMatcher } from '../../utils/hangul.js';
@@ -22,6 +22,7 @@ const CLOSE_MS = 240; // 닫힘 fade/slide 길이(CSS와 같게)
 
 const ExpenseDialog = ({ open, expense, defaultDate, history = [], currentUserId, onClose, onSave }) => {
   const [amount, setAmount] = useState('');
+  const amountInputRef = useRef(null);
   const [category, setCategory] = useState(defaultCategoryId);
   const [memo, setMemo] = useState('');
   const [date, setDate] = useState(today());
@@ -143,6 +144,11 @@ const ExpenseDialog = ({ open, expense, defaultDate, history = [], currentUserId
     repeatHint = '다음 달부터 자동 기록하지 않아요. 이미 기록된 지출은 남아요';
   }
 
+  const clearAmount = () => {
+    setAmount('');
+    amountInputRef.current?.focus();
+  };
+
   // 쉼표가 늘거나 줄어도 커서가 같은 숫자 뒤에 머물게 해요.
   const handleAmountChange = (event) => {
     const input = event.target;
@@ -195,7 +201,10 @@ const ExpenseDialog = ({ open, expense, defaultDate, history = [], currentUserId
     <section className="expense-dialog" role="dialog" aria-modal="true" aria-labelledby="expense-dialog-title">
       <div className="dialog-heading"><div><span className="eyebrow">{planned ? '고정 지출' : '나의 기록'}</span><h2 id="expense-dialog-title">{planned ? '예정 수정' : expense ? '지출 수정' : '지출 기록'}</h2></div><button className="dialog-close" type="button" aria-label="닫기" onClick={onClose}>×</button></div>
       <form onSubmit={submit}>
-        <label className="field-label" htmlFor="expense-amount">{planned ? '얼마가 나가나요?' : '얼마를 썼나요?'}</label><div className="amount-input-wrap"><input id="expense-amount" autoFocus inputMode="numeric" autoComplete="off" placeholder="0" value={amount} onChange={handleAmountChange} /><span>원</span></div>
+        <label className="field-label" htmlFor="expense-amount">{planned ? '얼마가 나가나요?' : '얼마를 썼나요?'}</label><div className="amount-input-wrap"><input ref={amountInputRef} id="expense-amount" autoFocus inputMode="numeric" autoComplete="off" placeholder="0" value={amount} onChange={handleAmountChange} />{amount && (
+          // 누르는 동안 포커스를 뺏지 않아 모바일 숫자 키패드가 그대로 남아요.
+          <button type="button" className="amount-clear" aria-label="금액 지우기" onPointerDown={(event) => event.preventDefault()} onClick={clearAmount}><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="9" r="9" fill="currentColor" /><path d="M6.2 6.2l5.6 5.6M11.8 6.2l-5.6 5.6" stroke="var(--color-on-strong)" strokeWidth="1.6" strokeLinecap="round" /></svg></button>
+        )}<span>원</span></div>
         <div className="field-label" id="expense-category-label">카테고리</div>
         <div className="category-picker" role="group" aria-labelledby="expense-category-label">
           {categories.map((item) => (
