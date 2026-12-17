@@ -9,7 +9,7 @@ import MonthNav from '../../components/common/MonthNav.jsx';
 import useRevealOnScroll from '../../hooks/useRevealOnScroll.js';
 import MonthCalendar from '../../components/common/MonthCalendar.jsx';
 
-const Expenses = ({ expenses, household, me, partner, onAddExpense, onEditExpense, onDeleteExpense }) => {
+const Expenses = ({ expenses, household, me, partner, onAddExpense, onEditExpense, onDeleteExpense, onStopRecurring }) => {
   const [month, setMonth] = useState(getCurrentMonth);
   const [category, setCategory] = useState('all');
   const [person, setPerson] = useState('all');
@@ -105,7 +105,7 @@ const Expenses = ({ expenses, household, me, partner, onAddExpense, onEditExpens
         <div className="split-side">
         <section ref={historyRef} className="expense-history" aria-label="날짜별 지출 목록">
           {Object.keys(grouped).length ? (
-            <ExpenseDayList days={Object.entries(grouped)} showGaps onEditExpense={onEditExpense} onDeleteExpense={onDeleteExpense} />
+            <ExpenseDayList days={Object.entries(grouped)} showGaps onEditExpense={onEditExpense} onDeleteExpense={onDeleteExpense} onStopRecurring={onStopRecurring} />
           ) : (
             <div className="empty-state">
               <span className="empty-mark">○</span>
