@@ -1,4 +1,5 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
+import Icon from '../layout/Icon.jsx';
 import ConfirmDialog from '../common/ConfirmDialog.jsx';
 import CategoryIcon from './CategoryIcon.jsx';
 import { getCategory } from '../../constants/categories.js';
@@ -33,20 +34,53 @@ const getGapLabel = (newerDate, olderDate) => {
   return `${range} 지출 내역 없음`;
 };
 
+// 고정 지출 표시: 메모 옆 작은 ↻. 누르면 '매달 5일 반복 중 · 끄기' 말풍선(부부 둘 다 끌 수 있어요).
+const RecurringMark = ({ recurring, label, onStop }) => {
+  const [open, setOpen] = useState(false);
+  const [stopping, setStopping] = useState(false);
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    const onPointer = (event) => { if (!ref.current?.contains(event.target)) setOpen(false); };
+    const onKey = (event) => { if (event.key === 'Escape') setOpen(false); };
+    document.addEventListener('pointerdown', onPointer);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('pointerdown', onPointer); document.removeEventListener('keydown', onKey); };
+  }, [open]);
+  const stop = async () => {
+    setStopping(true);
+    try { await onStop(recurring.id); } finally { setStopping(false); setOpen(false); }
+  };
+  return (
+    <span className="recurring-mark" ref={ref}>
+      <button type="button" className="recurring-button" aria-label={`${label} 매달 반복 중`} aria-expanded={open} onClick={() => setOpen((value) => !value)}>
+        <Icon name="repeat" size={14} strokeWidth={2} />
+      </button>
+      {open && (
+        <span className="recurring-popover" role="dialog" aria-label="매달 반복">
+          <span>매달 {recurring.day}일 반복 중</span>
+          {onStop && <button type="button" onClick={stop} disabled={stopping}>끄기</button>}
+        </span>
+      )}
+    </span>
+  );
+};
+
 // 대시보드 지출 목록과 지출 내역 페이지가 함께 쓰는 날짜별 지출 묶음.
 // '12. 16(수) · 오늘' 머리말(오른쪽에 그날 합계) 아래로 항목: 카테고리 아이콘, 메모, '●이름 · 카테고리 18:38', 금액.
 // 본인 지출은 수정·삭제할 수 있어요.
 // days: [[date, rows], ...] 최신 날짜부터. dayTotals: 날짜별 합계(없으면 rows 합계).
 // data-reveal: 감싼 쪽이 useRevealOnScroll로 화면에 들어올 때 차례로 떠오르게 해요(대시보드·지출 내역 공통).
-const ExpenseDayList = ({ days, dayTotals = {}, showGaps = false, onEditExpense, onDeleteExpense }) => {
+const ExpenseDayList = ({ days, dayTotals = {}, showGaps = false, onEditExpense, onDeleteExpense, onStopRecurring }) => {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
-  const handleConfirmDelete = async () => {
+  // 반복 항목이면 확인 = '반복도 끄고 삭제', 옆 버튼 = '이 지출만'.
+  const handleConfirmDelete = async (alsoStopRecurring = Boolean(deleteTarget?.recurring)) => {
     if (!deleteTarget || deleting) return;
     setDeleting(true);
     try {
-      await onDeleteExpense(deleteTarget.id);
+      await onDeleteExpense(deleteTarget.id, { alsoStopRecurring });
       setDeleteTarget(null);
     } finally {
       setDeleting(false);
@@ -75,7 +109,10 @@ const ExpenseDayList = ({ days, dayTotals = {}, showGaps = false, onEditExpense,
                     <article className={`history-row${expense.person === 'partner' ? ' is-partner' : ''}`} key={expense.id} data-reveal>
                       <span className="category-mark" style={{ '--category-color': item.color }} title={item.label}><CategoryIcon name={item.icon} size={19} /></span>
                       <div className="expense-main">
-                        <b>{expense.merchant || item.label}</b>
+                        <div className="expense-title">
+                          <b>{expense.merchant || item.label}</b>
+                          {expense.recurring && <RecurringMark recurring={expense.recurring} label={expense.merchant || item.label} onStop={onStopRecurring} />}
+                        </div>
                         <span>
                           <span className="expense-person"><i aria-hidden="true" />{expense.name}</span>
                           {hasMemo && <> · {item.label}</>}
@@ -99,14 +136,24 @@ const ExpenseDayList = ({ days, dayTotals = {}, showGaps = false, onEditExpense,
           </Fragment>
         );
       })}
-      {deleteTarget && (
+      {deleteTarget && (deleteTarget.recurring ? (
+        <ConfirmDialog
+          title="이 지출만 지울까요, 반복도 끌까요?"
+          message="반복을 끄면 다음 달부터 자동 기록하지 않아요. 삭제한 기록은 복구할 수 없어요."
+          extraLabel="이 지출만"
+          onExtra={() => handleConfirmDelete(false)}
+          confirmLabel="반복도 끄기"
+          onCancel={() => { if (!deleting) setDeleteTarget(null); }}
+          onConfirm={() => handleConfirmDelete(true)}
+        />
+      ) : (
         <ConfirmDialog
           title="이 지출을 삭제할까요?"
           message="삭제한 기록은 복구할 수 없습니다."
           onCancel={() => { if (!deleting) setDeleteTarget(null); }}
-          onConfirm={handleConfirmDelete}
+          onConfirm={() => handleConfirmDelete(false)}
         />
-      )}
+      ))}
     </>
   );
 };

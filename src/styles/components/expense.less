@@ -1,4 +1,29 @@
 .category-mark svg { width: 66%; height: 66%; }
 .category-mark { display: grid; flex: 0 0 40px; width: 40px; height: 40px; place-items: center; border-radius: 12px; background: color-mix(in srgb, var(--category-color) 13%, white); color: var(--category-color); font-size: var(--font-size-sm); font-weight: 700; }
-.expense-main { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 4px; > b { overflow: hidden; color: var(--color-text-strong); font-size: var(--font-size-md); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; } > span { overflow: hidden; color: var(--color-text-muted); font-size: var(--font-size-xs); text-overflow: ellipsis; white-space: nowrap; } }
+.expense-main { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 4px; > b, .expense-title > b { overflow: hidden; color: var(--color-text-strong); font-size: var(--font-size-md); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; } > span { overflow: hidden; color: var(--color-text-muted); font-size: var(--font-size-xs); text-overflow: ellipsis; white-space: nowrap; } }
 .expense-amount { color: var(--color-text-strong); font-size: var(--font-size-md); font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -.3px; small { padding-left: 1px; font-size: var(--font-size-md); font-weight: 500; } }
+
+// 고정 지출: 메모 옆 ↻와 말풍선
+.expense-title { display: flex; min-width: 0; align-items: center; gap: var(--spacing-xs); }
+.recurring-mark { position: relative; display: inline-flex; flex: 0 0 auto; }
+.recurring-button { display: grid; width: var(--recurring-hit); height: var(--recurring-hit); place-items: center; margin: calc((var(--recurring-hit) - var(--font-size-md)) / -2) 0; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--color-text-muted); cursor: pointer;
+  &:hover, &[aria-expanded='true'] { background: var(--color-surface-muted); color: var(--color-primary); }
+  &:focus-visible { outline: 2px solid var(--color-primary); }
+}
+.recurring-popover { position: absolute; z-index: 5; top: calc(100% + var(--spacing-xs)); left: 50%; display: flex; align-items: center; gap: var(--spacing-sm); padding: var(--spacing-xs) var(--spacing-xs) var(--spacing-xs) var(--spacing-sm); border-radius: var(--radius-sm); background: var(--color-text-strong); box-shadow: var(--shadow-float); color: var(--color-on-strong); font-size: var(--font-size-xs); white-space: nowrap; transform: translateX(-50%);
+  button { padding: var(--spacing-xs) var(--spacing-sm); border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-on-strong); cursor: pointer; font-size: var(--font-size-xs); font-weight: 600; text-decoration: underline; &:hover { background: var(--color-popover-hover); } &:disabled { opacity: .5; } }
+}
+
+// 지출 기록 창: 매달 반복 스위치
+.repeat-field { margin-top: var(--spacing-md); padding-top: var(--spacing-md); border-top: 1px solid var(--color-border); }
+.repeat-toggle { position: relative; display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-md); cursor: pointer;
+  > span { color: var(--color-text); font-size: var(--font-size-sm); font-weight: 600; }
+  input { position: absolute; opacity: 0; pointer-events: none; }
+  i { position: relative; flex: 0 0 auto; width: var(--switch-width); height: var(--switch-height); border-radius: var(--switch-height); background: var(--color-switch-off); transition: background .2s;
+    &::after { content: ''; position: absolute; top: var(--switch-pad); left: var(--switch-pad); width: calc(var(--switch-height) - var(--switch-pad) * 2); height: calc(var(--switch-height) - var(--switch-pad) * 2); border-radius: 50%; background: var(--color-on-strong); box-shadow: var(--shadow-float); transition: transform .2s; }
+  }
+  input:checked + i { background: var(--color-primary); &::after { transform: translateX(calc(var(--switch-width) - var(--switch-height))); } }
+  input:focus-visible + i { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+}
+.repeat-hint { margin: var(--spacing-sm) 0 0; color: var(--color-text-muted); font-size: var(--font-size-xs); line-height: 1.5; }
+@media (prefers-reduced-motion: reduce) { .repeat-toggle i, .repeat-toggle i::after { transition: none; } }

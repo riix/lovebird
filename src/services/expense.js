@@ -28,6 +28,7 @@ export const formatExpenseRow = (row, currentUserId, profilesById = {}) => {
     categoryLabel,
     date: row.expense_date,
     createdAt: row.created_at,
+    recurringId: row.recurring_id || null,
     time: formatTime(row.created_at),
   };
 };
@@ -36,7 +37,7 @@ export const listExpenses = async (householdId, currentUserId, profilesById) => 
   const client = requireSupabase();
   const { data, error } = await client
     .from('expenses')
-    .select('id, household_id, user_id, amount, category, memo, expense_date, created_at, updated_at')
+    .select('id, household_id, user_id, amount, category, memo, expense_date, created_at, updated_at, recurring_id')
     .eq('household_id', householdId)
     .order('expense_date', { ascending: false })
     .order('created_at', { ascending: false });
@@ -57,7 +58,7 @@ export const createExpense = async ({ householdId, userId, amount, category, mem
       memo: (memo || '').trim(),
       expense_date: date,
     })
-    .select('id, household_id, user_id, amount, category, memo, expense_date, created_at, updated_at')
+    .select('id, household_id, user_id, amount, category, memo, expense_date, created_at, updated_at, recurring_id')
     .single();
 
   if (error) throw new Error(error.message);
@@ -75,7 +76,7 @@ export const updateExpense = async (id, { amount, category, memo, date }, curren
       expense_date: date,
     })
     .eq('id', id)
-    .select('id, household_id, user_id, amount, category, memo, expense_date, created_at, updated_at')
+    .select('id, household_id, user_id, amount, category, memo, expense_date, created_at, updated_at, recurring_id')
     .single();
 
   if (error) throw new Error(error.message);
@@ -88,7 +89,39 @@ export const deleteExpense = async (id) => {
   if (error) throw new Error(error.message);
 };
 
-export const subscribeToHouseholdChanges = (householdId, { onExpenseChange, onMemberChange, onHouseholdChange }) => {
+// 고정 지출(매달 반복) 규칙. 켜진 것만 가져와요.
+export const listRecurringRules = async (householdId) => {
+  const client = requireSupabase();
+  const { data, error } = await client
+    .from('recurring_expenses')
+    .select('id, user_id, day_of_month, active')
+    .eq('household_id', householdId)
+    .eq('active', true);
+  if (error) throw new Error(error.message);
+  return (data || []).map((row) => ({ id: row.id, userId: row.user_id, day: row.day_of_month }));
+};
+
+// 내 지출을 매달 반복으로 켜요. 지난 반복일이 이미 지났으면 서버가 바로 기록하고 그 건수를 돌려줘요.
+export const startRecurring = async (expenseId) => {
+  const { data, error } = await requireSupabase().rpc('start_recurring_expense', { p_expense_id: expenseId });
+  if (error) throw new Error(error.message);
+  return data || 0;
+};
+
+// 반복 끄기(부부 둘 다 가능). 이미 기록된 지출은 남아요.
+export const stopRecurring = async (ruleId) => {
+  const { error } = await requireSupabase().rpc('stop_recurring_expense', { p_rule_id: ruleId });
+  if (error) throw new Error(error.message);
+};
+
+// 앱을 열 때 밀린 반복을 따라잡아요. 기록한 건수를 돌려줘요.
+export const runDueRecurring = async (householdId) => {
+  const { data, error } = await requireSupabase().rpc('run_household_recurring_expenses', { p_household_id: householdId });
+  if (error) throw new Error(error.message);
+  return data || 0;
+};
+
+export const subscribeToHouseholdChanges = (householdId, { onExpenseChange, onMemberChange, onHouseholdChange, onRecurringChange }) => {
   if (!supabase || !householdId) return () => {};
 
   const channel = supabase
@@ -112,6 +145,16 @@ export const subscribeToHouseholdChanges = (householdId, { onExpenseChange, onMe
         filter: `household_id=eq.${householdId}`,
       },
       () => onMemberChange?.(),
+    )
+    .on(
+      'postgres_changes',
+      {
+        event: '*',
+        schema: 'public',
+        table: 'recurring_expenses',
+        filter: `household_id=eq.${householdId}`,
+      },
+      () => onRecurringChange?.(),
     )
     .on(
       'postgres_changes',

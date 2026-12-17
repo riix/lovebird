@@ -102,7 +102,7 @@ const RecordAge = ({ days }) => {
   return <span className="total-person-age">기록한지 {days}일 지났어요</span>;
 };
 
-const Dashboard = ({ expenses, household, me, partner, onAddExpense, onEditExpense, onDeleteExpense }) => {
+const Dashboard = ({ expenses, household, me, partner, onAddExpense, onEditExpense, onDeleteExpense, onStopRecurring }) => {
   const [month, setMonth] = useState(getCurrentMonth);
   const [selectedDate, setSelectedDate] = useState(null);
   const changeMonth = (value) => { setMonth(value); setSelectedDate(null); };
@@ -151,6 +151,13 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense, onEditExpen
     summaryLines.push({ key: 'top', node: <>{isCurrentMonth ? '이번 달' : `${monthLabel}엔`} <em style={{ color: topCategory.color }}>{topCategory.label}</em>에서 가장 많이 썼어요</> });
   }
   const insights = getMonthInsights(expenses, month);
+  // 고정 지출: 이미 기록된 자동 기록만 더해요(예정 금액은 세지 않음). 없으면 건너뛰어요.
+  const fixedTotal = expenses
+    .filter((expense) => expense.recurringId && expense.date.startsWith(month))
+    .reduce((sum, expense) => sum + expense.amount, 0);
+  if (fixedTotal) {
+    summaryLines.push({ key: 'fixed', node: <>{isCurrentMonth ? '이번 달' : monthLabel} 고정 지출 <em>{formatWonShort(fixedTotal)}</em></> });
+  }
   const periodLabel = isCurrentMonth ? '이번 달' : `${monthLabel}엔`;
   const weekdayNames = ['일', '월', '화', '수', '목', '금', '토'];
   const spendVerb = isCurrentMonth ? '써요' : '썼어요';
@@ -248,7 +255,7 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense, onEditExpen
           </div>
           {/* 날짜를 바꾸면 목록을 새로 그려 항목이 다시 차례로 떠오르게 해요. */}
           <div className="recent-days" key={selectedDate || 'recent'} ref={recentRef}>
-            <ExpenseDayList days={Object.entries(listedDays)} dayTotals={dayTotals} onEditExpense={onEditExpense} onDeleteExpense={onDeleteExpense} />
+            <ExpenseDayList days={Object.entries(listedDays)} dayTotals={dayTotals} onEditExpense={onEditExpense} onDeleteExpense={onDeleteExpense} onStopRecurring={onStopRecurring} />
             {!listed.length && (selectedDate ? (
               <div className="dashboard-empty" data-reveal>
                 <p>{selectedLabel} ({formatWeekday(selectedDate).slice(0, 1)}) 에는 지출이 없어요</p>

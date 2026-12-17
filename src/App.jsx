@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Routes, Route } from 'react-router-dom';
 import Dashboard from './pages/Dashboard/Dashboard.jsx';
 import Expenses from './pages/Expenses/Expenses.jsx';
@@ -14,6 +14,10 @@ import {
   createExpense,
   deleteExpense as removeExpense,
   listExpenses,
+  listRecurringRules,
+  runDueRecurring,
+  startRecurring,
+  stopRecurring,
   subscribeToHouseholdChanges,
   updateExpense,
 } from './services/expense.js';
@@ -26,7 +30,8 @@ const App = () => {
   const [authLoading, setAuthLoading] = useState(true);
   const [householdContext, setHouseholdContext] = useState(null);
   const [contextError, setContextError] = useState('');
-  const [expenses, setExpenses] = useState([]);
+  const [expenseRows, setExpenses] = useState([]);
+  const [recurringRules, setRecurringRules] = useState([]);
   const [dialogExpense, setDialogExpense] = useState(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [dialogDate, setDialogDate] = useState(null);
@@ -94,10 +99,18 @@ const App = () => {
       const nextContext = await getMyHouseholdContext(userId);
       // Load expenses before showing the household, so the dashboard first renders
       // with its final layout (charts start their in-view animation in place).
-      const rows = nextContext.household
-        ? await listExpenses(nextContext.household.id, userId, nextContext.profilesById)
-        : [];
+      // 밀린 고정 지출을 먼저 따라잡아요(매일 작업이 빠졌을 때 대비). 실패해도 화면은 열어요.
+      if (nextContext.household) {
+        await runDueRecurring(nextContext.household.id).catch(() => 0);
+      }
+      const [rows, rules] = nextContext.household
+        ? await Promise.all([
+          listExpenses(nextContext.household.id, userId, nextContext.profilesById),
+          listRecurringRules(nextContext.household.id).catch(() => []),
+        ])
+        : [[], []];
       setExpenses(rows);
+      setRecurringRules(rules);
       setHouseholdContext(nextContext);
     } catch (err) {
       setContextError(err.message);
@@ -130,6 +143,13 @@ const App = () => {
           // Ignore transient realtime refresh errors
         }
       },
+      onRecurringChange: async () => {
+        try {
+          setRecurringRules(await listRecurringRules(householdId));
+        } catch {
+          // Ignore transient realtime refresh errors
+        }
+      },
       onMemberChange: () => {
         loadWorkspace();
       },
@@ -139,29 +159,75 @@ const App = () => {
     });
   }, [householdId, userId, profilesById, loadWorkspace, handleHouseholdUpdated]);
 
+  // 지출마다 켜진 반복 규칙을 붙여요. isLatest: 그 반복의 가장 최근 항목(고치면 다음 달 값도 바뀜).
+  const expenses = useMemo(() => {
+    const rulesById = Object.fromEntries(recurringRules.map((rule) => [rule.id, rule]));
+    const latestByRule = {};
+    expenseRows.forEach((expense) => {
+      if (!expense.recurringId || latestByRule[expense.recurringId]) return;
+      latestByRule[expense.recurringId] = expense.id; // 목록은 최신순
+    });
+    return expenseRows.map((expense) => {
+      const rule = expense.recurringId ? rulesById[expense.recurringId] : null;
+      return rule ? { ...expense, recurring: { ...rule, isLatest: latestByRule[rule.id] === expense.id } } : expense;
+    });
+  }, [expenseRows, recurringRules]);
+
+  const refreshExpenses = async () => {
+    const [rows, rules] = await Promise.all([
+      listExpenses(householdContext.household.id, userId, householdContext.profilesById),
+      listRecurringRules(householdContext.household.id),
+    ]);
+    setExpenses(rows);
+    setRecurringRules(rules);
+  };
+
   // date(YYYY-MM-DD)를 주면 그 날짜로 새 지출 창을 열어요. 버튼 클릭 이벤트가 넘어와도 무시해요.
   const openNewExpense = (date) => { setDialogExpense(null); setDialogDate(typeof date === 'string' ? date : null); setDialogOpen(true); };
   const openEditExpense = (expense) => { setDialogExpense(expense); setDialogOpen(true); };
 
-  const saveExpense = async (values) => {
+  const saveExpense = async ({ repeat, ...values }) => {
     if (!householdContext?.household || !userId) return;
+    const wasRecurring = Boolean(dialogExpense?.recurring);
+    let caughtUp = 0;
     if (dialogExpense) {
       const updated = await updateExpense(dialogExpense.id, values, userId, householdContext.profilesById);
       setExpenses((current) => current.map((expense) => (expense.id === dialogExpense.id ? updated : expense)));
-      notify('지출 내역을 수정했어요.');
+      if (repeat && !wasRecurring) caughtUp = await startRecurring(dialogExpense.id);
+      if (!repeat && wasRecurring) await stopRecurring(dialogExpense.recurring.id);
+      notify(caughtUp ? `지출을 수정하고, 지난 반복일 ${caughtUp}건도 기록했어요.` : '지출 내역을 수정했어요.');
     } else {
       const created = await createExpense(
         { householdId: householdContext.household.id, userId, ...values },
         householdContext.profilesById,
       );
       setExpenses((current) => [created, ...current]);
-      notify('지출을 기록했어요.');
+      if (repeat) caughtUp = await startRecurring(created.id);
+      notify(caughtUp ? `지출을 기록하고, 지난 반복일 ${caughtUp}건도 기록했어요.` : '지출을 기록했어요.');
     }
+    if (repeat || wasRecurring) await refreshExpenses().catch(() => {});
     setDialogOpen(false);
   };
 
-  const deleteExpense = async (id) => {
+  // 반복 끄기: 부부 둘 다 지출 목록의 ↻ 말풍선에서 할 수 있어요.
+  const stopRecurringRule = async (ruleId) => {
     try {
+      await stopRecurring(ruleId);
+      setRecurringRules((current) => current.filter((rule) => rule.id !== ruleId));
+      notify('다음 달부터 자동 기록하지 않아요.');
+    } catch (err) {
+      notify(err.message);
+    }
+  };
+
+  // alsoStopRecurring: 반복 항목을 지울 때 '반복도 끄기'를 골랐으면 반복도 꺼요.
+  const deleteExpense = async (id, { alsoStopRecurring } = {}) => {
+    try {
+      const target = expenses.find((expense) => expense.id === id);
+      if (alsoStopRecurring && target?.recurring) {
+        await stopRecurring(target.recurring.id);
+        setRecurringRules((current) => current.filter((rule) => rule.id !== target.recurring.id));
+      }
       await removeExpense(id);
       setExpenses((current) => current.filter((expense) => expense.id !== id));
       notify('지출 내역을 삭제했어요.');
@@ -260,6 +326,7 @@ const App = () => {
               onAddExpense={openNewExpense}
               onEditExpense={openEditExpense}
               onDeleteExpense={deleteExpense}
+              onStopRecurring={stopRecurringRule}
             />
           )}
         />
@@ -274,6 +341,7 @@ const App = () => {
               onAddExpense={openNewExpense}
               onEditExpense={openEditExpense}
               onDeleteExpense={deleteExpense}
+              onStopRecurring={stopRecurringRule}
             />
           )}
         />
@@ -303,6 +371,7 @@ const App = () => {
               onAddExpense={openNewExpense}
               onEditExpense={openEditExpense}
               onDeleteExpense={deleteExpense}
+              onStopRecurring={stopRecurringRule}
             />
           )}
         />

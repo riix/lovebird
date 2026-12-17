@@ -25,6 +25,7 @@ const ExpenseDialog = ({ open, expense, defaultDate, history = [], currentUserId
   const [category, setCategory] = useState(defaultCategoryId);
   const [memo, setMemo] = useState('');
   const [date, setDate] = useState(today());
+  const [repeat, setRepeat] = useState(false);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [suggestionsOpen, setSuggestionsOpen] = useState(false);
@@ -80,6 +81,7 @@ const ExpenseDialog = ({ open, expense, defaultDate, history = [], currentUserId
     setCategory(expense?.category || defaultCategoryId);
     setMemo(expense?.memo ?? '');
     setDate(expense?.date || defaultDate || today());
+    setRepeat(Boolean(expense?.recurring));
     setError('');
     setSaving(false);
     setSuggestionsOpen(false);
@@ -109,13 +111,28 @@ const ExpenseDialog = ({ open, expense, defaultDate, history = [], currentUserId
     setSaving(true);
     setError('');
     try {
-      await onSave({ amount: value, category, memo: memo.trim(), date });
+      await onSave({ amount: value, category, memo: memo.trim(), date, repeat });
     } catch (err) {
       setError(err?.message || '저장에 실패했습니다.');
     } finally {
       setSaving(false);
     }
   };
+
+  // 매달 반복 안내: 반복일은 기록한 날짜에서 가져와요. 지난 자동 기록을 고칠 땐 반복일이 그대로예요.
+  const recurring = expense?.recurring;
+  const followsThis = !recurring || recurring.isLatest;
+  const repeatDay = followsThis && date ? Number(date.slice(8)) : recurring?.day;
+  const amountChanged = recurring && Number(amount.replaceAll(',', '')) !== expense.amount;
+  const contentChanged = recurring && (category !== expense.category || memo.trim() !== (expense.memo || ''));
+  let repeatHint = '';
+  if (repeat && repeatDay) {
+    repeatHint = `매달 ${repeatDay}일에 같은 내용으로 자동 기록돼요${repeatDay >= 29 ? ' (없는 달은 말일)' : ''}`;
+    if (recurring?.isLatest && amountChanged) repeatHint = '바꾼 금액은 다음 달에도 적용돼요';
+    else if (recurring?.isLatest && contentChanged) repeatHint = '바꾼 내용은 다음 달에도 적용돼요';
+  } else if (!repeat && recurring) {
+    repeatHint = '다음 달부터 자동 기록하지 않아요. 이미 기록된 지출은 남아요';
+  }
 
   // 쉼표가 늘거나 줄어도 커서가 같은 숫자 뒤에 머물게 해요.
   const handleAmountChange = (event) => {
@@ -234,6 +251,14 @@ const ExpenseDialog = ({ open, expense, defaultDate, history = [], currentUserId
           )}
         </div>
         <label className="field-label" htmlFor="expense-date">날짜</label><input className="text-input" id="expense-date" type="date" min={dateRange.min} max={dateRange.max} value={date} onChange={(event) => setDate(event.target.value)} />
+        <div className="repeat-field">
+          <label className="repeat-toggle" htmlFor="expense-repeat">
+            <span>매달 반복</span>
+            <input id="expense-repeat" type="checkbox" role="switch" checked={repeat} onChange={(event) => setRepeat(event.target.checked)} aria-describedby={repeatHint ? 'expense-repeat-hint' : undefined} />
+            <i aria-hidden="true" />
+          </label>
+          {repeatHint && <p className="repeat-hint" id="expense-repeat-hint">{repeatHint}</p>}
+        </div>
         {error && <p className="form-error" role="alert">{error}</p>}
         <div className="dialog-actions"><button className="button-secondary" type="button" onClick={onClose} disabled={saving}>취소</button><button className="button-primary" type="submit" disabled={saving}>{saving ? '저장 중…' : expense ? '수정 저장' : '기록하기'}</button></div>
       </form>
