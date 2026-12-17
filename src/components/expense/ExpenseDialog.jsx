@@ -160,7 +160,6 @@ const ExpenseDialog = ({ open, expense, defaultDate, history = [], currentUserId
     const digitsBeforeCaret = input.value.slice(0, input.selectionStart ?? input.value.length).replace(/\D/g, '').replace(/^0+/, '').length;
     const next = formatAmountInput(input.value);
     setAmount(next);
-    if (next) reveal(1);
     window.requestAnimationFrame(() => {
       let caret = 0;
       for (let seen = 0; caret < next.length && seen < digitsBeforeCaret; caret += 1) if (/\d/.test(next[caret])) seen += 1;
@@ -171,7 +170,6 @@ const ExpenseDialog = ({ open, expense, defaultDate, history = [], currentUserId
   const selectSuggestion = (suggestion) => {
     setMemo(suggestion.value);
     if (suggestion.category) setCategory(suggestion.category);
-    reveal(3);
     setSuggestionsOpen(false);
     setActiveSuggestion(-1);
   };
@@ -185,13 +183,12 @@ const ExpenseDialog = ({ open, expense, defaultDate, history = [], currentUserId
 
   const chooseCategory = (id) => {
     setCategory(id);
-    // 처음 고를 때만 다음 칸(메모)으로 넘어가요.
-    if (step < 2) { reveal(2); window.requestAnimationFrame(() => memoInputRef.current?.focus()); }
+    reveal(2); // 메모 칸만 보여주고 커서는 옮기지 않아요(자동완성은 메모 칸을 눌렀을 때만).
   };
 
   const handleMemoKeyDown = (event) => {
-    // 날짜가 아직 안 보이면 Enter는 저장 대신 다음 칸으로.
-    if (event.key === 'Enter' && step < 3 && !(suggestionsOpen && activeSuggestion >= 0)) { event.preventDefault(); reveal(3); return; }
+    // 날짜가 아직 안 보이면 Enter는 저장 대신 메모 칸을 벗어나 다음 칸으로.
+    if (event.key === 'Enter' && step < 3 && !(suggestionsOpen && activeSuggestion >= 0)) { event.preventDefault(); event.currentTarget.blur(); return; }
     if (!suggestionsOpen || !suggestions.length) {
       if (event.key === 'ArrowDown') setSuggestionsOpen(true);
       return;
@@ -216,7 +213,7 @@ const ExpenseDialog = ({ open, expense, defaultDate, history = [], currentUserId
     <section className="expense-dialog" role="dialog" aria-modal="true" aria-labelledby="expense-dialog-title">
       <div className="dialog-heading"><div><span className="eyebrow">{planned ? '고정 지출' : '나의 기록'}</span><h2 id="expense-dialog-title">{planned ? '예정 수정' : expense ? '지출 수정' : '지출 기록'}</h2></div><button className="dialog-close" type="button" aria-label="닫기" onClick={onClose}>×</button></div>
       <form onSubmit={submit}>
-        <label className="field-label" htmlFor="expense-amount">{planned ? '얼마가 나가나요?' : '얼마를 썼나요?'}</label><div className="amount-input-wrap"><input ref={amountInputRef} id="expense-amount" autoFocus inputMode="numeric" autoComplete="off" placeholder="0" value={amount} onChange={handleAmountChange} />{amount && (
+        <label className="field-label" htmlFor="expense-amount">{planned ? '얼마가 나가나요?' : '얼마를 썼나요?'}</label><div className="amount-input-wrap"><input ref={amountInputRef} id="expense-amount" autoFocus inputMode="numeric" autoComplete="off" placeholder="0" value={amount} onChange={handleAmountChange} onBlur={() => { if (amount) reveal(1); }} />{amount && (
           // 누르는 동안 포커스를 뺏지 않아 모바일 숫자 키패드가 그대로 남아요.
           <button type="button" className="amount-clear" aria-label="금액 지우기" onPointerDown={(event) => event.preventDefault()} onClick={clearAmount}><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="9" r="9" fill="currentColor" /><path d="M6.2 6.2l5.6 5.6M11.8 6.2l-5.6 5.6" stroke="var(--color-on-strong)" strokeWidth="1.6" strokeLinecap="round" /></svg></button>
         )}<span>원</span></div>
@@ -255,9 +252,9 @@ const ExpenseDialog = ({ open, expense, defaultDate, history = [], currentUserId
             aria-controls="expense-memo-options"
             aria-activedescendant={activeSuggestion >= 0 ? `memo-option-${activeSuggestion}` : undefined}
             onFocus={() => setSuggestionsOpen(true)}
-            onBlur={() => { setSuggestionsOpen(false); setActiveSuggestion(-1); }}
+            onBlur={() => { setSuggestionsOpen(false); setActiveSuggestion(-1); reveal(3); }}
             onKeyDown={handleMemoKeyDown}
-            onChange={(event) => { setMemo(event.target.value); if (event.target.value.trim()) reveal(3); setSuggestionsOpen(true); setActiveSuggestion(-1); }}
+            onChange={(event) => { setMemo(event.target.value); setSuggestionsOpen(true); setActiveSuggestion(-1); }}
           />
           {suggestionsOpen && suggestions.length > 0 && (
             <div className="memo-suggestions" id="expense-memo-options" role="listbox" aria-label="이전 메모">
