@@ -36,6 +36,15 @@
     &:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
   }
 }
+/* 이번 달 고정 지출 시트: 월 선택 시트와 같은 틀, 높이는 내용만큼(최대 화면 4/5) */
+.month-sheet.fixed-sheet { height: auto; max-height: 80vh; max-height: 80dvh; }
+.fixed-sheet-total { display: flex; align-items: baseline; justify-content: space-between; padding-bottom: var(--spacing-md); border-bottom: 1px solid var(--color-border);
+  span { color: var(--color-text-muted); font-size: var(--font-size-sm); }
+  b { color: var(--color-text-strong); font-size: var(--font-size-xl); font-weight: 800; small { margin-left: 2px; color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: 600; } }
+}
+.fixed-sheet-group { padding-top: var(--spacing-md);
+  h3 { display: flex; justify-content: space-between; margin: 0 0 var(--spacing-xs); color: var(--color-text); font-size: var(--font-size-sm); font-weight: 700; small { color: var(--color-text-muted); font-size: var(--font-size-xs); font-weight: 600; } b { font-weight: 700; } }
+}
 @keyframes sheet-up { from { transform: translateY(100%); } }
 @keyframes sheet-down { to { transform: translateY(100%); } }
 @media (prefers-reduced-motion: reduce) { .sheet-backdrop, .month-sheet, .sheet-backdrop.is-closing .month-sheet { animation: none; } }
