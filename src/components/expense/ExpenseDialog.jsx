@@ -23,6 +23,10 @@ const CLOSE_MS = 240; // 닫힘 fade/slide 길이(CSS와 같게)
 const ExpenseDialog = ({ open, expense, defaultDate, history = [], currentUserId, onClose, onSave }) => {
   const [amount, setAmount] = useState('');
   const amountInputRef = useRef(null);
+  const memoInputRef = useRef(null);
+  // 새 기록은 입력 순서대로 칸을 보여줘요: 0 금액 → 1 카테고리 → 2 메모 → 3 날짜·반복. 수정은 처음부터 모두(3).
+  const [step, setStep] = useState(3);
+  const reveal = (next) => setStep((current) => Math.max(current, next));
   const [category, setCategory] = useState(defaultCategoryId);
   const [memo, setMemo] = useState('');
   const [date, setDate] = useState(today());
@@ -90,6 +94,7 @@ const ExpenseDialog = ({ open, expense, defaultDate, history = [], currentUserId
     setMemo(expense?.memo ?? '');
     setDate(expense?.date || defaultDate || today());
     setRepeat(Boolean(expense?.recurring));
+    setStep(expense ? 3 : 0);
     setError('');
     setSaving(false);
     setSuggestionsOpen(false);
@@ -155,6 +160,7 @@ const ExpenseDialog = ({ open, expense, defaultDate, history = [], currentUserId
     const digitsBeforeCaret = input.value.slice(0, input.selectionStart ?? input.value.length).replace(/\D/g, '').replace(/^0+/, '').length;
     const next = formatAmountInput(input.value);
     setAmount(next);
+    if (next) reveal(1);
     window.requestAnimationFrame(() => {
       let caret = 0;
       for (let seen = 0; caret < next.length && seen < digitsBeforeCaret; caret += 1) if (/\d/.test(next[caret])) seen += 1;
@@ -165,6 +171,7 @@ const ExpenseDialog = ({ open, expense, defaultDate, history = [], currentUserId
   const selectSuggestion = (suggestion) => {
     setMemo(suggestion.value);
     if (suggestion.category) setCategory(suggestion.category);
+    reveal(3);
     setSuggestionsOpen(false);
     setActiveSuggestion(-1);
   };
@@ -176,7 +183,15 @@ const ExpenseDialog = ({ open, expense, defaultDate, history = [], currentUserId
     setSuggestionsOpen(true);
   };
 
+  const chooseCategory = (id) => {
+    setCategory(id);
+    // 처음 고를 때만 다음 칸(메모)으로 넘어가요.
+    if (step < 2) { reveal(2); window.requestAnimationFrame(() => memoInputRef.current?.focus()); }
+  };
+
   const handleMemoKeyDown = (event) => {
+    // 날짜가 아직 안 보이면 Enter는 저장 대신 다음 칸으로.
+    if (event.key === 'Enter' && step < 3 && !(suggestionsOpen && activeSuggestion >= 0)) { event.preventDefault(); reveal(3); return; }
     if (!suggestionsOpen || !suggestions.length) {
       if (event.key === 'ArrowDown') setSuggestionsOpen(true);
       return;
@@ -205,6 +220,7 @@ const ExpenseDialog = ({ open, expense, defaultDate, history = [], currentUserId
           // 누르는 동안 포커스를 뺏지 않아 모바일 숫자 키패드가 그대로 남아요.
           <button type="button" className="amount-clear" aria-label="금액 지우기" onPointerDown={(event) => event.preventDefault()} onClick={clearAmount}><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="9" r="9" fill="currentColor" /><path d="M6.2 6.2l5.6 5.6M11.8 6.2l-5.6 5.6" stroke="var(--color-on-strong)" strokeWidth="1.6" strokeLinecap="round" /></svg></button>
         )}<span>원</span></div>
+        {step >= 1 && <div className="dialog-step">
         <div className="field-label" id="expense-category-label">카테고리</div>
         <div className="category-picker" role="group" aria-labelledby="expense-category-label">
           {categories.map((item) => (
@@ -213,7 +229,7 @@ const ExpenseDialog = ({ open, expense, defaultDate, history = [], currentUserId
               key={item.id}
               type="button"
               aria-pressed={category === item.id}
-              onClick={() => setCategory(item.id)}
+              onClick={() => chooseCategory(item.id)}
               style={{ '--category-color': item.color }}
             >
               <span className="category-choice-icon"><CategoryIcon name={item.icon} /></span>
@@ -221,9 +237,12 @@ const ExpenseDialog = ({ open, expense, defaultDate, history = [], currentUserId
             </button>
           ))}
         </div>
-        <label className="field-label" htmlFor="expense-memo">메모 <span>선택</span></label>
+        </div>}
+        {step >= 2 && <div className="dialog-step">
+        <div className="field-label-row"><label className="field-label" htmlFor="expense-memo">메모 <span>선택</span></label>{step < 3 && <button type="button" className="field-skip" onClick={() => reveal(3)}>건너뛰기</button>}</div>
         <div className="memo-autocomplete">
           <input
+            ref={memoInputRef}
             className="text-input"
             id="expense-memo"
             maxLength={200}
@@ -238,7 +257,7 @@ const ExpenseDialog = ({ open, expense, defaultDate, history = [], currentUserId
             onFocus={() => setSuggestionsOpen(true)}
             onBlur={() => { setSuggestionsOpen(false); setActiveSuggestion(-1); }}
             onKeyDown={handleMemoKeyDown}
-            onChange={(event) => { setMemo(event.target.value); setSuggestionsOpen(true); setActiveSuggestion(-1); }}
+            onChange={(event) => { setMemo(event.target.value); if (event.target.value.trim()) reveal(3); setSuggestionsOpen(true); setActiveSuggestion(-1); }}
           />
           {suggestionsOpen && suggestions.length > 0 && (
             <div className="memo-suggestions" id="expense-memo-options" role="listbox" aria-label="이전 메모">
@@ -268,6 +287,8 @@ const ExpenseDialog = ({ open, expense, defaultDate, history = [], currentUserId
             </div>
           )}
         </div>
+        </div>}
+        {step >= 3 && <div className="dialog-step">
         <label className="field-label" htmlFor="expense-date">{planned ? '날짜 (매달 이 날)' : '날짜'}</label><input className="text-input" id="expense-date" type="date" min={dateRange.min} max={dateRange.max} value={date} onChange={(event) => setDate(event.target.value)} />
         <div className="repeat-field">
           <label className="repeat-toggle" htmlFor="expense-repeat">
@@ -277,6 +298,7 @@ const ExpenseDialog = ({ open, expense, defaultDate, history = [], currentUserId
           </label>
           {repeatHint && <p className="repeat-hint" id="expense-repeat-hint">{repeatHint}</p>}
         </div>
+        </div>}
         {error && <p className="form-error" role="alert">{error}</p>}
         <div className="dialog-actions"><button className="button-secondary" type="button" onClick={onClose} disabled={saving}>취소</button><button className="button-primary" type="submit" disabled={saving}>{saving ? '저장 중…' : expense ? '수정 저장' : '기록하기'}</button></div>
       </form>
