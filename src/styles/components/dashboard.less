@@ -52,6 +52,9 @@
 .calendar-day { display: flex; min-width: 0; height: 76px; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0 0; border: 0; background: transparent; color: var(--color-text-faint); cursor: pointer; font-variant-numeric: tabular-nums; -webkit-tap-highlight-color: transparent;
   &.is-blank { cursor: default; }
   &.is-outside { cursor: default; opacity: .4; }
+  // 다음 달 예정 고정 지출: 고를 수 없지만 숫자·금액은 흐린 글씨로 읽혀야 해요.
+  &.is-outside.is-planned { opacity: 1; }
+  &.is-planned .calendar-amount { color: var(--color-text-muted); font-weight: 400; }
   &.has-amount, &.is-today { color: var(--color-text); }
   &.has-amount.is-sunday .calendar-date { color: var(--color-sunday); }
   &.has-amount.is-saturday .calendar-date { color: var(--color-saturday); }
@@ -107,3 +110,12 @@
 .row-actions { display: flex; gap: 2px; margin-right: -6px; button { padding: 2px 6px; border: 0; border-radius: 5px; background: transparent; color: var(--color-text-muted); cursor: pointer; font-size: var(--font-size-xs); &:hover { background: var(--color-surface-muted); color: var(--color-primary); } } }
 .history-gap { display: flex; align-items: center; flex-direction: column; justify-content: center; gap: 2px; padding: var(--spacing-sm) 0; color: var(--color-text-faint); font-size: var(--font-size-xs); b { font-weight: 700; letter-spacing: 2px; } }
 .recent-section .history-day:first-child { padding-top: var(--spacing-xs); }
+
+/* 다음 달 미리 보기(나갈 예정 고정 지출): 쓴 돈과 헷갈리지 않게 숫자·글씨를 흐린 색으로 */
+.total-section.is-planned .total-amount { color: var(--color-text-muted); }
+.planned-amount { font-family: @font-latin; font-size: var(--font-size-display); font-weight: 800; line-height: 1.1; letter-spacing: 0; }
+.planned-note { margin: var(--spacing-xs) 0 0; padding: 0 var(--spacing-xs); color: var(--color-text-muted); font-size: var(--font-size-xs); }
+.history-row.is-planned {
+  .expense-main .expense-title > b, .expense-amount { color: var(--color-text-muted); }
+  .category-mark { opacity: .6; }
+}
