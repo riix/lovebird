@@ -146,7 +146,7 @@ CSS(`@media (prefers-reduced-motion: reduce)`)와 JS(`matchMedia`, `useRevealOnS
 
 ### 3.12 모바일 하단 메뉴
 
-- 전체 높이 `--mobile-nav-height`(88px) 안에 아래 안쪽 여백 `--mobile-nav-pad-bottom`(12px), 그 아래 safe-area를 더합니다.
+- 전체 높이 `--mobile-nav-height`(80px) 안에 아래 안쪽 여백 `--mobile-nav-pad-bottom`(8px), 그 아래 safe-area를 더합니다.
 
 ## 4. 문구 규칙
 
