@@ -29,6 +29,7 @@
 .repeat-hint { margin: var(--spacing-sm) 0 0; color: var(--color-text-muted); font-size: var(--font-size-xs); line-height: 1.5; }
 
 // 새 기록: 금액 칸을 벗어나면 나머지 칸이 한 묶음으로 나타나요(DESIGN.md 3.7).
-.dialog-step { animation: dialog-step-in .24s cubic-bezier(.22,.7,.25,1) both; }
-@keyframes dialog-step-in { from { opacity: 0; transform: translateY(8px); } }
+// iOS는 금액 칸을 벗어날 때 키패드가 내려가며 화면이 다시 잡혀요: 그 뒤에 보이도록 조금 늦게(.12s), 길게(.48s), 더 아래(24px)에서 시작.
+.dialog-step { animation: dialog-step-in .48s .12s cubic-bezier(.22,.7,.25,1) both; }
+@keyframes dialog-step-in { from { opacity: 0; transform: translate3d(0, 24px, 0); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .repeat-toggle i, .repeat-toggle i::after { transition: none; } .dialog-step { animation: none; } }
