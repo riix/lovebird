@@ -28,9 +28,7 @@
 }
 .repeat-hint { margin: var(--spacing-sm) 0 0; color: var(--color-text-muted); font-size: var(--font-size-xs); line-height: 1.5; }
 
-// 새 기록: 입력 순서대로 칸이 나타나요(DESIGN.md 3.7).
+// 새 기록: 금액 칸을 벗어나면 나머지 칸이 한 묶음으로 나타나요(DESIGN.md 3.7).
 .dialog-step { animation: dialog-step-in .24s cubic-bezier(.22,.7,.25,1) both; }
 @keyframes dialog-step-in { from { opacity: 0; transform: translateY(8px); } }
-.field-label-row { display: flex; align-items: baseline; justify-content: space-between; gap: var(--spacing-sm); }
-.field-skip { margin: 0 calc(var(--spacing-sm) * -1) 0 0; padding: var(--spacing-xs) var(--spacing-sm); min-height: 32px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-text-muted); cursor: pointer; font: inherit; font-size: var(--font-size-xs); text-decoration: underline; text-underline-offset: 3px; &:hover { color: var(--color-primary); } &:focus-visible { outline: 2px solid var(--color-primary); } }
 @media (prefers-reduced-motion: reduce) { .repeat-toggle i, .repeat-toggle i::after { transition: none; } .dialog-step { animation: none; } }
