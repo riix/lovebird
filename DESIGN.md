@@ -123,6 +123,12 @@
 
 CSS(`@media (prefers-reduced-motion: reduce)`)와 JS(`matchMedia`, `useRevealOnScroll`·`ExpenseDialog`·월 선택 시트·총액 요약) 양쪽에서 처리합니다. 새 애니메이션을 넣으면 두 곳 모두 확인합니다.
 
+### 3.10 스플래시
+
+- 앱 시작 시 로그인 확인 → 가계부 불러오기가 끝날 때까지 보여줍니다.
+- 심볼 폭 `--splash-logo-width`(화면 폭 40%, 최대 160px). 심볼 아래 폭의 0.2배 간격 → 같은 폭의 진행 막대(`--splash-bar-height` 4px) → 16px 아래 `가계부를 불러오는 중…`.
+- 진행 막대는 단계별 상한(로그인 확인 45%, 불러오기 90%)까지 천천히 차고, 끝나면 100%까지 채운 뒤 첫 화면으로 넘어갑니다. 모션 줄이기면 바로 넘어갑니다.
+
 ## 4. 문구 규칙
 
 - 좌상단: `커플 가계부 잉꼬`
@@ -136,5 +142,6 @@ CSS(`@media (prefers-reduced-motion: reduce)`)와 JS(`matchMedia`, `useRevealOnS
 - 확정본: option-02 (크림색 둥근 사각형 + 초록 선화 잉꼬 + 코랄 하트)
 - `public/favicon.ico` (16·32·48, 모서리 투명), `public/icons/icon-16·32·48·192·512.png`, `public/apple-touch-icon.png` (180, 불투명)
 - `public/brand/symbol.webp`: 헤더 심볼 + `커플 가계부 잉꼬` 문구
+- `public/brand/symbol-splash.webp`: 스플래시 큰 심볼(320px, `icon-512.png`에서 배경을 투명하게 뽑음)
 - `public/brand/logo-horizontal.webp`: 로그인 가로형 로고(영문 Lovebird) + 아래 `커플 가계부 잉꼬`
 - SVG 래퍼 대신 WEBP 사용. manifest 이름 `잉꼬`. 로고는 테마와 상관없이 같은 파일을 씁니다(어두운 테마에서 배경이 안 맞으면 그때 별도 파일 검토).
