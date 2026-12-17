@@ -192,7 +192,9 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense, onEditExpen
 
   return (
     <AppShell household={household} me={me} partner={partner}>
-      <div className="dashboard">
+      <div className="dashboard is-split">
+        {/* PC(넓은 화면)에서만 두 칸: 왼쪽 머리말·총액·달력, 오른쪽 지출 목록·어디에 썼을까요 */}
+        <div className="split-main">
         <header className="page-header dashboard-header">
           <MonthNav months={months} value={month} onChange={changeMonth} />
           <span className="dashboard-household">{household?.name || '우리의 생활비'}</span>
@@ -236,7 +238,9 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense, onEditExpen
         <section className="calendar-section" aria-label={`${monthLabel} 달력`}>
           <MonthCalendar month={month} months={months} dateRange={getDataDateRange(expenses)} onMonthChange={changeMonth} dayTotals={dayTotals} dayPeople={dayPeople} selectedDate={selectedDate} onSelect={selectDate} />
         </section>
+        </div>
 
+        <div className="split-side">
         <section className="recent-section">
           <div className="section-heading">
             <h2>{selectedDate ? `${selectedLabel} 지출` : '최근 지출'}</h2>
@@ -278,6 +282,7 @@ const Dashboard = ({ expenses, household, me, partner, onAddExpense, onEditExpen
               {!categoryRows.length && <p className="dashboard-empty">카테고리별 지출이 표시됩니다.</p>}
             </div>
           </section>
+        </div>
       </div>
       <button className="add-expense" aria-label="지출 추가" onClick={() => onAddExpense()}><Icon name="plus" size={22} /><span>지출 기록</span></button>
     </AppShell>

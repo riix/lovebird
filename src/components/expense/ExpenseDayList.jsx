@@ -62,7 +62,7 @@ const ExpenseDayList = ({ days, dayTotals = {}, showGaps = false, onEditExpense,
         return (
           <Fragment key={date}>
             {gapLabel && <div className="history-gap" role="separator" data-reveal><b aria-hidden="true">...</b><span>{gapLabel}</span></div>}
-            <div className="history-day">
+            <div className="history-day" data-date={date}>
               <div className="history-date" data-reveal>
                 <h3>{heading.label}{heading.relative && <span> · {heading.relative}</span>}</h3>
                 <small>{formatCurrency(total)}원</small>

@@ -100,7 +100,6 @@ const Settings = ({ userEmail, household, me, partner, onProfileUpdated, onHouse
         <header className="page-header">
           <div>
             <h1>설정</h1>
-            <p>함께 쓰는 가계부와 내 프로필을 관리해요.</p>
           </div>
         </header>
 
@@ -154,7 +153,7 @@ const Settings = ({ userEmail, household, me, partner, onProfileUpdated, onHouse
         <section className="settings-section">
           <div className="settings-title">
             <h2>우리의 가계부</h2>
-            <p>두 사람이 각자 기록하고 함께 살펴봅니다. 이름을 바꾸면 두 사람 모두에게 바뀌어요.</p>
+            <p>두 사람이 각자 기록하고 함께 살펴봅니다.<br />이름을 바꾸면 두 사람 모두에게 바뀌어요.</p>
           </div>
           <div className={`household-card${editingHousehold ? ' is-editing' : ''}`}>
             <div className="household-members">

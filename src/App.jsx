@@ -19,11 +19,11 @@ import {
 } from './services/expense.js';
 import BrandMark from './components/common/BrandMark.jsx';
 import ScrollToTop from './components/common/ScrollToTop.jsx';
+import Splash from './components/common/Splash.jsx';
 
 const App = () => {
   const [session, setSession] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
-  const [contextLoading, setContextLoading] = useState(false);
   const [householdContext, setHouseholdContext] = useState(null);
   const [contextError, setContextError] = useState('');
   const [expenses, setExpenses] = useState([]);
@@ -31,6 +31,7 @@ const App = () => {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [dialogDate, setDialogDate] = useState(null);
   const [toast, setToast] = useState('');
+  const [splashVisible, setSplashVisible] = useState(true);
   const toastTimerRef = useRef(null);
 
   const notify = useCallback((message) => {
@@ -72,6 +73,14 @@ const App = () => {
   }, [notify]);
 
   const userId = session?.user?.id || null;
+  // 스플래시: 로그인 확인 → (로그인했으면) 가계부 불러오기가 끝날 때까지.
+  // contextLoading만 보면 두 단계 사이에 잠깐 false가 되므로 결과(householdContext)로 판단해요.
+  const booting = authLoading || Boolean(userId && !householdContext && !contextError);
+  const handleSplashFinished = useCallback(() => setSplashVisible(false), []);
+
+  useEffect(() => {
+    if (booting) setSplashVisible(true);
+  }, [booting]);
 
   const loadWorkspace = useCallback(async () => {
     if (!userId) {
@@ -80,7 +89,6 @@ const App = () => {
       setContextError('');
       return;
     }
-    setContextLoading(true);
     setContextError('');
     try {
       const nextContext = await getMyHouseholdContext(userId);
@@ -94,8 +102,6 @@ const App = () => {
     } catch (err) {
       setContextError(err.message);
       notify(err.message);
-    } finally {
-      setContextLoading(false);
     }
   }, [userId, notify]);
 
@@ -205,13 +211,10 @@ const App = () => {
     );
   }
 
-  if (authLoading || (userId && contextLoading && !householdContext)) {
+  if (booting || splashVisible) {
     return (
       <div className="entry-shell">
-        <div className="loading-card" role="status" aria-live="polite">
-          <BrandMark />
-          <p>가계부를 불러오는 중…</p>
-        </div>
+        <Splash stage={authLoading ? 0 : 1} done={!booting} onFinished={handleSplashFinished} />
         <Toast message={toast} />
       </div>
     );

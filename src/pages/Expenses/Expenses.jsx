@@ -1,17 +1,20 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import AppShell from '../../components/layout/AppShell.jsx';
 import Icon from '../../components/layout/Icon.jsx';
 import { categories } from '../../constants/categories.js';
 import ExpenseDayList from '../../components/expense/ExpenseDayList.jsx';
 import { formatCurrency } from '../../utils/currency.js';
-import { getCurrentMonth, getMonthOptions } from '../../utils/month.js';
+import { getCurrentMonth, getMonthOptions, getDataDateRange } from '../../utils/month.js';
 import MonthNav from '../../components/common/MonthNav.jsx';
 import useRevealOnScroll from '../../hooks/useRevealOnScroll.js';
+import MonthCalendar from '../../components/common/MonthCalendar.jsx';
 
 const Expenses = ({ expenses, household, me, partner, onAddExpense, onEditExpense, onDeleteExpense }) => {
   const [month, setMonth] = useState(getCurrentMonth);
   const [category, setCategory] = useState('all');
   const [person, setPerson] = useState('all');
+  const [selectedDate, setSelectedDate] = useState(null);
+  const changeMonth = (value) => { setMonth(value); setSelectedDate(null); };
 
   const filtered = useMemo(() => [...expenses]
     .filter((expense) => expense.date.startsWith(month))
@@ -25,19 +28,48 @@ const Expenses = ({ expenses, household, me, partner, onAddExpense, onEditExpens
 
   const historyRef = useRevealOnScroll([filtered]);
 
+  // PC 왼쪽 달력: 카테고리·사람 필터를 따른 날짜별 합계와 기록한 사람
+  const { dayTotals, dayPeople } = useMemo(() => {
+    const totals = {};
+    const people = {};
+    expenses
+      .filter((expense) => (category === 'all' || expense.category === category) && (person === 'all' || expense.person === person))
+      .forEach((expense) => {
+        totals[expense.date] = (totals[expense.date] || 0) + expense.amount;
+        (people[expense.date] ||= {})[expense.person] = true;
+      });
+    return { dayTotals: totals, dayPeople: people };
+  }, [expenses, category, person]);
+
+  // 달력에서 날짜를 고르면 오른쪽 목록을 그날(없으면 그 전 가장 가까운 날)로 옮겨요.
+  const selectDate = (date) => {
+    if (date && !date.startsWith(month)) setMonth(date.slice(0, 7));
+    setSelectedDate(date);
+  };
+  useEffect(() => {
+    if (!selectedDate || !historyRef.current) return;
+    const days = [...historyRef.current.querySelectorAll('.history-day[data-date]')];
+    const target = days.find((node) => node.dataset.date <= selectedDate) || days[days.length - 1];
+    if (!target) return;
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+  }, [selectedDate, month]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const myName = me?.nickname || '나';
   const partnerName = partner?.nickname || '상대방';
 
   return (
     <AppShell household={household} me={me} partner={partner}>
-      <div className="dashboard inner-page">
+      <div className="dashboard inner-page expenses-page is-split">
+        {/* PC(넓은 화면)에서만 두 칸: 왼쪽(스크롤해도 붙어 있음) 월 이동·요약·필터·달력, 오른쪽 날짜별 목록 */}
+        <div className="split-main">
         <header className="page-header">
           <div>
             <div className="eyebrow"><span className="live-dot" /> 함께 보는 기록</div>
             <h1>지출 내역</h1>
             <p>각자 쓴 돈을 날짜별로 확인해요.</p>
           </div>
-          <MonthNav months={months} value={month} onChange={setMonth} />
+          <MonthNav months={months} value={month} onChange={changeMonth} />
         </header>
 
         <div className="expense-summary">
@@ -65,6 +97,12 @@ const Expenses = ({ expenses, household, me, partner, onAddExpense, onEditExpens
           <button className="filter-reset" onClick={() => { setCategory('all'); setPerson('all'); }}>초기화</button>
         </section>
 
+        <section className="calendar-section expenses-calendar" aria-label="달력">
+          <MonthCalendar alwaysExpanded month={month} months={months} dateRange={getDataDateRange(expenses)} onMonthChange={changeMonth} dayTotals={dayTotals} dayPeople={dayPeople} selectedDate={selectedDate} onSelect={selectDate} />
+        </section>
+        </div>
+
+        <div className="split-side">
         <section ref={historyRef} className="expense-history" aria-label="날짜별 지출 목록">
           {Object.keys(grouped).length ? (
             <ExpenseDayList days={Object.entries(grouped)} showGaps onEditExpense={onEditExpense} onDeleteExpense={onDeleteExpense} />
@@ -82,6 +120,7 @@ const Expenses = ({ expenses, household, me, partner, onAddExpense, onEditExpens
           <span>본인 지출은 수정·삭제할 수 있어요.</span>
           <span>상대방 기록은 함께 확인만 가능해요.</span>
         </footer>
+        </div>
       </div>
       <button className="add-expense" aria-label="지출 추가" onClick={onAddExpense}><Icon name="plus" size={22} /><span>지출 기록</span></button>
     </AppShell>

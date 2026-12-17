@@ -12,7 +12,11 @@
   --color-odometer: #141514;
   --color-sunday: #c63a33; // 달력 일요일
   --color-saturday: #2459b3; // 달력 토요일
-  --mobile-nav-height: 74px;
+  --mobile-nav-height: 88px; // 하단 메뉴 전체 높이(아래 안쪽 여백 포함, safe-area 제외)
+  --mobile-nav-pad-bottom: 12px; // 하단 메뉴 아래 안쪽 여백
+  --split-width: 960px; // PC 두 칸 전체 폭
+  --split-gap: 48px;
+  --split-calendar-day-height: 64px; // PC 지출 내역 왼쪽 달력 칸 높이
   --color-partner-row: rgba(38, 42, 40, .045);
   // 리디자인(벤치마킹 구조) 때 추가한 의미 기반 토큰. 새 스타일은 이 토큰을 써요.
   --color-text-strong: var(--color-odometer); // 총액, 오늘 원
@@ -40,6 +44,10 @@
   --radius-md: 13px;
   --radius-lg: 20px;
   --shadow-float: 0 9px 28px rgba(37, 47, 40, .13);
+  --splash-logo-width: min(40vw, 160px); // 스플래시 심볼 폭(진행 막대도 같은 폭)
+  --splash-bar-height: 4px;
+  --color-progress-track: var(--color-surface-muted);
+  --color-progress-fill: var(--color-primary);
   --font-size-xs: 12px;
   --font-size-sm: 14px;
   --font-size-md: 16px;
@@ -63,3 +71,6 @@
 @ink: #262a28;
 @green: #386b58;
 @line: #e9e8e1;
+
+// PC 두 칸 레이아웃이 켜지는 폭
+@split-up: ~"(min-width: 1200px)";

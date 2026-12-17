@@ -123,6 +123,22 @@
 
 CSS(`@media (prefers-reduced-motion: reduce)`)와 JS(`matchMedia`, `useRevealOnScroll`·`ExpenseDialog`·월 선택 시트·총액 요약) 양쪽에서 처리합니다. 새 애니메이션을 넣으면 두 곳 모두 확인합니다.
 
+### 3.10 스플래시
+
+- 앱 시작 시 로그인 확인 → 가계부 불러오기가 끝날 때까지 보여줍니다. 스플래시·로그인 화면 높이는 `100dvh`(미지원 브라우저는 `100svh`→`100vh`)로 세로 가운데 정렬합니다.
+- 심볼 폭 `--splash-logo-width`(화면 폭 40%, 최대 160px). 심볼 아래 폭의 0.2배 간격 → 같은 폭의 진행 막대(`--splash-bar-height` 4px) → 16px 아래 `가계부를 불러오는 중…`.
+- 진행 막대는 단계별 상한(로그인 확인 45%, 불러오기 90%)까지 천천히 차고, 끝나면 100%까지 채운 뒤 첫 화면으로 넘어갑니다. 모션 줄이기면 바로 넘어갑니다.
+
+### 3.11 PC 두 칸 레이아웃
+
+- `@split-up`(1200px 이상)에서만 대시보드·지출 내역을 `--split-width`(960px) 가운데 두 칸(`--split-gap` 48px)으로 나눕니다. 그보다 좁으면 지금처럼 한 칸입니다.
+- 대시보드: 왼쪽 머리말·총액·각자 칸·달력 / 오른쪽 최근 지출·어디에 썼을까요.
+- 지출 내역: 왼쪽 머리말·요약·필터·늘 펼친 달력(`alwaysExpanded`)이 스크롤해도 붙어 있고 / 오른쪽 날짜별 목록. 달력 날짜를 누르면 목록이 그날(없으면 그 전 가장 가까운 날)로 이동합니다. 모바일·태블릿 지출 내역엔 달력이 없습니다.
+
+### 3.12 모바일 하단 메뉴
+
+- 전체 높이 `--mobile-nav-height`(88px) 안에 아래 안쪽 여백 `--mobile-nav-pad-bottom`(12px), 그 아래 safe-area를 더합니다.
+
 ## 4. 문구 규칙
 
 - 좌상단: `커플 가계부 잉꼬`
@@ -136,5 +152,6 @@ CSS(`@media (prefers-reduced-motion: reduce)`)와 JS(`matchMedia`, `useRevealOnS
 - 확정본: option-02 (크림색 둥근 사각형 + 초록 선화 잉꼬 + 코랄 하트)
 - `public/favicon.ico` (16·32·48, 모서리 투명), `public/icons/icon-16·32·48·192·512.png`, `public/apple-touch-icon.png` (180, 불투명)
 - `public/brand/symbol.webp`: 헤더 심볼 + `커플 가계부 잉꼬` 문구
+- `public/brand/symbol-splash.webp`: 스플래시 큰 심볼(320px, `icon-512.png`에서 배경을 투명하게 뽑음)
 - `public/brand/logo-horizontal.webp`: 로그인 가로형 로고(영문 Lovebird) + 아래 `커플 가계부 잉꼬`
 - SVG 래퍼 대신 WEBP 사용. manifest 이름 `잉꼬`. 로고는 테마와 상관없이 같은 파일을 씁니다(어두운 테마에서 배경이 안 맞으면 그때 별도 파일 검토).
