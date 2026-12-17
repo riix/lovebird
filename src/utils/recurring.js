@@ -11,14 +11,14 @@ export const getRecurringDate = (month, day) => {
 
 // 고정 지출 규칙으로 그 달에 나갈 예정 항목을 만들어요(지출 목록과 같은 모양, planned: true).
 // 금액·메모·카테고리는 규칙 값 = 가장 최근 반복 항목의 값이에요. 이미 그 달까지 기록한 규칙은 빼요.
-// 반복일 순서(같은 날이면 금액 큰 순)로 돌려줘요.
-export const getPlannedExpenses = (rules, month, { currentUserId, profilesById = {} } = {}) => rules
+// 반복일 순서(같은 날이면 금액 큰 순)로 돌려줘요. after(YYYY-MM-DD)를 주면 그 날 뒤의 반복일만 남겨요.
+export const getPlannedExpenses = (rules, month, { currentUserId, profilesById = {}, after = '' } = {}) => rules
   .filter((rule) => !rule.lastMonth || rule.lastMonth < month)
   .map((rule) => {
     const isMine = rule.userId === currentUserId;
     const categoryLabel = getCategory(rule.category).label;
     return {
-      id: `planned-${rule.id}`,
+      id: `planned-${rule.id}-${month}`,
       planned: true,
       userId: rule.userId,
       person: isMine ? 'me' : 'partner',
@@ -34,4 +34,5 @@ export const getPlannedExpenses = (rules, month, { currentUserId, profilesById =
       recurring: { ...rule, isLatest: false },
     };
   })
+  .filter((expense) => expense.date > after)
   .sort((a, b) => a.date.localeCompare(b.date) || b.amount - a.amount);

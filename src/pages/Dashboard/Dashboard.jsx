@@ -102,7 +102,7 @@ const RecordAge = ({ days }) => {
   return <span className="total-person-age">기록한지 {days}일 지났어요</span>;
 };
 
-const Dashboard = ({ expenses, plannedExpenses = [], household, me, partner, onAddExpense, onEditExpense, onDeleteExpense, onStopRecurring }) => {
+const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], household, me, partner, onAddExpense, onEditExpense, onDeleteExpense, onStopRecurring }) => {
   const [month, setMonth] = useState(getCurrentMonth);
   const [selectedDate, setSelectedDate] = useState(null);
   const changeMonth = (value) => { setMonth(value); setSelectedDate(null); };
@@ -124,6 +124,10 @@ const Dashboard = ({ expenses, plannedExpenses = [], household, me, partner, onA
   const partnerAmount = stats.people.partner || 0;
   const minePercent = stats.total ? Math.round((meAmount / stats.total) * 100) : 0;
   const partnerPercent = stats.total ? 100 - minePercent : 0;
+  // 나갈 예정: 다음 달 미리 보기용(plannedExpenses)과 이번 달 남은 반복일(remaining). 달력은 둘 다 흐리게 보여줘요.
+  const plannedExpenses = allPlanned.filter((expense) => isFutureMonth(expense.date.slice(0, 7)));
+  const remaining = allPlanned.filter((expense) => expense.date.startsWith(getCurrentMonth()));
+  const remainingTotal = remaining.reduce((sum, expense) => sum + expense.amount, 0);
   const sorted = [...stats.expenses]
     .sort((a, b) => `${b.date} ${b.createdAt || b.time}`.localeCompare(`${a.date} ${a.createdAt || a.time}`));
   // 날짜별 합계(달력 날짜 아래, 지출 목록 날짜 머리말)
@@ -154,7 +158,7 @@ const Dashboard = ({ expenses, plannedExpenses = [], household, me, partner, onA
   const isPlanned = isFutureMonth(month);
   const plannedTotal = plannedExpenses.reduce((sum, expense) => sum + expense.amount, 0);
   const plannedTotals = {};
-  plannedExpenses.forEach((expense) => { plannedTotals[expense.date] = (plannedTotals[expense.date] || 0) + expense.amount; });
+  allPlanned.forEach((expense) => { plannedTotals[expense.date] = (plannedTotals[expense.date] || 0) + expense.amount; });
   const plannedDays = plannedExpenses.reduce((result, expense) => { (result[expense.date] ||= []).push(expense); return result; }, {});
   const summaryLines = [{ key: 'trend', node: <TotalTrend result={totalTrend} /> }];
   if (topCategory) {
@@ -241,6 +245,9 @@ const Dashboard = ({ expenses, plannedExpenses = [], household, me, partner, onA
             <button type="button" className="text-link category-jump" onClick={scrollToCategories}>어디에 썼을까요<Icon name="chevronDown" size={16} strokeWidth={2.2} /></button>
           </div>
           <SummaryTicker key={month} lines={summaryLines} />
+          {isCurrentMonth && remaining.length > 0 && (
+            <p className="total-remaining">남은 고정 지출 <em>{formatCurrency(remainingTotal)}원</em> · {remaining.length}건</p>
+          )}
           <div className="total-split">
             <div className="total-person is-mine">
               <span className="total-person-name"><i />{myName}</span>

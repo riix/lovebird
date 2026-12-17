@@ -21,6 +21,8 @@
   &.is-static { height: auto; p { animation: none; } }
 }
 @keyframes summary-up { from { opacity: 0; transform: translateY(100%); } }
+// 이번 달 남은 고정 지출(총액에는 넣지 않은 예정 금액): 요약 아래 작게, 흐리게
+.total-remaining { margin: var(--spacing-xs) 0 0; color: var(--color-text-muted); font-size: var(--font-size-xs); em { font-style: normal; font-weight: 700; color: var(--color-text); } }
 
 /* 각자 칸: 작게, 옅은 나/상대방 색 */
 .total-split { display: grid; grid-template-columns: 1fr 1fr; gap: var(--spacing-sm); margin-top: var(--spacing-md); }

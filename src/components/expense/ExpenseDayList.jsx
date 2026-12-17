@@ -68,7 +68,7 @@ const RecurringMark = ({ recurring, label, onStop }) => {
 
 // 대시보드 지출 목록과 지출 내역 페이지가 함께 쓰는 날짜별 지출 묶음.
 // '12. 16(수) · 오늘' 머리말(오른쪽에 그날 합계) 아래로 항목: 카테고리 아이콘, 메모, '●이름 · 카테고리 18:38', 금액.
-// 본인 지출은 수정·삭제할 수 있어요. planned(다음 달 예정 고정 지출) 항목은 흐리게, 본인 것은 '수정·반복 끄기', 상대방 것은 ↻ 말풍선(끄기)만.
+// 본인 지출은 수정·삭제할 수 있어요. planned(이번 달 남은·다음 달 예정 고정 지출) 항목은 흐리게, 본인 것은 '수정·반복 끄기', 상대방 것은 ↻ 말풍선(끄기)만.
 // days: [[date, rows], ...] 최신 날짜부터. dayTotals: 날짜별 합계(없으면 rows 합계).
 // data-reveal: 감싼 쪽이 useRevealOnScroll로 화면에 들어올 때 차례로 떠오르게 해요(대시보드·지출 내역 공통).
 const ExpenseDayList = ({ days, dayTotals = {}, showGaps = false, onEditExpense, onDeleteExpense, onStopRecurring }) => {
@@ -91,9 +91,13 @@ const ExpenseDayList = ({ days, dayTotals = {}, showGaps = false, onEditExpense,
   return (
     <>
       {days.map(([date, rows], index) => {
-        const gapLabel = showGaps && index > 0 ? getGapLabel(days[index - 1][0], date) : null;
-        const total = dayTotals[date] ?? rows.reduce((sum, item) => sum + item.amount, 0);
+        // 나갈 예정만 있는 날(이번 달 남은 반복일)은 '예정'으로 표시하고, 그 앞뒤로 빈 날 구간을 붙이지 않아요.
+        const plannedOnly = rows.every((item) => item.planned);
+        const newerPlannedOnly = index > 0 && days[index - 1][1].every((item) => item.planned);
+        const gapLabel = showGaps && index > 0 && !plannedOnly && !newerPlannedOnly ? getGapLabel(days[index - 1][0], date) : null;
+        const total = dayTotals[date] ?? rows.reduce((sum, item) => sum + (plannedOnly || !item.planned ? item.amount : 0), 0);
         const heading = formatDayHeading(date);
+        if (plannedOnly && showGaps) heading.relative = '나갈 예정';
         return (
           <Fragment key={date}>
             {gapLabel && <div className="history-gap" role="separator" data-reveal><b aria-hidden="true">...</b><span>{gapLabel}</span></div>}
