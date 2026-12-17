@@ -22,7 +22,12 @@
 }
 @keyframes summary-up { from { opacity: 0; transform: translateY(100%); } }
 // 이번 달 남은 고정 지출(총액에는 넣지 않은 예정 금액): 요약 아래 작게, 흐리게
-.total-remaining { margin: var(--spacing-xs) 0 0; color: var(--color-text-muted); font-size: var(--font-size-xs); em { font-style: normal; font-weight: 700; color: var(--color-text); } }
+.total-remaining { display: inline-flex; max-width: 100%; align-items: center; gap: 2px; margin: var(--spacing-xs) 0 0; padding: 0; border: 0; background: none; color: var(--color-text-muted); font: inherit; font-size: var(--font-size-xs); text-align: left; cursor: pointer;
+  > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  em { font-style: normal; font-weight: 700; color: var(--color-text); }
+  svg { flex: 0 0 auto; }
+  &:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: var(--radius-sm); }
+}
 
 /* 각자 칸: 작게, 옅은 나/상대방 색 */
 .total-split { display: grid; grid-template-columns: 1fr 1fr; gap: var(--spacing-sm); margin-top: var(--spacing-md); }

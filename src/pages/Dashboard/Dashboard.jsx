@@ -5,7 +5,8 @@ import Icon from '../../components/layout/Icon.jsx';
 import { categories, getCategory } from '../../constants/categories.js';
 import { formatCurrency, formatWon, formatWonShort, formatWonApprox } from '../../utils/currency.js';
 import { getExpenseStats, getCategoryComparison, getTotalComparison, getDaysSinceLastRecord, getMonthInsights } from '../../utils/expenseStats.js';
-import { getCurrentMonth, formatShortMonth, getMonthOptions, getDataDateRange, getExpenseDateRange, isFutureMonth } from '../../utils/month.js';
+import { getCurrentMonth, formatShortMonth, getMonthOptions, getDataDateRange, getExpenseDateRange, isFutureMonth, localToday } from '../../utils/month.js';
+import FixedExpenseSheet from '../../components/expense/FixedExpenseSheet.jsx';
 import MonthNav from '../../components/common/MonthNav.jsx';
 import ExpenseDayList from '../../components/expense/ExpenseDayList.jsx';
 import useRevealOnScroll from '../../hooks/useRevealOnScroll.js';
@@ -102,15 +103,27 @@ const RecordAge = ({ days }) => {
   return <span className="total-person-age">기록한지 {days}일 지났어요</span>;
 };
 
+// 총액 아래 다음 고정 지출 한 줄: '3일 뒤 관리비 414,370원이 나가요 · 남은 2건 ›'. 누르면 이번 달 고정 지출 시트.
+const DAY_MS = 86400000;
+const formatDaysUntil = (date) => {
+  const days = Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${localToday()}T00:00:00Z`)) / DAY_MS);
+  if (days <= 0) return '오늘';
+  if (days === 1) return '내일';
+  return `${days}일 뒤`;
+};
+const NextFixed = ({ next, count, onOpen }) => (
+  <button type="button" className="total-remaining" onClick={onOpen} aria-haspopup="dialog">
+    <span><em>{formatDaysUntil(next.date)}</em> {next.merchant} {formatCurrency(next.amount)}원이 나가요{count > 1 && <> · 남은 {count}건</>}</span>
+    <Icon name="chevronRight" size={14} strokeWidth={2.2} />
+  </button>
+);
+
 const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], household, me, partner, onAddExpense, onEditExpense, onDeleteExpense, onStopRecurring }) => {
   const [month, setMonth] = useState(getCurrentMonth);
   const [selectedDate, setSelectedDate] = useState(null);
+  const [fixedOpen, setFixedOpen] = useState(false);
   const changeMonth = (value) => { setMonth(value); setSelectedDate(null); };
-  // 달력 줄에서 다른 달 날짜를 고르면 그 달로 함께 옮겨요.
-  const selectDate = (date) => {
-    if (date && !date.startsWith(month)) setMonth(date.slice(0, 7));
-    setSelectedDate(date);
-  };
+  const selectDate = setSelectedDate;
   const stats = getExpenseStats(expenses, month);
   const comparison = getCategoryComparison(expenses, month);
   const totalTrend = getTotalComparison(expenses, month);
@@ -127,7 +140,10 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], household, me, 
   // 나갈 예정: 다음 달 미리 보기용(plannedExpenses)과 이번 달 남은 반복일(remaining). 달력은 둘 다 흐리게 보여줘요.
   const plannedExpenses = allPlanned.filter((expense) => isFutureMonth(expense.date.slice(0, 7)));
   const remaining = allPlanned.filter((expense) => expense.date.startsWith(getCurrentMonth()));
-  const remainingTotal = remaining.reduce((sum, expense) => sum + expense.amount, 0);
+  // 이번 달 자동 기록된 고정 지출(반복일 순): 고정 지출 시트의 '나갔어요'
+  const fixedDone = expenses
+    .filter((expense) => expense.recurringId && expense.date.startsWith(getCurrentMonth()))
+    .sort((a, b) => a.date.localeCompare(b.date) || b.amount - a.amount);
   const sorted = [...stats.expenses]
     .sort((a, b) => `${b.date} ${b.createdAt || b.time}`.localeCompare(`${a.date} ${a.createdAt || a.time}`));
   // 날짜별 합계(달력 날짜 아래, 지출 목록 날짜 머리말)
@@ -245,9 +261,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], household, me, 
             <button type="button" className="text-link category-jump" onClick={scrollToCategories}>어디에 썼을까요<Icon name="chevronDown" size={16} strokeWidth={2.2} /></button>
           </div>
           <SummaryTicker key={month} lines={summaryLines} />
-          {isCurrentMonth && remaining.length > 0 && (
-            <p className="total-remaining">남은 고정 지출 <em>{formatCurrency(remainingTotal)}원</em> · {remaining.length}건</p>
-          )}
+          {isCurrentMonth && remaining.length > 0 && <NextFixed next={remaining[0]} count={remaining.length} onOpen={() => setFixedOpen(true)} />}
           <div className="total-split">
             <div className="total-person is-mine">
               <span className="total-person-name"><i />{myName}</span>
@@ -335,6 +349,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], household, me, 
         )}
         </div>
       </div>
+      {fixedOpen && <FixedExpenseSheet month={getCurrentMonth()} done={fixedDone} upcoming={remaining} onClose={() => setFixedOpen(false)} />}
       <button className="add-expense" aria-label="지출 추가" onClick={() => onAddExpense()}><Icon name="plus" size={22} /><span>지출 기록</span></button>
     </AppShell>
   );

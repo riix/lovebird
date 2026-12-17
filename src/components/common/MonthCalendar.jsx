@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import Icon from '../layout/Icon.jsx';
 import { formatCurrency } from '../../utils/currency.js';
 
@@ -61,21 +61,16 @@ const DayCell = ({ date, today, thisWeek, selectedDate, dayTotals, dayPeople, pl
   );
 };
 
-// 접힌 달력: 갈 수 있는 모든 달의 날짜가 한 줄로 이어져 가로로 흘러가요(하루 단위로 멈춤).
-// 화면 가운데 날짜의 달이 바뀌면 그 달로 따라가요. 처음엔 고른 날 > 오늘 > 1일이 있는 주의 일요일부터 보여요.
-const DayStrip = ({ month, months, onMonthChange, selectedDate, onSelect, cellProps, isOutside }) => {
+// 접힌 달력: 고른 달의 1일~말일만 한 줄로 이어져 가로로 흘러가요(하루 단위로 멈춤).
+// 앞뒤 달로는 넘어가지 않고 1일·말일에서 멈춰요. 달은 위쪽 '< 12월 >'로만 바꿔요.
+// 처음엔 고른 날 > 오늘 > 1일이 있는 주의 일요일부터 보여요(1일·말일 끝을 넘지 않게).
+const DayStrip = ({ month, selectedDate, onSelect, cellProps, isOutside }) => {
   const scroller = useRef(null);
-  const fromStrip = useRef(null); // 줄을 넘기다 바뀐 달이면 다시 맞춰 스크롤하지 않아요.
   const drag = useRef(null);
   const lastDrag = useRef(0);
-  const ignoreScrollUntil = useRef(0); // 달을 바꿔 코드로 옮긴 스크롤은 '가운데 날짜 따라가기'로 치지 않아요.
   const { today } = cellProps;
-  const oldest = months[months.length - 1] || month;
-  const newest = months[0] || month;
-  const startTime = toUtc(`${oldest < month ? oldest : month}-01`);
-  const first = startTime - weekdayOf(fromUtc(startTime)) * DAY_MS;
-  const endDate = lastDateOf(newest > month ? newest : month);
-  const last = toUtc(endDate) + (6 - weekdayOf(endDate)) * DAY_MS;
+  const first = toUtc(`${month}-01`);
+  const last = toUtc(lastDateOf(month));
   const days = [];
   for (let time = first; time <= last; time += DAY_MS) days.push(fromUtc(time));
   const todayTime = toUtc(today);
@@ -86,34 +81,10 @@ const DayStrip = ({ month, months, onMonthChange, selectedDate, onSelect, cellPr
   useLayoutEffect(() => {
     const node = scroller.current;
     if (!node) return;
-    if (fromStrip.current === month) { fromStrip.current = null; return; }
     const focus = selectedDate?.startsWith(month) ? selectedDate : today.startsWith(month) ? today : `${month}-01`;
     const index = (toUtc(focus) - first) / DAY_MS - weekdayOf(focus);
-    ignoreScrollUntil.current = Date.now() + 300;
-    node.scrollLeft = Math.max(0, index) * cellWidth();
+    node.scrollLeft = Math.min(Math.max(0, index), days.length - 7) * cellWidth();
   }, [month]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // 멈추면 가운데(넷째 칸) 날짜의 달로 따라가요.
-  useEffect(() => {
-    const node = scroller.current;
-    if (!node) return undefined;
-    let timer;
-    const settle = () => {
-      const index = Math.round(node.scrollLeft / cellWidth()) + 3;
-      const target = days[Math.min(index, days.length - 1)]?.slice(0, 7);
-      if (target && target !== month && months.includes(target)) {
-        fromStrip.current = target;
-        onMonthChange(target);
-      }
-    };
-    const onScroll = () => {
-      window.clearTimeout(timer);
-      if (Date.now() < ignoreScrollUntil.current) return;
-      timer = window.setTimeout(settle, 140);
-    };
-    node.addEventListener('scroll', onScroll, { passive: true });
-    return () => { node.removeEventListener('scroll', onScroll); window.clearTimeout(timer); };
-  });
 
   // 데스크톱: 마우스로 끌어서 넘기기(끄는 동안은 스냅을 끄고, 놓으면 가까운 날짜에 멈춰요)
   const onPointerDown = (event) => {
@@ -139,7 +110,6 @@ const DayStrip = ({ month, months, onMonthChange, selectedDate, onSelect, cellPr
 
   const select = (date) => {
     if (Date.now() - lastDrag.current < 250) return;
-    if (date && !date.startsWith(month)) fromStrip.current = date.slice(0, 7);
     onSelect(date);
   };
 
@@ -177,7 +147,7 @@ const DayStrip = ({ month, months, onMonthChange, selectedDate, onSelect, cellPr
 
 // 숫자만 있는 달력: 날짜 아래 기록한 사람 점과 그날 합계. 오늘은 검정 원, 고른 날은 초록 원,
 // 지나지 않은 날·지출 없는 날은 흐리게, 이번 주는 옅은 줄.
-// 기본은 접힘(가로로 흐르는 날짜 줄), 화살표로 펼치면 한 달 칸이고 좌우로 넘기면 앞뒤 달로 가요.
+// 기본은 접힘(고른 달 1일~말일이 가로로 흐르는 날짜 줄), 화살표로 펼치면 한 달 칸이고 좌우로 넘기면 앞뒤 달로 가요.
 // alwaysExpanded: 늘 펼친 한 달 칸으로만 보여요(접기 버튼 없음, PC 지출 내역 왼쪽).
 // months: 갈 수 있는 달(최신순, 고정 지출이 있으면 다음 달 포함). plannedTotals: 다음 달 반복일별 예정 합계. dateRange: 고를 수 있는 날({ min, max }), 밖의 날은 흐리게 막아요. dayTotals·dayPeople: 날짜별 합계와 기록한 사람({ me, partner }).
 const MonthCalendar = ({ month, months = [], dateRange, onMonthChange, dayTotals, dayPeople = {}, plannedTotals = {}, selectedDate, onSelect, alwaysExpanded = false }) => {
@@ -249,7 +219,7 @@ const MonthCalendar = ({ month, months = [], dateRange, onMonthChange, dayTotals
   return (
     <div className={`month-calendar${collapsed ? ' is-collapsed' : ''}`}>
       {collapsed ? (
-        <DayStrip month={month} months={months} onMonthChange={onMonthChange} selectedDate={selectedDate} onSelect={onSelect} cellProps={cellProps} isOutside={isOutside} />
+        <DayStrip key={month} month={month} selectedDate={selectedDate} onSelect={onSelect} cellProps={cellProps} isOutside={isOutside} />
       ) : (
         <div
           className="calendar-grid"
