@@ -2,6 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import AppShell from '../../components/layout/AppShell.jsx';
 import Icon from '../../components/layout/Icon.jsx';
 import ToolHeader from './ToolHeader.jsx';
+import Collapse from '../../components/tools/Collapse.jsx';
+import RollingNumber from '../../components/common/RollingNumber.jsx';
+import { fadeReset } from '../../utils/motion.js';
 import ConfirmDialog from '../../components/common/ConfirmDialog.jsx';
 import { MAX_PEOPLE, MIN_PEOPLE, minTransfers, shareText, summarize } from '../../utils/split.js';
 
@@ -53,6 +56,11 @@ const Split = ({ household, me, partner, onRecordAmount }) => {
   const [copied, setCopied] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const copiedTimer = useRef(null);
+  const bodyRef = useRef(null);
+  // 처음 그린 뒤부터 새 줄은 펼치며 나타나요. 빼는 줄은 접힌 뒤에 목록에서 빠져요.
+  const [ready, setReady] = useState(false);
+  const [leaving, setLeaving] = useState([]);
+  useEffect(() => { setReady(true); }, []);
   const { people, places } = setup;
 
   useEffect(() => { localStorage.setItem(STORAGE_KEY, JSON.stringify(setup)); }, [setup]);
@@ -68,6 +76,10 @@ const Split = ({ household, me, partner, onRecordAmount }) => {
   const addPerson = () => setSetup((current) => (current.people.length >= MAX_PEOPLE ? current : {
     ...current, people: [...current.people, { id: `p${current.seq}`, name: '' }], seq: current.seq + 1,
   }));
+  const leave = (id) => setLeaving((current) => (current.includes(id) ? current : [...current, id]));
+  const left = (id) => setLeaving((current) => current.filter((item) => item !== id));
+  const leavingPeople = people.filter((person) => leaving.includes(person.id)).length;
+  const leavingPlaces = places.filter((place) => leaving.includes(place.id)).length;
   const removePerson = (id) => setSetup((current) => {
     if (current.people.length <= MIN_PEOPLE) return current;
     const rest = current.people.filter((person) => person.id !== id);
@@ -129,6 +141,8 @@ const Split = ({ household, me, partner, onRecordAmount }) => {
   const fresh = defaultSetup(me, partner);
   const isDirty = JSON.stringify([people, places.map(({ id, ...rest }) => rest)]) !== JSON.stringify([fresh.people, fresh.places.map(({ id, ...rest }) => rest)]);
   const reset = () => {
+    fadeReset(bodyRef.current);
+    setLeaving([]);
     localStorage.removeItem(STORAGE_KEY);
     setSetup(defaultSetup(me, partner));
     setConfirmReset(false);
@@ -140,16 +154,16 @@ const Split = ({ household, me, partner, onRecordAmount }) => {
       <div className="dashboard inner-page split-page">
         <ToolHeader title="회비 계산기" onReset={() => setConfirmReset(true)} canReset={isDirty} />
 
-        <div className="split">
+        <div className="split" ref={bodyRef}>
           <section className="split-section">
             <div className="split-section-head"><h2>함께한 사람</h2><span>{people.length}명</span></div>
             <ul className="split-people">
               {people.map((person, i) => (
-                <li key={person.id}>
+                <Collapse as="li" key={person.id} appear={ready} leaving={leaving.includes(person.id)} onLeft={() => { removePerson(person.id); left(person.id); }}>
                   <input className="text-input" value={person.name} placeholder={`참여자${i + 1}`} aria-label={`참여자 ${i + 1} 이름`} onChange={(event) => renamePerson(person.id, event.target.value)} />
                   {US.includes(person.id) && <span className="split-us">우리</span>}
-                  <button type="button" className="split-remove" onClick={() => removePerson(person.id)} disabled={people.length <= MIN_PEOPLE} aria-label={`${labelOf(person.id)} 빼기`}><Icon name="close" size={16} strokeWidth={2.2} /></button>
-                </li>
+                  <button type="button" className="split-remove" onClick={() => leave(person.id)} disabled={people.length - leavingPeople <= MIN_PEOPLE || leaving.includes(person.id)} aria-label={`${labelOf(person.id)} 빼기`}><Icon name="close" size={16} strokeWidth={2.2} /></button>
+                </Collapse>
               ))}
             </ul>
             {people.length < MAX_PEOPLE && <button type="button" className="split-add" onClick={addPerson}><Icon name="plus" size={16} strokeWidth={2.4} />한 명 더</button>}
@@ -160,10 +174,10 @@ const Split = ({ household, me, partner, onRecordAmount }) => {
             {places.map((place, i) => {
               const memberCount = people.filter((person) => !place.excluded.includes(person.id)).length;
               return (
-                <div className="split-place" key={place.id}>
+                <Collapse className="split-place" key={place.id} appear={ready} leaving={leaving.includes(place.id)} onLeft={() => { removePlace(place.id); left(place.id); }}>
                   <div className="split-place-head">
                     <input className="text-input split-place-name" value={place.name} placeholder={`${i + 1}차`} aria-label={`${i + 1}번째 지출처 이름`} onChange={(event) => editPlace(place.id, { name: Array.from(event.target.value).slice(0, PLACE_MAX).join('') })} />
-                    {places.length > 1 && <button type="button" className="split-remove" onClick={() => removePlace(place.id)} aria-label={`${placeName(place, i)} 지우기`}><Icon name="close" size={16} strokeWidth={2.2} /></button>}
+                    {places.length - leavingPlaces > 1 && !leaving.includes(place.id) && <button type="button" className="split-remove" onClick={() => leave(place.id)} aria-label={`${placeName(place, i)} 지우기`}><Icon name="close" size={16} strokeWidth={2.2} /></button>}
                   </div>
                   <label className="split-amount">
                     <input inputMode="numeric" value={place.amount ? Number(place.amount).toLocaleString('ko-KR') : ''} placeholder="0" aria-label={`${placeName(place, i)} 금액`} onChange={(event) => setAmount(place, event.target.value)} />
@@ -173,7 +187,7 @@ const Split = ({ household, me, partner, onRecordAmount }) => {
                   <PeopleChips kind="payer" people={people} labelOf={labelOf} isOn={(id) => place.payer === id} onPick={(id) => editPlace(place.id, { payer: id })} />
                   <p className="split-label">함께한 사람 <span>{memberCount}명{place.amount ? ` · 1인 약 ${won(Math.round(Number(place.amount) / memberCount / 10) * 10)}` : ''}</span></p>
                   <PeopleChips kind="members" people={people} labelOf={labelOf} isOn={(id) => !place.excluded.includes(id)} onPick={(id) => toggleMember(place, id)} />
-                </div>
+                </Collapse>
               );
             })}
             <button type="button" className="split-add" onClick={addPlace}><Icon name="plus" size={16} strokeWidth={2.4} />지출처 추가</button>
@@ -190,7 +204,7 @@ const Split = ({ household, me, partner, onRecordAmount }) => {
                       <small>{row.paid ? `낸 돈 ${won(row.paid)}` : '낸 돈 없음'}</small>
                     </div>
                     <div className="split-share-amount">
-                      <b>{won(row.share)}</b>
+                      <b><RollingNumber key={row.share} text={row.share.toLocaleString('ko-KR')} />원</b>
                       <small className={row.balance > 0 ? 'is-get' : row.balance < 0 ? 'is-give' : ''}>{row.balance > 0 ? `받을 돈 ${won(row.balance)}` : row.balance < 0 ? `보낼 돈 ${won(-row.balance)}` : '정산 끝'}</small>
                     </div>
                   </li>
@@ -199,12 +213,12 @@ const Split = ({ household, me, partner, onRecordAmount }) => {
               <p className="split-label">이렇게 보내면 돼요 <span>{transfers.length ? `${transfers.length}번` : ''}</span></p>
               {transfers.length ? (
                 <ul className="split-transfers">
-                  {transfers.map((item) => (
-                    <li key={`${item.from}-${item.to}`}>
+                  {transfers.map((item, i) => (
+                    <li key={`${item.from}-${item.to}`} className="split-rise" style={{ animationDelay: `${i * 0.07}s` }}>
                       <b>{labelOf(item.from)}</b>
                       <Icon name="arrow" size={14} />
                       <b>{labelOf(item.to)}</b>
-                      <span>{won(item.amount)}</span>
+                      <span><RollingNumber key={item.amount} text={item.amount.toLocaleString('ko-KR')} />원</span>
                     </li>
                   ))}
                 </ul>

@@ -17,10 +17,11 @@
 @media (max-width: 760px) { .month-title { font-size: var(--font-size-xl); } }
 
 // 아래에서 올라오는 시트(BottomSheet 공용: 월 선택·고정 지출). 움직임은 JS 스프링(DESIGN.md 3.14).
-// 배경(scrim) 어둡기는 시트 위치를 따라가요. 높이는 화면의 4/5, 넘치면 시트 안에서 스크롤해요.
+// 배경(scrim) 어둡기는 시트 위치를 따라가요. 모든 시트 높이는 화면의 80%로 같고(내용이 적어도 같은 높이), 넘치면 시트 안에서 스크롤해요.
+// 키보드가 올라오면 보이는 영역(BottomSheet가 틀을 맞춰요)에서 조금 띄운 높이까지 줄어요.
 .sheet-backdrop { position: fixed; inset: 0; z-index: 25; display: flex; align-items: flex-end; justify-content: center; }
 .sheet-scrim { position: absolute; inset: 0; background: var(--color-overlay); backdrop-filter: var(--material-scrim-blur); -webkit-backdrop-filter: var(--material-scrim-blur); }
-.month-sheet { position: relative; display: flex; width: min(100%, 520px); height: 80vh; height: 80dvh; flex-direction: column; padding: var(--spacing-md) var(--spacing-lg) calc(var(--spacing-md) + env(safe-area-inset-bottom)); border-radius: var(--radius-lg) var(--radius-lg) 0 0; background: var(--color-surface); box-shadow: var(--shadow-sheet); touch-action: none; user-select: none; -webkit-user-select: none; }
+.month-sheet { position: relative; display: flex; width: min(100%, 520px); height: 80vh; height: min(80dvh, calc(100% - var(--spacing-lg))); flex-direction: column; padding: var(--spacing-md) var(--spacing-lg) calc(var(--spacing-md) + env(safe-area-inset-bottom)); border-radius: var(--radius-lg) var(--radius-lg) 0 0; background: var(--color-surface); box-shadow: var(--shadow-sheet); touch-action: none; user-select: none; -webkit-user-select: none; }
 // 손잡이: 잡고 끌어 내릴 수 있다는 표시
 .sheet-grabber { display: block; flex: 0 0 auto; width: var(--sheet-grabber-width); height: var(--sheet-grabber-height); margin: 0 auto var(--spacing-sm); border-radius: var(--sheet-grabber-height); background: var(--color-grabber); }
 // 모션 줄이기: 미끄러지지 않고 짧게 페이드
@@ -39,8 +40,7 @@
     &:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
   }
 }
-/* 이번 달 고정 지출 시트: 월 선택 시트와 같은 틀, 높이는 내용만큼(최대 화면 4/5) */
-.month-sheet.fixed-sheet { height: auto; max-height: 80vh; max-height: 80dvh; }
+/* 이번 달 고정 지출 시트: 월 선택 시트와 같은 틀 */
 .fixed-sheet-total { display: flex; align-items: baseline; justify-content: space-between; padding-bottom: var(--spacing-md); border-bottom: 1px solid var(--color-border);
   span { color: var(--color-text-muted); font-size: var(--font-size-sm); }
   b { color: var(--color-text-strong); font-size: var(--font-size-xl); font-weight: 800; small { margin-left: 2px; color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: 600; } }
