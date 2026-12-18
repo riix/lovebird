@@ -179,7 +179,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
   const sheetOccurrences = useMemo(() => (isCurrentMonth
     ? getOccurrences(anniversaries, today, addDays(today, SHEET_DAYS), holidayOption)
     : monthOccurrences), [anniversaries, isCurrentMonth, today, monthOccurrences, showHolidays]); // eslint-disable-line react-hooks/exhaustive-deps
-  const monthExpected = monthOccurrences.reduce((sum, item) => sum + (item.expectedAmount || 0), 0);
+  const monthExpected = monthOccurrences.reduce((sum, item) => sum + (item.date >= today ? item.expectedAmount || 0 : 0), 0);
   const spending = useMemo(() => getLinkedSpending(expenses, anniversaries), [expenses, anniversaries]);
   // 달력은 앞뒤 달로 넘어가니 앞뒤 1년치를 모아요.
   const dayAnniversaries = useMemo(() => groupByDate(getOccurrences(anniversaries, addDays(`${month}-01`, -400), addDays(`${month}-01`, 400), holidayOption)), [anniversaries, month, showHolidays]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -302,7 +302,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
         </section>
         )}
 
-        <AnniversaryStrip occurrences={stripOccurrences} today={today} isEmpty={isCurrentMonth && !anniversaries.length} onOpen={() => setAnniversaryOpen(true)} />
+        <AnniversaryStrip occurrences={stripOccurrences} today={today} spending={spending} isEmpty={isCurrentMonth && !anniversaries.length} onOpen={() => setAnniversaryOpen(true)} />
 
         <section className="calendar-section" aria-label={`${monthLabel} 달력`}>
           <MonthCalendar month={month} months={months} dateRange={getDataDateRange(expenses)} onMonthChange={changeMonth} dayTotals={dayTotals} dayPeople={dayPeople} plannedTotals={plannedTotals} dayAnniversaries={dayAnniversaries} selectedDate={selectedDate} onSelect={selectDate} />
