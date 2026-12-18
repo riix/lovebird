@@ -61,14 +61,17 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], household, me, p
       .sort((a, b) => b.amount - a.amount);
   }, [expenses, allPlanned, isPlanned, month, person, category]); // eslint-disable-line react-hooks/exhaustive-deps
   const chipTotal = chipRows.reduce((sum, item) => sum + item.amount, 0);
-  // 고른 칩이 줄 밖에 있으면(지출 내역에서 보기로 왔을 때 등) 보이게 옮겨요.
+  // 칩을 고르면(지출 내역에서 보기로 골라진 채 열릴 때도) 칩 줄이 부드럽게 움직여 고른 칩을 가운데쯤 보여줘요(DESIGN.md 3.16).
+  // 줄 끝에서는 더 못 가니 그만큼만. 모션 줄이기면 바로 옮겨요. PC 두 칸은 줄바꿈이라 스크롤할 게 없어요.
   const chipsRef = useRef(null);
   useEffect(() => {
-    const active = chipsRef.current?.querySelector('.category-chip.is-active');
-    if (!active || category === 'all') return;
     const box = chipsRef.current;
-    box.scrollTo({ left: Math.max(0, active.offsetLeft - box.clientWidth / 2 + active.offsetWidth / 2) });
-  }, [category]);
+    const active = box?.querySelector('.category-chip.is-active');
+    if (!active || box.scrollWidth <= box.clientWidth) return;
+    const left = Math.min(box.scrollWidth - box.clientWidth, Math.max(0, active.offsetLeft - box.clientWidth / 2 + active.offsetWidth / 2));
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    box.scrollTo({ left, behavior: reduce ? 'auto' : 'smooth' });
+  }, [category, chipRows.length]);
   const pickCategory = (id) => setCategory((current) => (current === id ? 'all' : id));
   const grouped = filtered.reduce((result, expense) => { (result[expense.date] ||= []).push(expense); return result; }, {});
 

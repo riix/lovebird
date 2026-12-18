@@ -56,8 +56,8 @@ const AppShell = ({ children, household, me, partner }) => {
         {children}
       </main>
       <nav className="mobile-nav" aria-label="모바일 메뉴">
-        {navItems.slice(0, 2).map((item) => <NavLink key={item.label} end={item.to === '/'} className={({ isActive }) => (isActive ? 'is-active' : undefined)} to={item.to}><Icon name={item.icon} size={26} /><span>{item.label}</span></NavLink>)}
-        <NavLink className={({ isActive }) => (isActive ? 'is-active' : undefined)} to="/settings"><Icon name="settings" size={26} /><span>설정</span></NavLink>
+        {navItems.slice(0, 2).map((item) => <NavLink key={item.label} end={item.to === '/'} className={({ isActive }) => (isActive ? 'is-active' : undefined)} to={item.to}>{({ isActive }) => <><Icon name={item.icon} size={26} filled={isActive} /><span>{item.label}</span></>}</NavLink>)}
+        <NavLink className={({ isActive }) => (isActive ? 'is-active' : undefined)} to="/settings">{({ isActive }) => <><Icon name="settings" size={26} filled={isActive} /><span>설정</span></>}</NavLink>
       </nav>
     </div>
   );

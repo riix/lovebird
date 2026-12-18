@@ -99,7 +99,8 @@
   .expenses-footer { padding-bottom: calc(var(--spacing-xl) + env(safe-area-inset-bottom)); }
   .mobile-nav { position: fixed; right: 0; bottom: 0; left: 0; z-index: 10; display: grid; height: calc(var(--mobile-nav-height) + env(safe-area-inset-bottom)); grid-template-columns: repeat(3, 1fr); padding: 0 0 calc(var(--mobile-nav-pad-bottom) + env(safe-area-inset-bottom)); border-top: 1px solid var(--material-bar-edge); background: var(--material-bar-bg); backdrop-filter: var(--material-bar-blur); -webkit-backdrop-filter: var(--material-bar-blur); }
   .mobile-nav a { display: flex; width: 100%; height: calc(var(--mobile-nav-height) - var(--mobile-nav-pad-bottom)); align-items: center; justify-content: center; flex-direction: column; gap: 4px; color: #929891; font-size: var(--font-size-xs); font-weight: 550; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; &:active { background: rgba(56,107,88,.06); } }
-  .mobile-nav a.is-active { color: var(--color-primary); font-weight: 700; }
+  // 지금 탭: 같은 아이콘의 채운 모양 + 진한 글자. 줄·배경 같은 다른 표시는 없어요(DESIGN.md 3.12).
+  .mobile-nav a.is-active { color: var(--color-text-strong); font-weight: 700; }
   .add-expense { right: 17px; bottom: calc(var(--mobile-nav-height) + 14px + env(safe-area-inset-bottom)); width: 49px; height: 49px; justify-content: center; padding: 0; border-radius: 50%; box-shadow: var(--shadow-float); }
   .add-expense span { position: absolute; overflow: hidden; width: 1px; height: 1px; clip: rect(0,0,0,0); }
 }
@@ -113,10 +114,10 @@
 }
 // 모션 줄이기(DESIGN.md 3.9): 미끄러짐·굴림·튕김은 모두 끄되, 창·시트·알림처럼 '나타나고 사라짐'을 알려야 하는 것은
 // 없애지 않고 짧은 페이드(.2s)로 바꿔요. 페이드로 바꾸는 요소는 아래 목록에서 빼고 따로 정해요.
-@reduced-fade: ~".sheet-scrim, .month-sheet, .dialog-backdrop, .confirm-dialog, .toast, .dialog-step, .recurring-popover";
+@reduced-fade: ~".sheet-scrim, .month-sheet, .dialog-backdrop, .confirm-dialog, .toast, .recurring-popover";
 @media (prefers-reduced-motion: reduce) {
   *:not(@{reduced-fade}), *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
-  .dialog-backdrop, .confirm-dialog, .toast, .dialog-step, .recurring-popover { animation: motion-fade-in .2s ease-out both !important; }
+  .dialog-backdrop, .confirm-dialog, .toast, .recurring-popover { animation: motion-fade-in .2s ease-out both !important; }
   .toast.is-leaving { animation: motion-fade-out .2s ease-in both !important; }
 }
 @keyframes motion-fade-in { from { opacity: 0; } }
@@ -178,7 +179,8 @@
 
 @media (max-width: 760px) {
   .mobile-nav a, .mobile-nav button { display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 3px; border: 0; background: transparent; color: #929891; font: inherit; font-size: var(--font-size-xs); font-weight: 550; cursor: pointer; }
-  .mobile-nav a.is-active { color: var(--color-primary); font-weight: 700; }
+  // 지금 탭: 같은 아이콘의 채운 모양 + 진한 글자. 줄·배경 같은 다른 표시는 없어요(DESIGN.md 3.12).
+  .mobile-nav a.is-active { color: var(--color-text-strong); font-weight: 700; }
   .expense-summary { gap: 15px; padding: 15px 12px; > div:first-child { padding-right: 14px; } > div > b { font-size: var(--font-size-md); } .compact-button { min-height: 34px; margin-left: auto; padding: 0 8px; font-size: var(--font-size-xs); } }
   .filter-panel { gap: 8px; label { flex: 1; min-width: 0; } select { width: 100%; min-width: 0; padding-right: 20px; } }
   .profile-card, .household-card { padding-right: 11px; padding-left: 11px; }
