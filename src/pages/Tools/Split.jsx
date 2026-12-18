@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import AppShell from '../../components/layout/AppShell.jsx';
 import Icon from '../../components/layout/Icon.jsx';
+import ToolHeader from './ToolHeader.jsx';
 import ConfirmDialog from '../../components/common/ConfirmDialog.jsx';
 import { MAX_PEOPLE, MIN_PEOPLE, minTransfers, shareText, summarize } from '../../utils/split.js';
 
@@ -49,7 +49,6 @@ const PeopleChips = ({ people, isOn, onPick, labelOf, kind }) => (
 );
 
 const Split = ({ household, me, partner, onRecordAmount }) => {
-  const navigate = useNavigate();
   const [setup, setSetup] = useState(() => readSaved() || defaultSetup(me, partner));
   const [copied, setCopied] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
@@ -126,16 +125,20 @@ const Split = ({ household, me, partner, onRecordAmount }) => {
     copiedTimer.current = window.setTimeout(() => setCopied(false), 2000);
   };
 
-  const reset = () => { setSetup(defaultSetup(me, partner)); setConfirmReset(false); };
+  // 처음 상태와 같으면 초기화할 게 없어요(seq는 빼고 비교).
+  const fresh = defaultSetup(me, partner);
+  const isDirty = JSON.stringify([people, places.map(({ id, ...rest }) => rest)]) !== JSON.stringify([fresh.people, fresh.places.map(({ id, ...rest }) => rest)]);
+  const reset = () => {
+    localStorage.removeItem(STORAGE_KEY);
+    setSetup(defaultSetup(me, partner));
+    setConfirmReset(false);
+    window.scrollTo({ top: 0 });
+  };
 
   return (
     <AppShell household={household} me={me} partner={partner}>
       <div className="dashboard inner-page split-page">
-        <header className="tool-header">
-          <button type="button" className="tool-back" onClick={() => navigate('/tools')} aria-label="미니앱으로 돌아가기"><Icon name="chevronLeft" size={22} strokeWidth={2.2} /></button>
-          <h1>회비 계산기</h1>
-          <button type="button" className="split-reset" onClick={() => setConfirmReset(true)}>처음부터</button>
-        </header>
+        <ToolHeader title="회비 계산기" onReset={() => setConfirmReset(true)} canReset={isDirty} />
 
         <div className="split">
           <section className="split-section">
@@ -218,7 +221,7 @@ const Split = ({ household, me, partner, onRecordAmount }) => {
           <p className="split-note">입력한 내용은 이 기기에만 저장돼요. 1인 몫은 10원 단위로 맞추고, 남는 차이는 낸 사람 몫에 더해요.</p>
         </div>
       </div>
-      {confirmReset && <ConfirmDialog title="처음부터 할까요?" message="입력한 사람과 지출처가 모두 지워져요." confirmLabel="지우기" onCancel={() => setConfirmReset(false)} onConfirm={reset} />}
+      {confirmReset && <ConfirmDialog title="초기화할까요?" message="입력한 사람과 지출처가 모두 지워지고, 이 기기에 저장된 내용도 함께 지워져요." confirmLabel="초기화" onCancel={() => setConfirmReset(false)} onConfirm={reset} />}
     </AppShell>
   );
 };

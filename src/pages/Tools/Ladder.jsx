@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import AppShell from '../../components/layout/AppShell.jsx';
 import Icon from '../../components/layout/Icon.jsx';
+import ToolHeader from './ToolHeader.jsx';
 import { LADDER_LEVELS, MAX_PLAYERS, MIN_PLAYERS, makeRungs, tracePath } from '../../utils/ladder.js';
 
 const STORAGE_KEY = 'inko.ladder';
@@ -54,7 +54,6 @@ const LadderBoard = ({ count, rungs, traces, onDone }) => {
 };
 
 const Ladder = ({ household, me, partner, onRecordResult }) => {
-  const navigate = useNavigate();
   const [setup, setSetup] = useState(() => readSaved() || defaultSetup(me, partner));
   const [stage, setStage] = useState('setup'); // setup | play
   const [rungs, setRungs] = useState([]);
@@ -75,6 +74,15 @@ const Ladder = ({ household, me, partner, onRecordResult }) => {
   const label = (key, i) => setup[key][i].trim() || (key === 'names' ? `참가자${i + 1}` : '꽝');
 
   const start = () => { setRungs(makeRungs(count)); setTraced([]); setRevealed([]); setStage('play'); };
+  // 이름·결과를 처음 값으로, 사다리 화면이면 새 사다리로
+  const fresh = defaultSetup(me, partner);
+  const isDirty = JSON.stringify(setup) !== JSON.stringify(fresh) || traced.length > 0;
+  const reset = () => {
+    setSetup(fresh);
+    setRungs(makeRungs(fresh.names.length));
+    setTraced([]);
+    setRevealed([]);
+  };
   const trace = (i) => setTraced((current) => (current.includes(i) ? current : [...current, i]));
   const traceAll = () => setTraced((current) => [...current, ...setup.names.map((_, i) => i).filter((i) => !current.includes(i))]);
   const traces = traced.map((i) => ({ start: i, ...tracePath(rungs, i) }));
@@ -86,10 +94,13 @@ const Ladder = ({ household, me, partner, onRecordResult }) => {
   return (
     <AppShell household={household} me={me} partner={partner}>
       <div className="dashboard inner-page ladder-page">
-        <header className="tool-header">
-          <button type="button" className="tool-back" onClick={() => (stage === 'play' ? setStage('setup') : navigate('/tools'))} aria-label={stage === 'play' ? '다시 입력하기' : '미니앱으로 돌아가기'}><Icon name="chevronLeft" size={22} strokeWidth={2.2} /></button>
-          <h1>사다리타기</h1>
-        </header>
+        <ToolHeader
+          title="사다리타기"
+          onBack={stage === 'play' ? () => setStage('setup') : undefined}
+          backLabel={stage === 'play' ? '다시 입력하기' : undefined}
+          onReset={reset}
+          canReset={isDirty}
+        />
 
         {stage === 'setup' ? (
           <div className="ladder-setup">

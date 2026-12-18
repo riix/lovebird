@@ -1,7 +1,7 @@
 import { useEffect, useReducer } from 'react';
-import { useNavigate } from 'react-router-dom';
 import AppShell from '../../components/layout/AppShell.jsx';
 import Icon from '../../components/layout/Icon.jsx';
+import ToolHeader from './ToolHeader.jsx';
 import { calcReducer, formatExpression, formatNumber, initialCalc, liveResult } from '../../utils/calculator.js';
 
 const MAX_AMOUNT = 999999999;
@@ -19,8 +19,8 @@ const keys = [
 const keyboardMap = { Enter: 'equals', '=': 'equals', Backspace: 'back', Escape: 'clear', Delete: 'clear', '%': 'percent', '+': '+', '-': '-', '*': '*', x: '*', '/': '/', '.': '.' };
 
 const Calculator = ({ household, me, partner, onRecordAmount }) => {
-  const navigate = useNavigate();
   const [state, press] = useReducer(calcReducer, initialCalc);
+  const isDirty = state.tokens.length > 0 || state.current !== '0' || Boolean(state.error);
   const result = liveResult(state);
   const amount = result === null ? 0 : Math.round(result);
   const canRecord = !state.error && amount >= 1 && amount <= MAX_AMOUNT;
@@ -44,10 +44,7 @@ const Calculator = ({ household, me, partner, onRecordAmount }) => {
   return (
     <AppShell household={household} me={me} partner={partner}>
       <div className="dashboard inner-page calculator-page">
-        <header className="tool-header">
-          <button type="button" className="tool-back" onClick={() => navigate('/tools')} aria-label="미니앱으로 돌아가기"><Icon name="chevronLeft" size={22} strokeWidth={2.2} /></button>
-          <h1>계산기</h1>
-        </header>
+        <ToolHeader title="계산기" onReset={() => press('clear')} canReset={isDirty} />
         <div className="calc">
           <div className="calc-display" aria-live="polite">
             <p className="calc-expression">{expression || '\u00a0'}</p>
