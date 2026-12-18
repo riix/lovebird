@@ -129,3 +129,36 @@ export const getMonthInsights = (expenses, month, today = new Date()) => {
 
   return result;
 };
+
+// 'YYYY-MM'에서 n달 옮긴 달(n이 음수면 앞 달)
+export const shiftMonth = (month, n) => {
+  const date = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)) - 1 + n, 1));
+  return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}`;
+};
+
+// 카테고리 상세 시트: month까지 span달(1·3·6) 동안 한 카테고리의 합계·건수·달별 합계(막대용 6달)·메모별 묶음.
+export const getCategoryDetail = (expenses, categoryId, month, span = 1, label = '') => {
+  const from = shiftMonth(month, -(span - 1));
+  const rows = expenses
+    .filter((expense) => expense.category === categoryId && expense.date.slice(0, 7) >= from && expense.date.slice(0, 7) <= month)
+    .sort((a, b) => `${b.date} ${b.createdAt || b.time}`.localeCompare(`${a.date} ${a.createdAt || a.time}`));
+  const total = rows.reduce((sum, expense) => sum + expense.amount, 0);
+  const bars = Array.from({ length: 6 }, (_, index) => {
+    const value = shiftMonth(month, index - 5);
+    const amount = expenses
+      .filter((expense) => expense.category === categoryId && expense.date.startsWith(value))
+      .reduce((sum, expense) => sum + expense.amount, 0);
+    return { month: value, amount, inPeriod: value >= from };
+  });
+  // 메모가 카테고리 이름과 다른 것만 같은 메모끼리 묶어요(공백 무시). 금액 큰 순.
+  const groups = Object.values(rows.reduce((result, expense) => {
+    const name = (expense.merchant || '').trim();
+    if (!name || name === label) return result;
+    const key = name.replace(/\s+/g, '');
+    const group = (result[key] ||= { name, count: 0, amount: 0 });
+    group.count += 1;
+    group.amount += expense.amount;
+    return result;
+  }, {})).sort((a, b) => b.amount - a.amount || b.count - a.count);
+  return { rows, total, count: rows.length, from, bars, groups };
+};

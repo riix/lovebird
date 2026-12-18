@@ -7,6 +7,8 @@ import { formatCurrency, formatWon, formatWonShort, formatWonApprox } from '../.
 import { getExpenseStats, getCategoryComparison, getTotalComparison, getDaysSinceLastRecord, getMonthInsights } from '../../utils/expenseStats.js';
 import { getCurrentMonth, formatShortMonth, getMonthOptions, getDataDateRange, getExpenseDateRange, isFutureMonth, localToday } from '../../utils/month.js';
 import FixedExpenseSheet from '../../components/expense/FixedExpenseSheet.jsx';
+import CategorySheet from '../../components/expense/CategorySheet.jsx';
+import CategoryTrend from '../../components/expense/CategoryTrend.jsx';
 import MonthNav from '../../components/common/MonthNav.jsx';
 import ExpenseDayList from '../../components/expense/ExpenseDayList.jsx';
 import useRevealOnScroll from '../../hooks/useRevealOnScroll.js';
@@ -43,19 +45,6 @@ const Odometer = ({ value }) => {
       <span className="sr-only">{formatCurrency(value)}</span>
       <span className="odometer-visual" aria-hidden="true">{cells}</span>
     </span>
-  );
-};
-
-const CategoryTrend = ({ result }) => {
-  if (result.status === 'no-history') return <p className="category-trend">아직 지난 달 내용이 없어요</p>;
-  if (result.status === 'new') return <p className="category-trend">지난달엔 없던 지출이에요</p>;
-  if (result.status === 'same') return <p className="category-trend">지난달과 비슷해요</p>;
-  const isUp = result.status === 'up';
-  return (
-    <p className={`category-trend ${isUp ? 'is-up' : 'is-down'}`}>
-      <Icon name={isUp ? 'trendUp' : 'trendDown'} size={14} strokeWidth={2} />
-      {result.percent}% {isUp ? '늘었어요' : '줄었어요'}
-    </p>
   );
 };
 
@@ -122,6 +111,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], household, me, 
   const [month, setMonth] = useState(getCurrentMonth);
   const [selectedDate, setSelectedDate] = useState(null);
   const [fixedOpen, setFixedOpen] = useState(false);
+  const [openCategory, setOpenCategory] = useState(null); // 카테고리 상세 시트
   const changeMonth = (value) => { setMonth(value); setSelectedDate(null); };
   const selectDate = setSelectedDate;
   const stats = getExpenseStats(expenses, month);
@@ -334,13 +324,14 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], household, me, 
             </div>
             <div className="category-list">
               {categoryRows.map((category, index) => (
-                <div className="category-row" key={category.id} style={{ '--reveal-order': index }}>
+                <button type="button" className="category-row" key={category.id} style={{ '--reveal-order': index }} onClick={() => setOpenCategory(category.id)} aria-haspopup="dialog">
                   <div className="category-main">
                     <div className="category-label"><span className="category-bullet" style={{ backgroundColor: category.color }} />{category.label}<b>{formatCurrency(category.amount)}원</b></div>
                     <div className="category-track"><span style={{ width: `${Math.max(8, (category.amount / maxCategory) * 100)}%`, backgroundColor: category.color }} /></div>
                   </div>
                   <CategoryTrend result={comparison.compare(category.id)} />
-                </div>
+                  <span className="category-row-chevron" aria-hidden="true"><Icon name="chevronRight" size={16} strokeWidth={2.2} /></span>
+                </button>
               ))}
               {!categoryRows.length && <p className="dashboard-empty">카테고리별 지출이 표시됩니다.</p>}
             </div>
@@ -349,6 +340,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], household, me, 
         )}
         </div>
       </div>
+      {openCategory && <CategorySheet categoryId={openCategory} month={month} expenses={expenses} onClose={() => setOpenCategory(null)} />}
       {fixedOpen && <FixedExpenseSheet month={getCurrentMonth()} done={fixedDone} upcoming={remaining} onClose={() => setFixedOpen(false)} />}
       <button className="add-expense" aria-label="지출 추가" onClick={() => onAddExpense()}><Icon name="plus" size={22} /><span>지출 기록</span></button>
     </AppShell>
