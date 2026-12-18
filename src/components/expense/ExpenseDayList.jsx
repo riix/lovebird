@@ -73,7 +73,8 @@ const RecurringMark = ({ recurring, label, onStop }) => {
 // 본인 지출은 수정·삭제할 수 있어요. planned(이번 달 남은·다음 달 예정 고정 지출) 항목은 흐리게, 본인 것은 '수정·반복 끄기', 상대방 것은 ↻ 말풍선(끄기)만.
 // days: [[date, rows], ...] 보여줄 순서대로. flat이면 날짜 머리말 없이 rows를 그 순서대로 한 줄씩(날짜는 줄 안에). dayTotals: 날짜별 합계(없으면 rows 합계).
 // data-reveal: 감싼 쪽이 useRevealOnScroll로 화면에 들어올 때 차례로 떠오르게 해요(대시보드·지출 내역 공통).
-const ExpenseDayList = ({ days, dayTotals = {}, showGaps = false, flat = false, onEditExpense, onDeleteExpense, onStopRecurring }) => {
+// dayNotes: 날짜별 가족 기념일 이름({ date: ['엄마 생신'] }), 머리말에 ' · 엄마 생신'으로 붙여요.
+const ExpenseDayList = ({ days, dayTotals = {}, dayNotes = {}, showGaps = false, flat = false, onEditExpense, onDeleteExpense, onStopRecurring }) => {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [stopTarget, setStopTarget] = useState(null); // 다음 달 예정 항목의 '반복 끄기'
@@ -146,7 +147,7 @@ const ExpenseDayList = ({ days, dayTotals = {}, showGaps = false, flat = false, 
             {gapLabel && <div className="history-gap" role="separator" data-reveal><b aria-hidden="true">...</b><span>{gapLabel}</span></div>}
             <div className="history-day" data-date={date}>
               <div className="history-date" data-reveal>
-                <h3>{heading.label}{heading.relative && <span> · {heading.relative}</span>}</h3>
+                <h3>{heading.label}{heading.relative && <span> · {heading.relative}</span>}{dayNotes[date] && <span className="history-anniversary"> · {dayNotes[date].join(', ')}</span>}</h3>
                 <small>{formatCurrency(total)}원</small>
               </div>
               <div className="history-rows">

@@ -5,6 +5,8 @@ import Icon from '../layout/Icon.jsx';
 import CategoryIcon from './CategoryIcon.jsx';
 import { createKoreanMatcher } from '../../utils/hangul.js';
 import { getExpenseDateRange } from '../../utils/month.js';
+import AnniversaryMark from '../anniversary/AnniversaryMark.jsx';
+import { getNearbyOccurrences } from '../../utils/anniversary.js';
 
 const today = () => {
   const now = new Date();
@@ -26,7 +28,7 @@ const MAX_MEMO_SUGGESTIONS = 10;
 
 // 지출 기록·수정 창(DESIGN.md 3.7): 공용 아래 시트. 열릴 때마다 새로 그려서 입력값은 항상 처음부터예요.
 // 저장이 끝나 open이 false가 되면 닫는 효과를 보여준 뒤 내려요.
-const ExpenseDialog = ({ open, expense, defaultDate, history = [], currentUserId, onClose, onSave }) => {
+const ExpenseDialog = ({ open, expense, defaultDate, history = [], anniversaries = [], showHolidays = true, currentUserId, onClose, onSave }) => {
   const [session, setSession] = useState(null);
   const closeRef = useRef(null);
   // 자동완성에서 지운 메모는 창을 다시 열어도 숨겨둬요(새로 고치기 전까지).
@@ -44,6 +46,8 @@ const ExpenseDialog = ({ open, expense, defaultDate, history = [], currentUserId
       expense={session.expense}
       defaultDate={session.defaultDate}
       history={history}
+      anniversaries={anniversaries}
+      showHolidays={showHolidays}
       currentUserId={currentUserId}
       dismissedMemos={dismissedMemos}
       setDismissedMemos={setDismissedMemos}
@@ -54,7 +58,7 @@ const ExpenseDialog = ({ open, expense, defaultDate, history = [], currentUserId
   );
 };
 
-const ExpenseSheet = ({ expense, defaultDate, history, currentUserId, dismissedMemos, setDismissedMemos, closeRef, onClose, onSave }) => {
+const ExpenseSheet = ({ expense, defaultDate, history, anniversaries, showHolidays, currentUserId, dismissedMemos, setDismissedMemos, closeRef, onClose, onSave }) => {
   // 처음 값: 이것과 달라졌으면(입력한 게 있으면) 바깥을 눌러도 닫히지 않아요.
   const [initial] = useState(() => ({
     amount: expense ? formatAmount(expense.amount) : '',
@@ -62,6 +66,7 @@ const ExpenseSheet = ({ expense, defaultDate, history, currentUserId, dismissedM
     memo: expense?.memo ?? '',
     date: expense?.date || defaultDate || today(),
     repeat: Boolean(expense?.recurring),
+    anniversaryId: expense?.anniversaryId || null,
   }));
   const [amount, setAmount] = useState(initial.amount);
   const amountInputRef = useRef(null);
@@ -69,11 +74,12 @@ const ExpenseSheet = ({ expense, defaultDate, history, currentUserId, dismissedM
   const [memo, setMemo] = useState(initial.memo);
   const [date, setDate] = useState(initial.date);
   const [repeat, setRepeat] = useState(initial.repeat);
+  const [anniversaryId, setAnniversaryId] = useState(initial.anniversaryId);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [suggestionsOpen, setSuggestionsOpen] = useState(false);
   const [activeSuggestion, setActiveSuggestion] = useState(-1);
-  const dirty = amount !== initial.amount || category !== initial.category || memo !== initial.memo || date !== initial.date || repeat !== initial.repeat;
+  const dirty = amount !== initial.amount || category !== initial.category || memo !== initial.memo || date !== initial.date || repeat !== initial.repeat || anniversaryId !== initial.anniversaryId;
 
   const memoHistory = useMemo(() => {
     const seen = new Set();
@@ -129,7 +135,7 @@ const ExpenseSheet = ({ expense, defaultDate, history, currentUserId, dismissedM
     setSaving(true);
     setError('');
     try {
-      await onSave({ amount: value, category, memo: memo.trim(), date, repeat });
+      await onSave({ amount: value, category, memo: memo.trim(), date, repeat, anniversaryId });
     } catch (err) {
       setError(err?.message || '저장에 실패했습니다.');
     } finally {
@@ -205,6 +211,24 @@ const ExpenseSheet = ({ expense, defaultDate, history, currentUserId, dismissedM
       setSuggestionsOpen(false);
       setActiveSuggestion(-1);
     }
+  };
+
+  // 가족 기념일(DESIGN.md 3.18): 고른 날짜가 기념일 7일 전~당일이면 칩으로 제안해요.
+  // 누르면 연결(작년 지출 비교용)하고, 메모가 비었으면 이름을, 카테고리를 안 바꿨으면 '기부·후원·경조사'를 채워요.
+  // 명절(설날·추석)은 연결 없이 메모·카테고리만 채워요. 이미 연결한 기념일은 날짜가 멀어도 보여요.
+  const nearby = useMemo(() => {
+    if (planned || !date) return [];
+    const list = getNearbyOccurrences(anniversaries, date, { holidays: showHolidays });
+    const linked = anniversaryId && anniversaries.find((item) => item.id === anniversaryId);
+    if (linked && !list.some((item) => item.id === linked.id)) list.unshift({ key: `linked-${linked.id}`, id: linked.id, name: linked.name, kind: linked.kind, holiday: false });
+    const seen = new Set();
+    return list.filter((item) => (seen.has(item.id) ? false : seen.add(item.id)));
+  }, [anniversaries, date, showHolidays, anniversaryId, planned]);
+  const pickAnniversary = (occurrence) => {
+    if (!occurrence.holiday && anniversaryId === occurrence.id) { setAnniversaryId(null); return; }
+    if (!occurrence.holiday) setAnniversaryId(occurrence.id);
+    if (!memo.trim()) setMemo(occurrence.name);
+    if (category === initial.category && !expense) setCategory('giving');
   };
 
   const title = planned ? '예정 수정' : expense ? '지출 수정' : '지출 기록';
@@ -286,6 +310,24 @@ const ExpenseSheet = ({ expense, defaultDate, history, currentUserId, dismissedM
               )}
             </div>
             <label className="field-label" htmlFor="expense-date">{planned ? '날짜 (매달 이 날)' : '날짜'}</label><input className="text-input" id="expense-date" type="date" min={dateRange.min} max={dateRange.max} value={date} onChange={(event) => setDate(event.target.value)} />
+            {nearby.length > 0 && (
+              <>
+                <div className="field-label" id="expense-anniversary-label">기념일 <span>선택</span></div>
+                <div className="anniversary-picks" role="group" aria-labelledby="expense-anniversary-label">
+                  {nearby.map((occurrence) => {
+                    const selected = !occurrence.holiday && anniversaryId === occurrence.id;
+                    return (
+                      <button key={occurrence.key} type="button" className={`anniversary-pick${selected ? ' is-selected' : ''}`} aria-pressed={occurrence.holiday ? undefined : selected} onClick={() => pickAnniversary(occurrence)}>
+                        <AnniversaryMark kind={occurrence.kind} size={22} />
+                        {occurrence.name}{occurrence.date && <small>{Number(occurrence.date.slice(5, 7))}/{Number(occurrence.date.slice(8))}</small>}
+                        {selected && <Icon name="check" size={14} strokeWidth={2.4} />}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="repeat-hint anniversary-pick-hint">{anniversaryId ? '연결하면 내년 이맘때 얼마 썼는지 알려드려요' : '누르면 메모와 카테고리를 채우고 기념일에 연결해요'}</p>
+              </>
+            )}
             <div className="repeat-field">
               <label className="repeat-toggle" htmlFor="expense-repeat">
                 <span>매달 반복</span>

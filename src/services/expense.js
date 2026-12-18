@@ -29,54 +29,71 @@ const formatExpenseRow = (row, currentUserId, profilesById = {}) => {
     date: row.expense_date,
     createdAt: row.created_at,
     recurringId: row.recurring_id || null,
+    anniversaryId: row.anniversary_id || null,
     time: formatTime(row.created_at),
   };
 };
 
+const BASE_COLUMNS = 'id, household_id, user_id, amount, category, memo, expense_date, created_at, updated_at, recurring_id';
+// 기념일 연결(anniversary_id)은 마이그레이션 20261218124000 뒤에 생겨요. 아직 없으면 연결 없이 동작해요.
+let hasAnniversaryColumn = true;
+const columns = () => (hasAnniversaryColumn ? `${BASE_COLUMNS}, anniversary_id` : BASE_COLUMNS);
+const isMissingColumn = (error) => error?.code === '42703' || /anniversary_id/.test(error?.message || '');
+
 export const listExpenses = async (householdId, currentUserId, profilesById) => {
   const client = requireSupabase();
-  const { data, error } = await client
+  const query = () => client
     .from('expenses')
-    .select('id, household_id, user_id, amount, category, memo, expense_date, created_at, updated_at, recurring_id')
+    .select(columns())
     .eq('household_id', householdId)
     .order('expense_date', { ascending: false })
     .order('created_at', { ascending: false });
+  let { data, error } = await query();
+  if (error && hasAnniversaryColumn && isMissingColumn(error)) {
+    hasAnniversaryColumn = false;
+    ({ data, error } = await query());
+  }
 
   if (error) throw new Error(error.message);
   return (data || []).map((row) => formatExpenseRow(row, currentUserId, profilesById));
 };
 
-export const createExpense = async ({ householdId, userId, amount, category, memo, date }, profilesById) => {
+// anniversaryId: undefined면 건드리지 않고, null이면 연결을 풀어요.
+const withAnniversary = (values, anniversaryId) => (
+  hasAnniversaryColumn && anniversaryId !== undefined ? { ...values, anniversary_id: anniversaryId } : values
+);
+
+export const createExpense = async ({ householdId, userId, amount, category, memo, date, anniversaryId }, profilesById) => {
   const client = requireSupabase();
   const { data, error } = await client
     .from('expenses')
-    .insert({
+    .insert(withAnniversary({
       household_id: householdId,
       user_id: userId,
       amount,
       category,
       memo: (memo || '').trim(),
       expense_date: date,
-    })
-    .select('id, household_id, user_id, amount, category, memo, expense_date, created_at, updated_at, recurring_id')
+    }, anniversaryId || undefined))
+    .select(columns())
     .single();
 
   if (error) throw new Error(error.message);
   return formatExpenseRow(data, userId, profilesById);
 };
 
-export const updateExpense = async (id, { amount, category, memo, date }, currentUserId, profilesById) => {
+export const updateExpense = async (id, { amount, category, memo, date, anniversaryId }, currentUserId, profilesById) => {
   const client = requireSupabase();
   const { data, error } = await client
     .from('expenses')
-    .update({
+    .update(withAnniversary({
       amount,
       category,
       memo: (memo || '').trim(),
       expense_date: date,
-    })
+    }, anniversaryId))
     .eq('id', id)
-    .select('id, household_id, user_id, amount, category, memo, expense_date, created_at, updated_at, recurring_id')
+    .select(columns())
     .single();
 
   if (error) throw new Error(error.message);
@@ -139,7 +156,7 @@ export const runDueRecurring = async (householdId) => {
   return data || 0;
 };
 
-export const subscribeToHouseholdChanges = (householdId, { onExpenseChange, onMemberChange, onHouseholdChange, onRecurringChange }) => {
+export const subscribeToHouseholdChanges = (householdId, { onExpenseChange, onMemberChange, onHouseholdChange, onRecurringChange, onAnniversaryChange }) => {
   if (!supabase || !householdId) return () => {};
 
   const channel = supabase
@@ -173,6 +190,16 @@ export const subscribeToHouseholdChanges = (householdId, { onExpenseChange, onMe
         filter: `household_id=eq.${householdId}`,
       },
       () => onRecurringChange?.(),
+    )
+    .on(
+      'postgres_changes',
+      {
+        event: '*',
+        schema: 'public',
+        table: 'anniversaries',
+        filter: `household_id=eq.${householdId}`,
+      },
+      () => onAnniversaryChange?.(),
     )
     .on(
       'postgres_changes',
