@@ -13,3 +13,6 @@
 @{press-small} { &:active:not(:disabled) { scale: var(--press-scale-small); } }
 // 달력 날짜는 칸 전체가 아니라 숫자 원만, 하단 메뉴는 아이콘만 작아져요.
 .calendar-day:not(.is-blank):not(.is-outside):active .calendar-date, .mobile-nav a:active svg { scale: var(--press-scale-small); }
+
+// 탭 캡슐(useSlidingPill): 위치·크기는 스크립트가 정하고, 여기선 탭 뒤에 깔리기만 해요.
+.tab-pill { position: absolute; top: 0; left: 0; z-index: 0; pointer-events: none; will-change: transform, width; }

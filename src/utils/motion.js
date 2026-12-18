@@ -11,6 +11,7 @@ export const SPRING = {
   default: { damping: 1, response: 0.35 }, // 눌러서 열고 닫기
   dismiss: { damping: 1, response: 0.3 }, // 끌어서 닫기·넘기기(속도 이어받음)
   settle: { damping: 0.8, response: 0.3 }, // 끌다 놓았는데 제자리로 돌아갈 때
+  indicator: { damping: 0.78, response: 0.4 }, // 탭 캡슐이 다른 탭으로 옮겨 갈 때(살짝 튕김, 사용자 요청 '스프링처럼')
 };
 
 // from → to 스프링. velocity는 px/s(손가락 속도 그대로). 멈추려면 반환된 함수를 불러요.

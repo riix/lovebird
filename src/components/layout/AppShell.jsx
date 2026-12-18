@@ -1,6 +1,7 @@
 import Icon from './Icon.jsx';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import BrandMark from '../common/BrandMark.jsx';
+import useSlidingPill from '../../hooks/useSlidingPill.js';
 
 const navItems = [
   { label: '대시보드', icon: 'home', to: '/' },
@@ -10,8 +11,13 @@ const navItems = [
 // 로고 옆 제목: 위 작은 설명, 아래 큰 '잉꼬'
 const BrandText = () => <span className="brand-text"><small>초간단 커플 공유 가계부</small><b>잉꼬</b></span>;
 
+// 하단 메뉴 캡슐: 페이지마다 메뉴를 새로 그리니 직전 위치를 여기 기억해 두고, 거기서 새 탭으로 미끄러져 가요.
+const navPillMemory = {};
+
 const AppShell = ({ children, household, me, partner }) => {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const { containerRef: navRef, pillRef: navPillRef } = useSlidingPill({ target: 'a.is-active svg, a.is-active span', padX: 14, padY: 6, memory: navPillMemory, deps: [pathname] });
   const myName = me?.nickname || '나';
   const myInitial = myName.slice(0, 1);
   const partnerInitial = partner ? partner.nickname.slice(0, 1) : '?';
@@ -55,9 +61,10 @@ const AppShell = ({ children, household, me, partner }) => {
         </header>
         {children}
       </main>
-      <nav className="mobile-nav" aria-label="모바일 메뉴">
-        {navItems.slice(0, 2).map((item) => <NavLink key={item.label} end={item.to === '/'} className={({ isActive }) => (isActive ? 'is-active' : undefined)} to={item.to}><Icon name={item.icon} size={26} /><span>{item.label}</span></NavLink>)}
-        <NavLink className={({ isActive }) => (isActive ? 'is-active' : undefined)} to="/settings"><Icon name="settings" size={26} /><span>설정</span></NavLink>
+      <nav className="mobile-nav" aria-label="모바일 메뉴" ref={navRef}>
+        <span className="tab-pill" ref={navPillRef} aria-hidden="true" />
+        {navItems.slice(0, 2).map((item) => <NavLink key={item.label} end={item.to === '/'} className={({ isActive }) => (isActive ? 'is-active' : undefined)} to={item.to}>{({ isActive }) => <><Icon name={item.icon} size={26} filled={isActive} /><span>{item.label}</span></>}</NavLink>)}
+        <NavLink className={({ isActive }) => (isActive ? 'is-active' : undefined)} to="/settings">{({ isActive }) => <><Icon name="settings" size={26} filled={isActive} /><span>설정</span></>}</NavLink>
       </nav>
     </div>
   );

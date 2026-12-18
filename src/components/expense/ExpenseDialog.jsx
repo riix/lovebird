@@ -65,8 +65,6 @@ const ExpenseSheet = ({ expense, defaultDate, history, currentUserId, dismissedM
   }));
   const [amount, setAmount] = useState(initial.amount);
   const amountInputRef = useRef(null);
-  // 새 기록은 금액 칸만 먼저 보여주고, 금액 칸을 벗어나면(금액 있을 때) 나머지를 한 묶음으로 보여줘요. 수정은 처음부터 모두.
-  const [detailsShown, setDetailsShown] = useState(Boolean(expense));
   const [category, setCategory] = useState(initial.category);
   const [memo, setMemo] = useState(initial.memo);
   const [date, setDate] = useState(initial.date);
@@ -219,11 +217,11 @@ const ExpenseSheet = ({ expense, defaultDate, history, currentUserId, dismissedM
       </div>
       <form className="expense-form" onSubmit={submit}>
         <div className="month-sheet-body">
-          <label className="field-label" htmlFor="expense-amount">{planned ? '얼마가 나가나요?' : '얼마를 썼나요?'}</label><div className="amount-input-wrap"><input ref={amountInputRef} id="expense-amount" autoFocus inputMode="numeric" autoComplete="off" placeholder="0" value={amount} onChange={handleAmountChange} onBlur={() => { if (amount) setDetailsShown(true); }} />{amount && (
+          <label className="field-label" htmlFor="expense-amount">{planned ? '얼마가 나가나요?' : '얼마를 썼나요?'}</label><div className="amount-input-wrap"><input ref={amountInputRef} id="expense-amount" autoFocus inputMode="numeric" autoComplete="off" placeholder="0" value={amount} onChange={handleAmountChange} />{amount && (
             // 누르는 동안 포커스를 뺏지 않아 모바일 숫자 키패드가 그대로 남아요.
             <button type="button" className="amount-clear" aria-label="금액 지우기" onPointerDown={(event) => event.preventDefault()} onClick={clearAmount}><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="9" r="9" fill="currentColor" /><path d="M6.2 6.2l5.6 5.6M11.8 6.2l-5.6 5.6" stroke="var(--color-on-strong)" strokeWidth="1.6" strokeLinecap="round" /></svg></button>
           )}<span>원</span></div>
-          {detailsShown && <div className="dialog-step">
+          <>
             <div className="field-label" id="expense-category-label">카테고리</div>
             <div className="category-picker" role="group" aria-labelledby="expense-category-label">
               {categories.map((item) => (
@@ -296,7 +294,7 @@ const ExpenseSheet = ({ expense, defaultDate, history, currentUserId, dismissedM
               </label>
               {repeatHint && <p className="repeat-hint" id="expense-repeat-hint">{repeatHint}</p>}
             </div>
-          </div>}
+          </>
           {error && <p className="form-error" role="alert">{error}</p>}
         </div>
         <div className="expense-sheet-actions"><button className="button-primary" type="submit" disabled={saving}>{saving ? '저장 중…' : expense ? '수정 저장' : '기록하기'}</button></div>
