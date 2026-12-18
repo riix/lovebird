@@ -35,7 +35,7 @@ const formatExpenseRow = (row, currentUserId, profilesById = {}) => {
 };
 
 const BASE_COLUMNS = 'id, household_id, user_id, amount, category, memo, expense_date, created_at, updated_at, recurring_id';
-// 기념일 연결(anniversary_id)은 마이그레이션 20261218124000 뒤에 생겨요. 아직 없으면 연결 없이 동작해요.
+// 기념일 연결(anniversary_id)은 마이그레이션 20261218125235 뒤에 생겨요. 아직 없으면 연결 없이 동작해요.
 let hasAnniversaryColumn = true;
 const columns = () => (hasAnniversaryColumn ? `${BASE_COLUMNS}, anniversary_id` : BASE_COLUMNS);
 const isMissingColumn = (error) => error?.code === '42703' || /anniversary_id/.test(error?.message || '');
