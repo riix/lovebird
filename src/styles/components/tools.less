@@ -1,13 +1,12 @@
-// 도구(DESIGN.md 3.19): 2칸 타일, 아이콘을 가장 크게
-.tools-grid { display: grid; max-width: 720px; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--tool-gap); }
-.tool-tile { display: flex; aspect-ratio: 1 / 1; flex-direction: column; align-items: center; justify-content: center; gap: var(--spacing-sm); padding: var(--spacing-md); border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); color: var(--color-text-strong); cursor: pointer; font: inherit; text-align: center;
-  b { font-size: var(--font-size-md); font-weight: 700; }
-  small { margin-top: calc(var(--spacing-xs) * -1); color: var(--color-text-muted); font-size: var(--font-size-xs); }
-  &:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+// 도구(DESIGN.md 3.19): 홈 화면 앱 아이콘처럼 한 줄 5칸, 아이콘을 가장 크게
+.tools-grid { display: grid; max-width: 480px; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--spacing-lg) var(--tool-gap); }
+.tool-tile { display: flex; min-width: 0; flex-direction: column; align-items: center; gap: 6px; padding: 0; border: 0; background: transparent; color: var(--color-text-strong); cursor: pointer; font: inherit; text-align: center;
+  b { overflow: hidden; max-width: 100%; font-size: var(--font-size-xs); font-weight: 600; letter-spacing: -.3px; text-overflow: ellipsis; white-space: nowrap; }
+  small { margin-top: -4px; color: var(--color-text-faint); font-size: var(--font-size-xs); }
+  &:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 4px; border-radius: var(--radius-sm); }
   &:disabled { cursor: default; .tool-mark { opacity: .45; } b { color: var(--color-text-muted); } }
-  &.is-soon { border-style: dashed; background: transparent; color: var(--color-text-faint); font-size: var(--font-size-sm); }
 }
-.tool-mark { display: grid; width: var(--tool-mark-size); height: var(--tool-mark-size); place-items: center; margin-bottom: var(--spacing-xs); border-radius: var(--tool-mark-radius); background: var(--tool-color); color: var(--color-on-strong); }
+.tool-mark { display: grid; width: 100%; max-width: var(--tool-mark-size); aspect-ratio: 1 / 1; place-items: center; border-radius: var(--tool-mark-radius); background: var(--tool-color); color: var(--color-on-strong); }
 .tool-tile.is-calculator { --tool-color: var(--color-primary); }
 .tool-tile.is-split { --tool-color: var(--color-partner); }
 .tool-tile.is-ladder { --tool-color: var(--color-anniversary); }
@@ -38,7 +37,7 @@
   &:disabled { background: var(--color-surface-muted); color: var(--color-text-faint); cursor: default; }
 }
 @media (max-width: 760px) {
-  .tools-grid { max-width: none; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tools-grid { max-width: none; }
   .calc { max-width: none; }
   .calc-display { min-height: 88px; }
 }
