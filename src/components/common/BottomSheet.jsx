@@ -15,7 +15,8 @@ const FADE_MS = 200; // 모션 줄이기일 때 열고 닫는 페이드
 // children(close): close(after)는 닫는 효과가 끝난 뒤 after를 불러요.
 // dismissible=false면 바깥(배경)을 눌러도 닫히지 않아요(✕·끌기·Esc로는 닫혀요).
 // closeRef: 바깥에서 닫는 효과를 부를 때(예: 저장이 끝나면 닫기).
-const BottomSheet = ({ className = '', labelledBy, dismissible = true, closeRef, onClose, children }) => {
+// onOpened: 다 올라왔을 때(모션 줄이기면 페이드가 끝났을 때) 한 번 불러요.
+const BottomSheet = ({ className = '', labelledBy, dismissible = true, closeRef, onClose, onOpened, children }) => {
   const rootRef = useRef(null);
   const scrimRef = useRef(null);
   const sheetRef = useRef(null);
@@ -51,9 +52,19 @@ const BottomSheet = ({ className = '', labelledBy, dismissible = true, closeRef,
   };
 
   useLayoutEffect(() => {
-    if (reduced.current) return undefined;
+    if (reduced.current) {
+      const timer = window.setTimeout(() => onOpened?.(), FADE_MS);
+      return () => window.clearTimeout(timer);
+    }
     paint(height());
-    animateTo(0, SPRING.default);
+    // 눈으로 보기에 다 올라온 순간(2px 안쪽) onOpened. 스프링 꼬리가 끝날 때까지 기다리지 않아요.
+    let opened = false;
+    const notify = () => { if (!opened) { opened = true; onOpened?.(); } };
+    stop.current = animateSpring({
+      from: y.current, to: 0, ...SPRING.default,
+      onUpdate: (value) => { paint(value); if (value < 2) notify(); },
+      onComplete: () => { stop.current = null; notify(); },
+    });
     return () => stop.current?.();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 

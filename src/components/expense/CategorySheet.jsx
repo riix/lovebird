@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Icon from '../layout/Icon.jsx';
 import BottomSheet from '../common/BottomSheet.jsx';
@@ -11,11 +11,14 @@ import { getCategoryComparison, getCategoryDetail } from '../../utils/expenseSta
 import { formatShortMonth } from '../../utils/month.js';
 import SortTabs from '../common/SortTabs.jsx';
 import useSlidingPill from '../../hooks/useSlidingPill.js';
+import SpringBar from '../common/SpringBar.jsx';
 
 const SPANS = [1, 3, 6];
 const LIST_SORTS = [{ value: 'latest', label: '최신순' }, { value: 'amount', label: '고액순' }];
 const GROUP_SORTS = [{ value: 'amount', label: '금액순' }, { value: 'count', label: '건수순' }];
 const GROUP_LIMIT = 5;
+const BAR_DELAY = 200; // 시트가 다 올라온 뒤 막대가 자라기 시작하기까지(ms)
+const BAR_STAGGER = 50; // 막대마다 시차(ms)
 const monthNumber = (value) => `${Number(value.slice(5))}월`;
 
 // 카테고리 상세 시트(DESIGN.md 3.16): '어디에 썼을까요'에서 카테고리 줄을 누르면 열려요.
@@ -24,6 +27,10 @@ const monthNumber = (value) => `${Number(value.slice(5))}월`;
 const CategorySheet = ({ categoryId, month, expenses, onClose }) => {
   const navigate = useNavigate();
   const [span, setSpan] = useState(1);
+  // 막대 애니메이션(DESIGN.md 3.16): 위 6개월 막대는 시트가 다 올라온 뒤, 아래 '자주 쓴 곳'은 화면에 보일 때 자라요.
+  const [opened, setOpened] = useState(false);
+  const groupsRef = useRef(null);
+  const [groupsInView, setGroupsInView] = useState(false);
   // 기간 탭: 흰 선택 배경이 다른 기간으로 스프링처럼 미끄러져 가요(DESIGN.md 3.16).
   const { containerRef: periodRef, pillRef: periodPillRef } = useSlidingPill({ target: '.is-active', deps: [span] });
   const [listSort, setListSort] = useState('latest');
@@ -42,10 +49,22 @@ const CategorySheet = ({ categoryId, month, expenses, onClose }) => {
   const days = listSort === 'amount'
     ? [['', [...detail.rows].sort((a, b) => b.amount - a.amount)]]
     : Object.entries(detail.rows.reduce((result, expense) => { (result[expense.date] ||= []).push(expense); return result; }, {}));
+  const hasGroups = detail.groups.length > 0;
+  // '자주 쓴 곳'은 목록 아래라 스크롤해야 보일 수 있어요. 30% 넘게 보이면 한 번만 켜요(기간을 바꿔 새로 생겨도 다시 지켜봐요).
+  useEffect(() => {
+    const node = groupsRef.current;
+    if (!node || groupsInView) return undefined;
+    if (typeof IntersectionObserver === 'undefined') { setGroupsInView(true); return undefined; }
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) { setGroupsInView(true); observer.disconnect(); }
+    }, { threshold: 0.3 });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [hasGroups, groupsInView]);
   const periodLabel = span === 1 ? formatShortMonth(month) : `${monthNumber(detail.from)} ~ ${monthNumber(month)}`;
 
   return (
-    <BottomSheet className="category-sheet" labelledBy="category-sheet-title" onClose={onClose}>
+    <BottomSheet className="category-sheet" labelledBy="category-sheet-title" onClose={onClose} onOpened={() => setOpened(true)}>
       {(close) => (
         <>
           <div className="sheet-heading">
@@ -73,11 +92,11 @@ const CategorySheet = ({ categoryId, month, expenses, onClose }) => {
             <b>{formatCurrency(detail.total)}<small>원</small></b>
           </div>
           <div className="month-sheet-body">
-            <section className="category-bars" aria-label="최근 6개월">
-              {detail.bars.map((bar) => (
+            <section className={`category-bars${opened ? ' is-shown' : ''}`} aria-label="최근 6개월">
+              {detail.bars.map((bar, index) => (
                 <div key={bar.month} className={`category-bar${bar.inPeriod ? ' is-in' : ''}${bar.month === month ? ' is-current' : ''}`}>
                   <small>{bar.amount ? formatWonApprox(bar.amount).replace(' 원', '').replace('원', '') : ''}</small>
-                  <span className="category-bar-track"><i style={{ height: `${bar.amount ? Math.max(4, (bar.amount / maxBar) * 100) : 0}%`, backgroundColor: category.color }} /></span>
+                  <span className="category-bar-track"><SpringBar value={bar.amount ? Math.max(4, (bar.amount / maxBar) * 100) : 0} start={opened} delay={BAR_DELAY + index * BAR_STAGGER} style={{ backgroundColor: category.color }} /></span>
                   <em>{monthNumber(bar.month)}</em>
                 </div>
               ))}
@@ -90,14 +109,14 @@ const CategorySheet = ({ categoryId, month, expenses, onClose }) => {
                 : <p className="dashboard-empty">{periodLabel}에는 {category.label} 지출이 없어요.</p>}
             </section>
 
-            {detail.groups.length > 0 && (
+            {hasGroups && (
               <section className="fixed-sheet-group category-groups">
                 <h3><span>자주 쓴 곳</span><SortTabs options={GROUP_SORTS} value={groupSort} onChange={setGroupSort} label="자주 쓴 곳 정렬" /></h3>
-                <ul>
-                  {groups.slice(0, GROUP_LIMIT).map((group) => (
+                <ul ref={groupsRef} className={opened && groupsInView ? 'is-shown' : ''}>
+                  {groups.slice(0, GROUP_LIMIT).map((group, index) => (
                     <li key={group.name}>
                       <div className="category-group-label"><b>{group.name}</b><small>{group.count}건</small><span>{formatCurrency(group.amount)}원</span></div>
-                      <span className="category-group-track"><i style={{ width: `${Math.max(4, (groupValue(group) / maxGroup) * 100)}%`, backgroundColor: category.color }} /></span>
+                      <span className="category-group-track"><SpringBar axis="x" value={Math.max(4, (groupValue(group) / maxGroup) * 100)} start={opened && groupsInView} delay={index * BAR_STAGGER} style={{ backgroundColor: category.color }} /></span>
                     </li>
                   ))}
                 </ul>
