@@ -6,7 +6,7 @@ import Icon from '../../components/layout/Icon.jsx';
 const tools = [
   { key: 'calculator', icon: 'calculator', name: '계산기', to: '/tools/calculator' },
   { key: 'split', icon: 'split', name: '회비 계산기' },
-  { key: 'ladder', icon: 'ladder', name: '사다리타기' },
+  { key: 'ladder', icon: 'ladder', name: '사다리타기', to: '/tools/ladder' },
 ];
 
 const Tools = ({ household, me, partner }) => {

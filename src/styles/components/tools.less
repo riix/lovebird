@@ -41,3 +41,47 @@
   .calc { max-width: none; }
   .calc-display { min-height: 88px; }
 }
+
+// 사다리타기: 참가자 색은 나·상대방·기념일 색 순서로
+.is-p0 { --player: var(--color-primary); }
+.is-p1 { --player: var(--color-partner); }
+.is-p2 { --player: var(--color-anniversary); }
+.is-p3 { --player: var(--color-trend-down); }
+.is-p4 { --player: var(--color-ladder-gold); }
+.is-p5 { --player: var(--color-text-strong); }
+.ladder-setup { display: flex; max-width: 480px; flex-direction: column; gap: var(--spacing-md); }
+.ladder-count { display: flex; align-items: center; justify-content: space-between; > span { color: var(--color-text); font-size: var(--font-size-sm); font-weight: 650; } }
+.stepper { display: flex; align-items: center; gap: var(--spacing-sm);
+  b { min-width: 40px; color: var(--color-text-strong); font-size: var(--font-size-md); text-align: center; }
+  button { width: 36px; height: 36px; border: 1px solid var(--color-border); border-radius: 50%; background: var(--color-surface); color: var(--color-text-strong); cursor: pointer; font: inherit; font-size: var(--font-size-lg); &:disabled { color: var(--color-text-faint); cursor: default; } }
+}
+.ladder-fields { display: grid; grid-template-columns: 1fr 1fr; gap: var(--spacing-sm);
+  .field-label { margin: 0; }
+}
+.ladder-field-row { display: contents;
+  .text-input { width: 100%; height: 42px; padding: 0 11px; border: 1px solid var(--color-border); border-radius: 7px; background: #fff; color: var(--color-text); font: inherit; font-size: var(--font-size-input); &:focus { border-color: #6a9279; outline: 2px solid rgba(56,107,88,.12); } }
+  .ladder-name-input { border-left: 4px solid var(--player); }
+}
+.ladder-dot { display: inline-block; width: 8px; height: 8px; flex: 0 0 8px; border-radius: 50%; background: var(--player); }
+
+.ladder-play { max-width: 480px; }
+.ladder-row { display: grid; grid-template-columns: repeat(var(--ladder-count), minmax(0, 1fr)); gap: 4px; }
+.ladder-name, .ladder-result { overflow: hidden; min-height: 40px; padding: 0 4px; border-radius: var(--radius-sm); font: inherit; font-size: var(--font-size-xs); font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.ladder-name { border: 2px solid var(--player); background: var(--color-surface); color: var(--player); cursor: pointer; &.is-picked { background: var(--player); color: var(--color-on-strong); } }
+.ladder-result { display: grid; place-items: center; border: 1px dashed var(--color-border); color: var(--color-text-faint); font-size: var(--font-size-sm);
+  &.is-open { border: 0; background: var(--player); color: var(--color-on-strong); font-size: var(--font-size-xs); animation: ladder-pop .32s cubic-bezier(.2, 1.4, .4, 1) both; }
+}
+.ladder-board { margin: 6px 0; svg { display: block; overflow: visible; } }
+.ladder-line { stroke: var(--color-ladder-line); stroke-width: 3; stroke-linecap: round; }
+.ladder-trace { fill: none; stroke: var(--player); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: ladder-draw var(--ladder-draw) linear forwards; }
+@keyframes ladder-draw { to { stroke-dashoffset: 0; } }
+@keyframes ladder-pop { from { opacity: 0; scale: .6; } }
+.ladder-hint { min-height: 20px; margin: var(--spacing-sm) 0 0; color: var(--color-text-muted); font-size: var(--font-size-xs); text-align: center; }
+.ladder-summary { margin: var(--spacing-sm) 0 0; padding: 0; border-top: 1px solid var(--color-border); list-style: none;
+  li { display: flex; align-items: center; gap: var(--spacing-sm); padding: 10px 2px; border-bottom: 1px solid var(--color-border); font-size: var(--font-size-sm); }
+  b { color: var(--color-text-strong); }
+  svg { color: var(--color-text-faint); }
+  .text-link { margin-left: auto; padding: 0; border: 0; background: transparent; color: var(--color-primary); cursor: pointer; font: inherit; font-size: var(--font-size-xs); font-weight: 650; }
+}
+.ladder-actions { display: flex; gap: var(--spacing-sm); margin-top: var(--spacing-md); > button { flex: 1; min-height: 46px; font-size: var(--font-size-sm); } }
+@media (max-width: 760px) { .ladder-setup, .ladder-play { max-width: none; } }
