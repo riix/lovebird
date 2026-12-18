@@ -9,8 +9,11 @@ import { getCategory } from '../../constants/categories.js';
 import { formatCurrency, formatWonApprox } from '../../utils/currency.js';
 import { getCategoryComparison, getCategoryDetail } from '../../utils/expenseStats.js';
 import { formatShortMonth } from '../../utils/month.js';
+import SortTabs from '../common/SortTabs.jsx';
 
 const SPANS = [1, 3, 6];
+const LIST_SORTS = [{ value: 'latest', label: '최신순' }, { value: 'amount', label: '고액순' }];
+const GROUP_SORTS = [{ value: 'amount', label: '금액순' }, { value: 'count', label: '건수순' }];
 const GROUP_LIMIT = 5;
 const monthNumber = (value) => `${Number(value.slice(5))}월`;
 
@@ -20,12 +23,22 @@ const monthNumber = (value) => `${Number(value.slice(5))}월`;
 const CategorySheet = ({ categoryId, month, expenses, onClose }) => {
   const navigate = useNavigate();
   const [span, setSpan] = useState(1);
+  const [listSort, setListSort] = useState('latest');
+  const [groupSort, setGroupSort] = useState('amount');
   const category = getCategory(categoryId);
   const detail = getCategoryDetail(expenses, categoryId, month, span, category.label);
   const trend = getCategoryComparison(expenses, month).compare(categoryId);
   const maxBar = Math.max(1, ...detail.bars.map((bar) => bar.amount));
-  const maxGroup = Math.max(1, ...detail.groups.map((group) => group.amount));
-  const days = Object.entries(detail.rows.reduce((result, expense) => { (result[expense.date] ||= []).push(expense); return result; }, {}));
+  // 자주 쓴 곳: 금액순(기본) 또는 건수순(같으면 금액 큰 쪽). 막대는 고른 기준의 크기.
+  const groups = groupSort === 'count'
+    ? [...detail.groups].sort((a, b) => b.count - a.count || b.amount - a.amount)
+    : detail.groups;
+  const groupValue = (group) => (groupSort === 'count' ? group.count : group.amount);
+  const maxGroup = Math.max(1, ...groups.map(groupValue));
+  // 지출 목록: 최신순은 날짜 묶음, 고액순은 묶음 없이 금액 큰 순(줄 안에 날짜).
+  const days = listSort === 'amount'
+    ? [['', [...detail.rows].sort((a, b) => b.amount - a.amount)]]
+    : Object.entries(detail.rows.reduce((result, expense) => { (result[expense.date] ||= []).push(expense); return result; }, {}));
   const periodLabel = span === 1 ? formatShortMonth(month) : `${monthNumber(detail.from)} ~ ${monthNumber(month)}`;
 
   return (
@@ -68,12 +81,12 @@ const CategorySheet = ({ categoryId, month, expenses, onClose }) => {
 
             {detail.groups.length > 0 && (
               <section className="fixed-sheet-group category-groups">
-                <h3><span>자주 쓴 곳</span></h3>
+                <h3><span>자주 쓴 곳</span><SortTabs options={GROUP_SORTS} value={groupSort} onChange={setGroupSort} label="자주 쓴 곳 정렬" /></h3>
                 <ul>
-                  {detail.groups.slice(0, GROUP_LIMIT).map((group) => (
+                  {groups.slice(0, GROUP_LIMIT).map((group) => (
                     <li key={group.name}>
                       <div className="category-group-label"><b>{group.name}</b><small>{group.count}건</small><span>{formatCurrency(group.amount)}원</span></div>
-                      <span className="category-group-track"><i style={{ width: `${Math.max(4, (group.amount / maxGroup) * 100)}%`, backgroundColor: category.color }} /></span>
+                      <span className="category-group-track"><i style={{ width: `${Math.max(4, (groupValue(group) / maxGroup) * 100)}%`, backgroundColor: category.color }} /></span>
                     </li>
                   ))}
                 </ul>
@@ -81,9 +94,9 @@ const CategorySheet = ({ categoryId, month, expenses, onClose }) => {
             )}
 
             <section className="fixed-sheet-group category-sheet-list">
-              <h3><span>지출 목록 <small>{detail.count}건</small></span></h3>
-              {days.length
-                ? <ExpenseDayList days={days} />
+              <h3><span>지출 목록 <small>{detail.count}건</small></span>{detail.count > 1 && <SortTabs options={LIST_SORTS} value={listSort} onChange={setListSort} label="지출 목록 정렬" />}</h3>
+              {detail.count
+                ? <ExpenseDayList days={days} flat={listSort === 'amount'} />
                 : <p className="dashboard-empty">{periodLabel}에는 {category.label} 지출이 없어요.</p>}
             </section>
 

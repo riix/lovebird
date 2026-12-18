@@ -26,7 +26,9 @@ const formatDayHeading = (date) => {
 };
 
 // Label for the empty days between a newer and an older date group, or null when the days are consecutive.
-const getGapLabel = (newerDate, olderDate) => {
+// 오래된순이면 두 날짜 순서가 바뀌어 와도 같은 구간을 돌려줘요.
+const getGapLabel = (dateA, dateB) => {
+  const [olderDate, newerDate] = dateA < dateB ? [dateA, dateB] : [dateB, dateA];
   const first = toUtc(olderDate) + DAY_MS;
   const last = toUtc(newerDate) - DAY_MS;
   if (first > last) return null;
@@ -69,9 +71,9 @@ const RecurringMark = ({ recurring, label, onStop }) => {
 // 대시보드 지출 목록과 지출 내역 페이지가 함께 쓰는 날짜별 지출 묶음.
 // '12. 16(수) · 오늘' 머리말(오른쪽에 그날 합계) 아래로 항목: 카테고리 아이콘, 메모, '●이름 · 카테고리 18:38', 금액.
 // 본인 지출은 수정·삭제할 수 있어요. planned(이번 달 남은·다음 달 예정 고정 지출) 항목은 흐리게, 본인 것은 '수정·반복 끄기', 상대방 것은 ↻ 말풍선(끄기)만.
-// days: [[date, rows], ...] 최신 날짜부터. dayTotals: 날짜별 합계(없으면 rows 합계).
+// days: [[date, rows], ...] 보여줄 순서대로. flat이면 날짜 머리말 없이 rows를 그 순서대로 한 줄씩(날짜는 줄 안에). dayTotals: 날짜별 합계(없으면 rows 합계).
 // data-reveal: 감싼 쪽이 useRevealOnScroll로 화면에 들어올 때 차례로 떠오르게 해요(대시보드·지출 내역 공통).
-const ExpenseDayList = ({ days, dayTotals = {}, showGaps = false, onEditExpense, onDeleteExpense, onStopRecurring }) => {
+const ExpenseDayList = ({ days, dayTotals = {}, showGaps = false, flat = false, onEditExpense, onDeleteExpense, onStopRecurring }) => {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [stopTarget, setStopTarget] = useState(null); // 다음 달 예정 항목의 '반복 끄기'
@@ -88,9 +90,50 @@ const ExpenseDayList = ({ days, dayTotals = {}, showGaps = false, onEditExpense,
     }
   };
 
+  // 한 줄. withDate(고액순처럼 날짜 묶음이 없을 때)면 시간 자리에 날짜('12. 10(수)')를 보여요.
+  const renderRow = (expense, withDate = false) => {
+    const item = getCategory(expense.category);
+    const hasMemo = expense.merchant && expense.merchant !== item.label;
+    return (
+      <article className={`history-row${expense.person === 'partner' ? ' is-partner' : ''}${expense.planned ? ' is-planned' : ''}`} key={expense.id} data-reveal>
+        <span className="category-mark" style={{ '--category-color': item.color }} title={item.label}><CategoryIcon name={item.icon} size={19} /></span>
+        <div className="expense-main">
+          <div className="expense-title">
+            <b>{expense.merchant || item.label}</b>
+            {expense.recurring && <RecurringMark recurring={expense.recurring} label={expense.merchant || item.label} onStop={onStopRecurring} />}
+          </div>
+          <span>
+            <span className="expense-person"><i aria-hidden="true" />{expense.name}</span>
+            {hasMemo && <> · {item.label}</>}
+            {(withDate || expense.time) && <> <time className="expense-time">{withDate ? formatDayHeading(expense.date).label : expense.time}</time></>}
+          </span>
+        </div>
+        <div className="expense-side">
+          <b className="expense-amount">{formatCurrency(expense.amount)}<small>원</small></b>
+          {expense.person === 'me' && expense.planned && onEditExpense && (
+            <div className="row-actions">
+              <button onClick={() => onEditExpense(expense)} aria-label={`${expense.merchant} 예정 수정`}>수정</button>
+              <button onClick={() => setStopTarget(expense)} aria-label={`${expense.merchant} 반복 끄기`}>반복 끄기</button>
+            </div>
+          )}
+          {expense.person === 'me' && !expense.planned && onEditExpense && (
+            <div className="row-actions">
+              <button onClick={() => onEditExpense(expense)} aria-label={`${expense.merchant} 수정`}>수정</button>
+              <button onClick={() => setDeleteTarget(expense)} aria-label={`${expense.merchant} 삭제`}>삭제</button>
+            </div>
+          )}
+        </div>
+      </article>
+    );
+  };
+
   return (
     <>
-      {days.map(([date, rows], index) => {
+      {flat ? (
+        <div className="history-day is-flat">
+          <div className="history-rows">{days.flatMap(([, rows]) => rows).map((expense) => renderRow(expense, true))}</div>
+        </div>
+      ) : days.map(([date, rows], index) => {
         // 나갈 예정만 있는 날(이번 달 남은 반복일)은 '예정'으로 표시하고, 그 앞뒤로 빈 날 구간을 붙이지 않아요.
         const plannedOnly = rows.every((item) => item.planned);
         const newerPlannedOnly = index > 0 && days[index - 1][1].every((item) => item.planned);
@@ -107,41 +150,7 @@ const ExpenseDayList = ({ days, dayTotals = {}, showGaps = false, onEditExpense,
                 <small>{formatCurrency(total)}원</small>
               </div>
               <div className="history-rows">
-                {rows.map((expense) => {
-                  const item = getCategory(expense.category);
-                  const hasMemo = expense.merchant && expense.merchant !== item.label;
-                  return (
-                    <article className={`history-row${expense.person === 'partner' ? ' is-partner' : ''}${expense.planned ? ' is-planned' : ''}`} key={expense.id} data-reveal>
-                      <span className="category-mark" style={{ '--category-color': item.color }} title={item.label}><CategoryIcon name={item.icon} size={19} /></span>
-                      <div className="expense-main">
-                        <div className="expense-title">
-                          <b>{expense.merchant || item.label}</b>
-                          {expense.recurring && <RecurringMark recurring={expense.recurring} label={expense.merchant || item.label} onStop={onStopRecurring} />}
-                        </div>
-                        <span>
-                          <span className="expense-person"><i aria-hidden="true" />{expense.name}</span>
-                          {hasMemo && <> · {item.label}</>}
-                          {expense.time && <> <time className="expense-time">{expense.time}</time></>}
-                        </span>
-                      </div>
-                      <div className="expense-side">
-                        <b className="expense-amount">{formatCurrency(expense.amount)}<small>원</small></b>
-                        {expense.person === 'me' && expense.planned && onEditExpense && (
-                          <div className="row-actions">
-                            <button onClick={() => onEditExpense(expense)} aria-label={`${expense.merchant} 예정 수정`}>수정</button>
-                            <button onClick={() => setStopTarget(expense)} aria-label={`${expense.merchant} 반복 끄기`}>반복 끄기</button>
-                          </div>
-                        )}
-                        {expense.person === 'me' && !expense.planned && onEditExpense && (
-                          <div className="row-actions">
-                            <button onClick={() => onEditExpense(expense)} aria-label={`${expense.merchant} 수정`}>수정</button>
-                            <button onClick={() => setDeleteTarget(expense)} aria-label={`${expense.merchant} 삭제`}>삭제</button>
-                          </div>
-                        )}
-                      </div>
-                    </article>
-                  );
-                })}
+                {rows.map((expense) => renderRow(expense))}
               </div>
             </div>
           </Fragment>

@@ -9,6 +9,9 @@ import { getCurrentMonth, getMonthOptions, getDataDateRange, isFutureMonth } fro
 import MonthNav from '../../components/common/MonthNav.jsx';
 import useRevealOnScroll from '../../hooks/useRevealOnScroll.js';
 import MonthCalendar from '../../components/common/MonthCalendar.jsx';
+import SortTabs from '../../components/common/SortTabs.jsx';
+
+const SORT_OPTIONS = [{ value: 'latest', label: '최신순' }, { value: 'oldest', label: '오래된순' }, { value: 'amount', label: '고액순' }];
 
 const Expenses = ({ expenses, plannedExpenses: allPlanned = [], household, me, partner, onAddExpense, onEditExpense, onDeleteExpense, onStopRecurring }) => {
   // 카테고리 상세 시트의 '지출 내역에서 보기'로 오면 ?category=food&month=2026-12 로 그 카테고리·달을 골라 둬요.
@@ -20,6 +23,7 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], household, me, p
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [person, setPerson] = useState('all');
   const [selectedDate, setSelectedDate] = useState(null);
+  const [sort, setSort] = useState('latest'); // 목록 정렬: latest·oldest(날짜 묶음) / amount(한 줄씩 금액 큰 순)
   const changeMonth = (value) => { setMonth(value); setSelectedDate(null); };
 
   // 다음 달 미리 보기: 기록 대신 나갈 예정 고정 지출을 반복일 순서로 보여줘요(같은 필터 적용).
@@ -68,7 +72,17 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], household, me, p
   const pickCategory = (id) => setCategory((current) => (current === id ? 'all' : id));
   const grouped = filtered.reduce((result, expense) => { (result[expense.date] ||= []).push(expense); return result; }, {});
 
-  const historyRef = useRevealOnScroll([filtered]);
+  // 정렬: 오래된순은 날짜와 그날 항목을 뒤집고, 고액순은 묶음 없이 금액 큰 순(이번 달 '나갈 예정'은 아직 안 쓴 돈이라 빼요).
+  const days = useMemo(() => {
+    if (sort === 'amount') {
+      return [['', filtered.filter((expense) => isPlanned || !expense.planned).sort((a, b) => b.amount - a.amount)]];
+    }
+    const entries = Object.entries(grouped);
+    return sort === 'oldest' ? entries.reverse().map(([date, rows]) => [date, [...rows].reverse()]) : entries;
+  }, [filtered, sort, isPlanned]); // eslint-disable-line react-hooks/exhaustive-deps
+  const hasRows = days.some(([, rows]) => rows.length);
+
+  const historyRef = useRevealOnScroll([filtered, sort]);
 
   // PC 왼쪽 달력: 카테고리·사람 필터를 따른 날짜별 합계와 기록한 사람
   const { dayTotals, dayPeople } = useMemo(() => {
@@ -86,16 +100,18 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], household, me, p
   // 달력에서 날짜를 고르면 오른쪽 목록을 그날(없으면 그 전 가장 가까운 날)로 옮겨요.
   const selectDate = (date) => {
     if (date && !date.startsWith(month)) setMonth(date.slice(0, 7));
+    if (sort === 'amount') setSort('latest'); // 날짜로 옮기려면 날짜 묶음이 있어야 해요
     setSelectedDate(date);
   };
   useEffect(() => {
     if (!selectedDate || !historyRef.current) return;
-    const days = [...historyRef.current.querySelectorAll('.history-day[data-date]')];
-    const target = days.find((node) => node.dataset.date <= selectedDate) || days[days.length - 1];
+    const nodes = [...historyRef.current.querySelectorAll('.history-day[data-date]')];
+    const ordered = sort === 'oldest' ? nodes.reverse() : nodes;
+    const target = ordered.find((node) => node.dataset.date <= selectedDate) || ordered[ordered.length - 1];
     if (!target) return;
     const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
-  }, [selectedDate, month]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [selectedDate, month, sort]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const myName = me?.nickname || '나';
   const partnerName = partner?.nickname || '상대방';
@@ -150,9 +166,14 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], household, me, p
 
         <div className="split-side">
         <section ref={historyRef} className="expense-history" aria-label="날짜별 지출 목록">
-          {isPlanned && Object.keys(grouped).length > 0 && <p className="planned-note">지난 금액 기준이라 달라질 수 있어요</p>}
-          {Object.keys(grouped).length ? (
-            <ExpenseDayList days={Object.entries(grouped)} showGaps={!isPlanned} onEditExpense={onEditExpense} onDeleteExpense={onDeleteExpense} onStopRecurring={onStopRecurring} />
+          {hasRows && (
+            <div className="history-toolbar">
+              {isPlanned ? <p className="planned-note">지난 금액 기준이라 달라질 수 있어요</p> : <span />}
+              <SortTabs options={SORT_OPTIONS} value={sort} onChange={setSort} label="지출 목록 정렬" />
+            </div>
+          )}
+          {hasRows ? (
+            <ExpenseDayList days={days} flat={sort === 'amount'} showGaps={!isPlanned} onEditExpense={onEditExpense} onDeleteExpense={onDeleteExpense} onStopRecurring={onStopRecurring} />
           ) : (
             <div className="empty-state">
               <span className="empty-mark">○</span>
