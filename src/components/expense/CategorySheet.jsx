@@ -10,6 +10,7 @@ import { formatCurrency, formatWonApprox } from '../../utils/currency.js';
 import { getCategoryComparison, getCategoryDetail } from '../../utils/expenseStats.js';
 import { formatShortMonth } from '../../utils/month.js';
 import SortTabs from '../common/SortTabs.jsx';
+import useSlidingPill from '../../hooks/useSlidingPill.js';
 
 const SPANS = [1, 3, 6];
 const LIST_SORTS = [{ value: 'latest', label: '최신순' }, { value: 'amount', label: '고액순' }];
@@ -23,6 +24,8 @@ const monthNumber = (value) => `${Number(value.slice(5))}월`;
 const CategorySheet = ({ categoryId, month, expenses, onClose }) => {
   const navigate = useNavigate();
   const [span, setSpan] = useState(1);
+  // 기간 탭: 흰 선택 배경이 다른 기간으로 스프링처럼 미끄러져 가요(DESIGN.md 3.16).
+  const { containerRef: periodRef, pillRef: periodPillRef } = useSlidingPill({ target: '.is-active', deps: [span] });
   const [listSort, setListSort] = useState('latest');
   const [groupSort, setGroupSort] = useState('amount');
   const category = getCategory(categoryId);
@@ -52,7 +55,8 @@ const CategorySheet = ({ categoryId, month, expenses, onClose }) => {
             </h2>
             <button type="button" className="sheet-close" onClick={() => close()} aria-label="닫기"><Icon name="close" size={18} strokeWidth={2.2} /></button>
           </div>
-          <div className="period-tabs" role="tablist" aria-label="기간">
+          <div className="period-tabs" role="tablist" aria-label="기간" ref={periodRef}>
+            <span className="tab-pill" ref={periodPillRef} aria-hidden="true" />
             {SPANS.map((value) => (
               <button key={value} type="button" role="tab" aria-selected={span === value} className={span === value ? 'is-active' : ''} onClick={() => setSpan(value)}>
                 {value === 1 ? formatShortMonth(month) : `${value}개월`}

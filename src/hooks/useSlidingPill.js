@@ -13,12 +13,16 @@ const useSlidingPill = ({ target, padX = 0, padY = 0, memory, deps = [] }) => {
 
   const measure = () => {
     const box = containerRef.current;
-    const el = box?.querySelector(target);
-    if (!el) return null;
+    // target이 여러 요소를 가리키면(아이콘 + 글자) 모두를 감싸는 크기로 깔아요.
+    const els = box ? [...box.querySelectorAll(target)] : [];
+    const rects = els.map((el) => el.getBoundingClientRect()).filter((r) => r.width);
+    if (!rects.length) return null;
     const b = box.getBoundingClientRect();
-    const r = el.getBoundingClientRect();
-    if (!r.width) return null;
-    return { x: r.left - b.left - padX, y: r.top - b.top - padY, w: r.width + padX * 2, h: r.height + padY * 2 };
+    const left = Math.min(...rects.map((r) => r.left));
+    const top = Math.min(...rects.map((r) => r.top));
+    const right = Math.max(...rects.map((r) => r.right));
+    const bottom = Math.max(...rects.map((r) => r.bottom));
+    return { x: left - b.left - padX, y: top - b.top - padY, w: right - left + padX * 2, h: bottom - top + padY * 2 };
   };
   const apply = (rect) => {
     const pill = pillRef.current;

@@ -15,9 +15,11 @@
   .sheet-heading h2 { display: flex; align-items: center; gap: var(--spacing-sm); .category-mark { flex-basis: 32px; width: 32px; height: 32px; border-radius: var(--radius-sm); } }
 }
 // 기간 고르기: 기록 창 탭과 같은 모양의 세 칸
-.period-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--spacing-xs); margin-bottom: var(--spacing-md); padding: var(--spacing-xs); border-radius: var(--radius-sm); background: var(--color-surface-muted);
-  button { height: 32px; border: 0; border-radius: 6px; background: transparent; color: var(--color-text-muted); cursor: pointer; font: inherit; font-size: var(--font-size-xs); font-weight: 600;
-    &.is-active { background: var(--color-surface); color: var(--color-text-strong); box-shadow: 0 1px 4px rgba(30, 38, 32, .08); }
+.period-tabs { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--spacing-xs); margin-bottom: var(--spacing-md); padding: var(--spacing-xs); border-radius: var(--radius-sm); background: var(--color-surface-muted);
+  // 흰 선택 배경은 버튼이 아니라 캡슐(.tab-pill)이 그려요: 다른 기간을 고르면 스프링으로 미끄러져 가요(useSlidingPill).
+  .tab-pill { border-radius: 6px; background: var(--color-surface); box-shadow: 0 1px 4px rgba(30, 38, 32, .08); }
+  button { position: relative; z-index: 1; height: 32px; border: 0; border-radius: 6px; background: transparent; color: var(--color-text-muted); cursor: pointer; font: inherit; font-size: var(--font-size-xs); font-weight: 600;
+    &.is-active { color: var(--color-text-strong); }
     &:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
   }
 }

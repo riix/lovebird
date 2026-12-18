@@ -99,10 +99,10 @@
   .expenses-footer { padding-bottom: calc(var(--spacing-xl) + env(safe-area-inset-bottom)); }
   .mobile-nav { position: fixed; right: 0; bottom: 0; left: 0; z-index: 10; display: grid; height: calc(var(--mobile-nav-height) + env(safe-area-inset-bottom)); grid-template-columns: repeat(3, 1fr); padding: 0 0 calc(var(--mobile-nav-pad-bottom) + env(safe-area-inset-bottom)); border-top: 1px solid var(--material-bar-edge); background: var(--material-bar-bg); backdrop-filter: var(--material-bar-blur); -webkit-backdrop-filter: var(--material-bar-blur); }
   .mobile-nav a { display: flex; width: 100%; height: calc(var(--mobile-nav-height) - var(--mobile-nav-pad-bottom)); align-items: center; justify-content: center; flex-direction: column; gap: 4px; color: #929891; font-size: var(--font-size-xs); font-weight: 550; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; &:active { background: rgba(56,107,88,.06); } }
-  // 지금 탭: 아이콘 뒤 옅은 초록 캡슐 + 같은 아이콘의 채운 모양 + 초록 굵은 글자(DESIGN.md 3.12). 캡슐은 useSlidingPill이 스프링으로 옮겨요.
+  // 지금 탭: 아이콘과 글자를 함께 감싸는 옅은 초록 캡슐 + 같은 아이콘의 채운 모양 + 초록 굵은 글자(DESIGN.md 3.12). 캡슐은 useSlidingPill이 스프링으로 옮겨요.
   .mobile-nav a { position: relative; z-index: 1; }
   .mobile-nav a.is-active { color: var(--color-primary); font-weight: 700; }
-  .mobile-nav .tab-pill { border-radius: 999px; background: var(--color-primary-soft); }
+  .mobile-nav .tab-pill { border-radius: 16px; background: var(--color-primary-soft); }
   .add-expense { right: 17px; bottom: calc(var(--mobile-nav-height) + 14px + env(safe-area-inset-bottom)); width: 49px; height: 49px; justify-content: center; padding: 0; border-radius: 50%; box-shadow: var(--shadow-float); }
   .add-expense span { position: absolute; overflow: hidden; width: 1px; height: 1px; clip: rect(0,0,0,0); }
 }
@@ -181,10 +181,10 @@
 
 @media (max-width: 760px) {
   .mobile-nav a, .mobile-nav button { display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 3px; border: 0; background: transparent; color: #929891; font: inherit; font-size: var(--font-size-xs); font-weight: 550; cursor: pointer; }
-  // 지금 탭: 아이콘 뒤 옅은 초록 캡슐 + 같은 아이콘의 채운 모양 + 초록 굵은 글자(DESIGN.md 3.12). 캡슐은 useSlidingPill이 스프링으로 옮겨요.
+  // 지금 탭: 아이콘과 글자를 함께 감싸는 옅은 초록 캡슐 + 같은 아이콘의 채운 모양 + 초록 굵은 글자(DESIGN.md 3.12). 캡슐은 useSlidingPill이 스프링으로 옮겨요.
   .mobile-nav a { position: relative; z-index: 1; }
   .mobile-nav a.is-active { color: var(--color-primary); font-weight: 700; }
-  .mobile-nav .tab-pill { border-radius: 999px; background: var(--color-primary-soft); }
+  .mobile-nav .tab-pill { border-radius: 16px; background: var(--color-primary-soft); }
   .expense-summary { gap: 15px; padding: 15px 12px; > div:first-child { padding-right: 14px; } > div > b { font-size: var(--font-size-md); } .compact-button { min-height: 34px; margin-left: auto; padding: 0 8px; font-size: var(--font-size-xs); } }
   .filter-panel { gap: 8px; label { flex: 1; min-width: 0; } select { width: 100%; min-width: 0; padding-right: 20px; } }
   .profile-card, .household-card { padding-right: 11px; padding-left: 11px; }
