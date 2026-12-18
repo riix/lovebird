@@ -72,8 +72,6 @@ const TotalTrend = ({ result }) => {
 };
 
 const TICKER_MS = 3200;
-// 계속 도는 느린 움직임은 눈에 거슬려서(애플 디자인 스킬 14장) 두 바퀴 돈 뒤 첫 줄에서 멈춰요.
-const TICKER_ROUNDS = 2;
 // 총액 아래 한 줄 요약: 지난달 대비, 가장 많이 쓴 카테고리, 하루 평균 등을 차례로 아래→위로 굴려 보여줘요.
 // 모션 줄이기면 굴리지 않고 앞의 두 줄만 함께 보여줘요.
 const STATIC_LINES = 2;
@@ -83,12 +81,7 @@ const SummaryTicker = ({ lines }) => {
   useEffect(() => {
     setIndex(0);
     if (reduceMotion || lines.length < 2) return undefined;
-    let ticks = 0;
-    const timer = window.setInterval(() => {
-      ticks += 1;
-      if (ticks >= lines.length * TICKER_ROUNDS) window.clearInterval(timer);
-      setIndex(ticks % lines.length);
-    }, TICKER_MS);
+    const timer = window.setInterval(() => setIndex((value) => (value + 1) % lines.length), TICKER_MS);
     return () => window.clearInterval(timer);
   }, [lines.length, reduceMotion]);
   if (reduceMotion || lines.length < 2) {
