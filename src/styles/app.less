@@ -97,7 +97,7 @@
   .dashboard .split-side > .recent-section, .dashboard .split-side > .category-section { margin-top: var(--spacing-lg); }
   .dashboard-footer { margin-top: 26px; }
   .expenses-footer { padding-bottom: calc(var(--spacing-xl) + env(safe-area-inset-bottom)); }
-  .mobile-nav { position: fixed; right: 0; bottom: 0; left: 0; z-index: 10; display: grid; height: calc(var(--mobile-nav-height) + env(safe-area-inset-bottom)); grid-template-columns: repeat(3, 1fr); padding: 0 0 calc(var(--mobile-nav-pad-bottom) + env(safe-area-inset-bottom)); border-top: 1px solid var(--material-bar-edge); background: var(--material-bar-bg); backdrop-filter: var(--material-bar-blur); -webkit-backdrop-filter: var(--material-bar-blur); }
+  .mobile-nav { position: fixed; right: 0; bottom: 0; left: 0; z-index: 10; display: grid; height: calc(var(--mobile-nav-height) + env(safe-area-inset-bottom)); grid-template-columns: repeat(4, 1fr); padding: 0 0 calc(var(--mobile-nav-pad-bottom) + env(safe-area-inset-bottom)); border-top: 1px solid var(--material-bar-edge); background: var(--material-bar-bg); backdrop-filter: var(--material-bar-blur); -webkit-backdrop-filter: var(--material-bar-blur); }
   .mobile-nav a { display: flex; width: 100%; height: calc(var(--mobile-nav-height) - var(--mobile-nav-pad-bottom)); align-items: center; justify-content: center; flex-direction: column; gap: 4px; color: #929891; font-size: var(--font-size-xs); font-weight: 550; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; &:active { background: rgba(56,107,88,.06); } }
   // 지금 탭: 아이콘과 글자를 함께 감싸는 옅은 초록 캡슐 + 같은 아이콘의 채운 모양 + 초록 굵은 글자(DESIGN.md 3.12). 캡슐은 useSlidingPill이 스프링으로 옮겨요.
   .mobile-nav a { position: relative; z-index: 1; }
@@ -222,6 +222,7 @@
 @import './components/dashboard.less';
 @import './components/category.less';
 @import './components/anniversary.less';
+@import './components/tools.less';
 
 /* PC(넓은 화면) 두 칸: 대시보드(왼쪽 머리말·총액·달력 / 오른쪽 지출 목록·어디에 썼을까요),
    지출 내역(왼쪽 월 이동·요약·필터·펼친 달력이 스크롤해도 붙어 있음 / 오른쪽 날짜별 목록). 그보다 좁으면 한 칸. */
@@ -236,3 +237,4 @@
   .expenses-calendar { display: block; margin-top: var(--spacing-lg); border-bottom: 0; .calendar-day { height: var(--split-calendar-day-height); } }
 }
 @import './components/press.less';
+

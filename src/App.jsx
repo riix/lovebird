@@ -3,6 +3,8 @@ import { Routes, Route } from 'react-router-dom';
 import Dashboard from './pages/Dashboard/Dashboard.jsx';
 import Expenses from './pages/Expenses/Expenses.jsx';
 import Settings from './pages/Settings/Settings.jsx';
+import Tools from './pages/Tools/Tools.jsx';
+import Calculator from './pages/Tools/Calculator.jsx';
 import Auth from './pages/Auth/Auth.jsx';
 import HouseholdSetup from './pages/Onboarding/HouseholdSetup.jsx';
 import ExpenseDialog from './components/expense/ExpenseDialog.jsx';
@@ -210,7 +212,8 @@ const App = () => {
   };
 
   // date(YYYY-MM-DD)를 주면 그 날짜로 새 지출 창을 열어요. 버튼 클릭 이벤트가 넘어와도 무시해요.
-  const openNewExpense = (date) => { setDialogExpense(null); setDialogDate(typeof date === 'string' ? date : null); setDialogOpen(true); };
+  const [dialogAmount, setDialogAmount] = useState(null);
+  const openNewExpense = (date, amount = null) => { setDialogExpense(null); setDialogDate(typeof date === 'string' ? date : null); setDialogAmount(amount); setDialogOpen(true); };
   const openEditExpense = (expense) => { setDialogExpense(expense); setDialogOpen(true); };
 
   const saveExpense = async ({ repeat, ...values }) => {
@@ -416,6 +419,8 @@ const App = () => {
             />
           )}
         />
+        <Route path="/tools" element={<Tools household={household} me={me} partner={partner} />} />
+        <Route path="/tools/calculator" element={<Calculator household={household} me={me} partner={partner} onRecordAmount={(amount) => openNewExpense(null, amount)} />} />
         <Route
           path="/settings"
           element={(
@@ -459,6 +464,7 @@ const App = () => {
         open={dialogOpen}
         expense={dialogExpense}
         defaultDate={dialogDate}
+        defaultAmount={dialogAmount}
         history={expenses}
         anniversaries={anniversaries}
         showHolidays={showHolidays}
