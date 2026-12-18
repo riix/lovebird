@@ -64,13 +64,13 @@
 @media @split-up { .category-chips { flex-wrap: wrap; margin-inline: 0; padding-inline: 0; overflow: visible; } }
 
 // 목록 정렬(DESIGN.md 3.17): 작은 글자 버튼 사이에 가는 점, 고른 것만 진하게
-.sort-tabs { display: inline-flex; flex: 0 0 auto; align-items: center;
-  button { position: relative; padding: var(--spacing-xs) var(--spacing-sm); border: 0; background: transparent; color: var(--color-text-muted); cursor: pointer; font: inherit; font-size: var(--font-size-xs); font-weight: 500;
+.sort-tabs { position: relative; display: inline-flex; flex: 0 0 auto; align-items: center;
+  .tab-pill { border-radius: 999px; background: var(--color-surface-muted); }
+  button { position: relative; z-index: 1; padding: var(--spacing-xs) var(--spacing-sm); border: 0; background: transparent; color: var(--color-text-muted); cursor: pointer; font: inherit; font-size: var(--font-size-xs); font-weight: 500;
     & + button::before { content: ''; position: absolute; top: 50%; left: -1px; width: 2px; height: 2px; border-radius: 50%; background: var(--color-text-faint); }
     &.is-active { color: var(--color-text-strong); font-weight: 700; }
     &:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; border-radius: var(--radius-sm); }
   }
-  button:last-child { padding-right: 0; }
 }
 .fixed-sheet-group h3 .sort-tabs { font-weight: 500; }
 .fixed-sheet-group h3 { align-items: center; }
