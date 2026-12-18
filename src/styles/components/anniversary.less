@@ -76,3 +76,6 @@
 .anniversary-spent > span { white-space: nowrap; }
 // 아직 오지 않은 기념일 날도 흐리게 막지 않고 보라 숫자로 읽히게 해요(고를 수는 없어요).
 .calendar-day.is-outside.has-anniversary { opacity: 1; .calendar-date { opacity: .75; } }
+// 지난 기념일에 실제로 쓴 돈: 예상(보라)과 구분해 기본 글자색
+.anniversary-strip-amount.is-spent b { color: var(--color-text-strong); }
+.anniversary-expected.is-spent b { color: var(--color-text); }
