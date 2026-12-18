@@ -1,5 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { categories, defaultCategoryId, getCategory } from '../../constants/categories.js';
+import BottomSheet from '../common/BottomSheet.jsx';
+import Icon from '../layout/Icon.jsx';
 import CategoryIcon from './CategoryIcon.jsx';
 import { createKoreanMatcher } from '../../utils/hangul.js';
 import { getExpenseDateRange } from '../../utils/month.js';
@@ -9,43 +11,71 @@ const today = () => {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 };
 
+// 금액은 9자리(억 단위, 최대 999,999,999원)까지만 입력돼요.
+const MAX_AMOUNT_DIGITS = 9;
+const MAX_AMOUNT = 10 ** MAX_AMOUNT_DIGITS - 1;
+
+const formatAmount = (value) => (value ? Number(value).toLocaleString('ko-KR') : '');
 // 금액 입력: 숫자만 남기고 세 자리마다 쉼표(12000 → 12,000). 저장할 땐 쉼표를 빼요.
-const formatAmountInput = (value) => {
-  const digits = String(value).replace(/\D/g, '').replace(/^0+(?=\d)/, '').slice(0, 13);
-  return digits ? Number(digits).toLocaleString('ko-KR') : '';
-};
+const formatAmountInput = (value) => formatAmount(String(value).replace(/\D/g, '').replace(/^0+/, '').slice(0, MAX_AMOUNT_DIGITS));
+const parseAmount = (value) => Number(value.replaceAll(',', ''));
 
 const formatDateLabel = (value) => `${Number(value.slice(5, 7))}월 ${Number(value.slice(8))}일`;
 
 const MAX_MEMO_SUGGESTIONS = 10;
-const CLOSE_MS = 240; // 닫힘 fade/slide 길이(CSS와 같게)
-const REDUCED_FADE_MS = 200; // 모션 줄이기: 미끄러지지 않고 페이드만(CSS motion-fade-out과 같게)
 
+// 지출 기록·수정 창(DESIGN.md 3.7): 공용 아래 시트. 열릴 때마다 새로 그려서 입력값은 항상 처음부터예요.
+// 저장이 끝나 open이 false가 되면 닫는 효과를 보여준 뒤 내려요.
 const ExpenseDialog = ({ open, expense, defaultDate, history = [], currentUserId, onClose, onSave }) => {
-  const [amount, setAmount] = useState('');
+  const [session, setSession] = useState(null);
+  const closeRef = useRef(null);
+  // 자동완성에서 지운 메모는 창을 다시 열어도 숨겨둬요(새로 고치기 전까지).
+  const [dismissedMemos, setDismissedMemos] = useState([]);
+
+  useEffect(() => {
+    if (open) setSession({ key: Date.now(), expense, defaultDate });
+    else closeRef.current?.();
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (!session) return null;
+  return (
+    <ExpenseSheet
+      key={session.key}
+      expense={session.expense}
+      defaultDate={session.defaultDate}
+      history={history}
+      currentUserId={currentUserId}
+      dismissedMemos={dismissedMemos}
+      setDismissedMemos={setDismissedMemos}
+      closeRef={closeRef}
+      onClose={() => { setSession(null); onClose(); }}
+      onSave={onSave}
+    />
+  );
+};
+
+const ExpenseSheet = ({ expense, defaultDate, history, currentUserId, dismissedMemos, setDismissedMemos, closeRef, onClose, onSave }) => {
+  // 처음 값: 이것과 달라졌으면(입력한 게 있으면) 바깥을 눌러도 닫히지 않아요.
+  const [initial] = useState(() => ({
+    amount: expense ? formatAmount(expense.amount) : '',
+    category: expense?.category || defaultCategoryId,
+    memo: expense?.memo ?? '',
+    date: expense?.date || defaultDate || today(),
+    repeat: Boolean(expense?.recurring),
+  }));
+  const [amount, setAmount] = useState(initial.amount);
   const amountInputRef = useRef(null);
   // 새 기록은 금액 칸만 먼저 보여주고, 금액 칸을 벗어나면(금액 있을 때) 나머지를 한 묶음으로 보여줘요. 수정은 처음부터 모두.
-  const [detailsShown, setDetailsShown] = useState(true);
-  const [category, setCategory] = useState(defaultCategoryId);
-  const [memo, setMemo] = useState('');
-  const [date, setDate] = useState(today());
-  const [repeat, setRepeat] = useState(false);
+  const [detailsShown, setDetailsShown] = useState(Boolean(expense));
+  const [category, setCategory] = useState(initial.category);
+  const [memo, setMemo] = useState(initial.memo);
+  const [date, setDate] = useState(initial.date);
+  const [repeat, setRepeat] = useState(initial.repeat);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [suggestionsOpen, setSuggestionsOpen] = useState(false);
   const [activeSuggestion, setActiveSuggestion] = useState(-1);
-  const [dismissedMemos, setDismissedMemos] = useState([]);
-  // 닫을 때 바로 지우지 않고 fade/slide out이 끝난 뒤 내려요.
-  const [rendered, setRendered] = useState(open);
-  const [closing, setClosing] = useState(false);
-  useEffect(() => {
-    if (open) { setRendered(true); setClosing(false); return undefined; }
-    if (!rendered) return undefined;
-    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    setClosing(true);
-    const timer = window.setTimeout(() => { setRendered(false); setClosing(false); }, reduceMotion ? REDUCED_FADE_MS : CLOSE_MS);
-    return () => window.clearTimeout(timer);
-  }, [open]);
+  const dirty = amount !== initial.amount || category !== initial.category || memo !== initial.memo || date !== initial.date || repeat !== initial.repeat;
 
   const memoHistory = useMemo(() => {
     const seen = new Set();
@@ -84,35 +114,13 @@ const ExpenseDialog = ({ open, expense, defaultDate, history = [], currentUserId
       min: own && own < range.min ? own : range.min,
       max: own && own > range.max ? own : range.max,
     };
-  }, [expense, open]);
-
-  useEffect(() => {
-    if (!open) return;
-    setAmount(expense ? formatAmountInput(expense.amount) : '');
-    setCategory(expense?.category || defaultCategoryId);
-    setMemo(expense?.memo ?? '');
-    setDate(expense?.date || defaultDate || today());
-    setRepeat(Boolean(expense?.recurring));
-    setDetailsShown(Boolean(expense));
-    setError('');
-    setSaving(false);
-    setSuggestionsOpen(false);
-    setActiveSuggestion(-1);
-  }, [open, expense, defaultDate]);
-
-  useEffect(() => {
-    if (!open) return undefined;
-    const onKeyDown = (event) => { if (event.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose]);
-
-  if (!rendered) return null;
+  }, [expense]);
 
   const submit = async (event) => {
     event.preventDefault();
-    const value = Number(amount.replaceAll(',', ''));
+    const value = parseAmount(amount);
     if (!Number.isSafeInteger(value) || value < 1) { setError('1원 이상의 금액을 입력해 주세요.'); return; }
+    if (value > MAX_AMOUNT) { setError(`${formatAmount(MAX_AMOUNT)}원까지 입력할 수 있어요.`); return; }
     if (!date) { setError('지출 날짜를 선택해 주세요.'); return; }
     if (date < dateRange.min || date > dateRange.max) {
       setError(`${formatDateLabel(dateRange.min)}부터 ${formatDateLabel(dateRange.max)}까지 고를 수 있어요.`);
@@ -135,7 +143,7 @@ const ExpenseDialog = ({ open, expense, defaultDate, history = [], currentUserId
   const recurring = expense?.recurring;
   const followsThis = !recurring || recurring.isLatest;
   const repeatDay = followsThis && date ? Number(date.slice(8)) : recurring?.day;
-  const amountChanged = recurring && Number(amount.replaceAll(',', '')) !== expense.amount;
+  const amountChanged = recurring && parseAmount(amount) !== expense.amount;
   const contentChanged = recurring && (category !== expense.category || memo.trim() !== (expense.memo || ''));
   let repeatHint = '';
   if (planned) {
@@ -201,93 +209,100 @@ const ExpenseDialog = ({ open, expense, defaultDate, history = [], currentUserId
     }
   };
 
-  return <div className={`dialog-backdrop${closing ? ' is-closing' : ''}`} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-    <section className="expense-dialog" role="dialog" aria-modal="true" aria-labelledby="expense-dialog-title">
-      <div className="dialog-heading"><div><span className="eyebrow">{planned ? '고정 지출' : '나의 기록'}</span><h2 id="expense-dialog-title">{planned ? '예정 수정' : expense ? '지출 수정' : '지출 기록'}</h2></div><button className="dialog-close" type="button" aria-label="닫기" onClick={onClose}>×</button></div>
-      <form onSubmit={submit}>
-        <label className="field-label" htmlFor="expense-amount">{planned ? '얼마가 나가나요?' : '얼마를 썼나요?'}</label><div className="amount-input-wrap"><input ref={amountInputRef} id="expense-amount" autoFocus inputMode="numeric" autoComplete="off" placeholder="0" value={amount} onChange={handleAmountChange} onBlur={() => { if (amount) setDetailsShown(true); }} />{amount && (
-          // 누르는 동안 포커스를 뺏지 않아 모바일 숫자 키패드가 그대로 남아요.
-          <button type="button" className="amount-clear" aria-label="금액 지우기" onPointerDown={(event) => event.preventDefault()} onClick={clearAmount}><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="9" r="9" fill="currentColor" /><path d="M6.2 6.2l5.6 5.6M11.8 6.2l-5.6 5.6" stroke="var(--color-on-strong)" strokeWidth="1.6" strokeLinecap="round" /></svg></button>
-        )}<span>원</span></div>
-        {detailsShown && <div className="dialog-step">
-        <div className="field-label" id="expense-category-label">카테고리</div>
-        <div className="category-picker" role="group" aria-labelledby="expense-category-label">
-          {categories.map((item) => (
-            <button
-              className={`category-choice${category === item.id ? ' is-selected' : ''}`}
-              key={item.id}
-              type="button"
-              aria-pressed={category === item.id}
-              onClick={() => setCategory(item.id)}
-              style={{ '--category-color': item.color }}
-            >
-              <span className="category-choice-icon"><CategoryIcon name={item.icon} /></span>
-              <span>{item.label.split('·').map((part, index) => <Fragment key={part}>{index > 0 && <>·<wbr /></>}{part}</Fragment>)}</span>
-            </button>
-          ))}
-        </div>
-        <label className="field-label" htmlFor="expense-memo">메모 <span>선택</span></label>
-        <div className="memo-autocomplete">
-          <input
-            className="text-input"
-            id="expense-memo"
-            maxLength={200}
-            placeholder="어디에 썼나요?"
-            value={memo}
-            autoComplete="off"
-            role="combobox"
-            aria-autocomplete="list"
-            aria-expanded={suggestionsOpen && suggestions.length > 0}
-            aria-controls="expense-memo-options"
-            aria-activedescendant={activeSuggestion >= 0 ? `memo-option-${activeSuggestion}` : undefined}
-            onFocus={() => setSuggestionsOpen(true)}
-            onBlur={() => { setSuggestionsOpen(false); setActiveSuggestion(-1); }}
-            onKeyDown={handleMemoKeyDown}
-            onChange={(event) => { setMemo(event.target.value); setSuggestionsOpen(true); setActiveSuggestion(-1); }}
-          />
-          {suggestionsOpen && suggestions.length > 0 && (
-            <div className="memo-suggestions" id="expense-memo-options" role="listbox" aria-label="이전 메모">
-              {suggestions.map((suggestion, index) => (
-                <div className="memo-suggestion-row" key={suggestion.value} role="presentation">
-                  <button
-                    className={`memo-suggestion${activeSuggestion === index ? ' is-active' : ''}`}
-                    id={`memo-option-${index}`}
-                    type="button"
-                    role="option"
-                    aria-selected={activeSuggestion === index}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => selectSuggestion(suggestion)}
-                  >
-                    <span>{suggestion.value}</span><small>{getCategory(suggestion.category).label}</small>
-                  </button>
-                  <button
-                    className="memo-suggestion-delete"
-                    type="button"
-                    aria-label={`${suggestion.value} 자동완성 항목 삭제`}
-                    title="자동완성 목록에서 삭제"
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => dismissSuggestion(suggestion)}
-                  >×</button>
-                </div>
+  const title = planned ? '예정 수정' : expense ? '지출 수정' : '지출 기록';
+
+  return <BottomSheet className="expense-sheet" labelledBy="expense-sheet-title" dismissible={!dirty} closeRef={closeRef} onClose={onClose}>
+    {(close) => <>
+      <div className="sheet-heading">
+        <h2 id="expense-sheet-title">{title}</h2>
+        <button type="button" className="sheet-close" onClick={() => close()} aria-label="닫기"><Icon name="close" size={18} strokeWidth={2.2} /></button>
+      </div>
+      <form className="expense-form" onSubmit={submit}>
+        <div className="month-sheet-body">
+          <label className="field-label" htmlFor="expense-amount">{planned ? '얼마가 나가나요?' : '얼마를 썼나요?'}</label><div className="amount-input-wrap"><input ref={amountInputRef} id="expense-amount" autoFocus inputMode="numeric" autoComplete="off" placeholder="0" value={amount} onChange={handleAmountChange} onBlur={() => { if (amount) setDetailsShown(true); }} />{amount && (
+            // 누르는 동안 포커스를 뺏지 않아 모바일 숫자 키패드가 그대로 남아요.
+            <button type="button" className="amount-clear" aria-label="금액 지우기" onPointerDown={(event) => event.preventDefault()} onClick={clearAmount}><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="9" r="9" fill="currentColor" /><path d="M6.2 6.2l5.6 5.6M11.8 6.2l-5.6 5.6" stroke="var(--color-on-strong)" strokeWidth="1.6" strokeLinecap="round" /></svg></button>
+          )}<span>원</span></div>
+          {detailsShown && <div className="dialog-step">
+            <div className="field-label" id="expense-category-label">카테고리</div>
+            <div className="category-picker" role="group" aria-labelledby="expense-category-label">
+              {categories.map((item) => (
+                <button
+                  className={`category-choice${category === item.id ? ' is-selected' : ''}`}
+                  key={item.id}
+                  type="button"
+                  aria-pressed={category === item.id}
+                  onClick={() => setCategory(item.id)}
+                  style={{ '--category-color': item.color }}
+                >
+                  <span className="category-choice-icon"><CategoryIcon name={item.icon} /></span>
+                  <span>{item.label.split('·').map((part, index) => <Fragment key={part}>{index > 0 && <>·<wbr /></>}{part}</Fragment>)}</span>
+                </button>
               ))}
             </div>
-          )}
+            <label className="field-label" htmlFor="expense-memo">메모 <span>선택</span></label>
+            <div className="memo-autocomplete">
+              <input
+                className="text-input"
+                id="expense-memo"
+                maxLength={200}
+                placeholder="어디에 썼나요?"
+                value={memo}
+                autoComplete="off"
+                role="combobox"
+                aria-autocomplete="list"
+                aria-expanded={suggestionsOpen && suggestions.length > 0}
+                aria-controls="expense-memo-options"
+                aria-activedescendant={activeSuggestion >= 0 ? `memo-option-${activeSuggestion}` : undefined}
+                onFocus={() => setSuggestionsOpen(true)}
+                onBlur={() => { setSuggestionsOpen(false); setActiveSuggestion(-1); }}
+                onKeyDown={handleMemoKeyDown}
+                onChange={(event) => { setMemo(event.target.value); setSuggestionsOpen(true); setActiveSuggestion(-1); }}
+              />
+              {suggestionsOpen && suggestions.length > 0 && (
+                <div className="memo-suggestions" id="expense-memo-options" role="listbox" aria-label="이전 메모">
+                  {suggestions.map((suggestion, index) => (
+                    <div className="memo-suggestion-row" key={suggestion.value} role="presentation">
+                      <button
+                        className={`memo-suggestion${activeSuggestion === index ? ' is-active' : ''}`}
+                        id={`memo-option-${index}`}
+                        type="button"
+                        role="option"
+                        aria-selected={activeSuggestion === index}
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={() => selectSuggestion(suggestion)}
+                      >
+                        <span>{suggestion.value}</span><small>{getCategory(suggestion.category).label}</small>
+                      </button>
+                      <button
+                        className="memo-suggestion-delete"
+                        type="button"
+                        aria-label={`${suggestion.value} 자동완성 항목 삭제`}
+                        title="자동완성 목록에서 삭제"
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={() => dismissSuggestion(suggestion)}
+                      >×</button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+            <label className="field-label" htmlFor="expense-date">{planned ? '날짜 (매달 이 날)' : '날짜'}</label><input className="text-input" id="expense-date" type="date" min={dateRange.min} max={dateRange.max} value={date} onChange={(event) => setDate(event.target.value)} />
+            <div className="repeat-field">
+              <label className="repeat-toggle" htmlFor="expense-repeat">
+                <span>매달 반복</span>
+                <input id="expense-repeat" type="checkbox" role="switch" checked={repeat} onChange={(event) => setRepeat(event.target.checked)} aria-describedby={repeatHint ? 'expense-repeat-hint' : undefined} />
+                <i aria-hidden="true" />
+              </label>
+              {repeatHint && <p className="repeat-hint" id="expense-repeat-hint">{repeatHint}</p>}
+            </div>
+          </div>}
+          {error && <p className="form-error" role="alert">{error}</p>}
         </div>
-        <label className="field-label" htmlFor="expense-date">{planned ? '날짜 (매달 이 날)' : '날짜'}</label><input className="text-input" id="expense-date" type="date" min={dateRange.min} max={dateRange.max} value={date} onChange={(event) => setDate(event.target.value)} />
-        <div className="repeat-field">
-          <label className="repeat-toggle" htmlFor="expense-repeat">
-            <span>매달 반복</span>
-            <input id="expense-repeat" type="checkbox" role="switch" checked={repeat} onChange={(event) => setRepeat(event.target.checked)} aria-describedby={repeatHint ? 'expense-repeat-hint' : undefined} />
-            <i aria-hidden="true" />
-          </label>
-          {repeatHint && <p className="repeat-hint" id="expense-repeat-hint">{repeatHint}</p>}
-        </div>
-        </div>}
-        {error && <p className="form-error" role="alert">{error}</p>}
-        <div className="dialog-actions"><button className="button-secondary" type="button" onClick={onClose} disabled={saving}>취소</button><button className="button-primary" type="submit" disabled={saving}>{saving ? '저장 중…' : expense ? '수정 저장' : '기록하기'}</button></div>
+        <div className="expense-sheet-actions"><button className="button-primary" type="submit" disabled={saving}>{saving ? '저장 중…' : expense ? '수정 저장' : '기록하기'}</button></div>
       </form>
-    </section>
-  </div>;
+    </>}
+  </BottomSheet>;
 };
 
 export default ExpenseDialog;

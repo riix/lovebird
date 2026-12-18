@@ -1,17 +1,21 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { animateSpring, createVelocityTracker, prefersReducedMotion, project, rubberband, SPRING } from '../../utils/motion.js';
+import { useBodyScrollLock } from '../../utils/scrollLock.js';
 
 const DRAG_START_PX = 6; // 이만큼 움직여야 끌기로 봐요(그 전엔 누르기)
 const FADE_MS = 200; // 모션 줄이기일 때 열고 닫는 페이드
 
-// 아래에서 올라오는 시트(월 선택·고정 지출 공용, DESIGN.md 3.2·3.14).
+// 아래에서 올라오는 시트(월 선택·고정 지출·카테고리 상세·지출 기록 공용, DESIGN.md 3.14).
 // - 열기·닫기는 스프링(튕김 없음). 배경 어둡기는 시트 위치를 따라가요.
 // - 손잡이·제목 줄을 잡고 끌면 손가락을 그대로 따라오고, 위로는 고무줄처럼 버텨요.
 // - 놓을 때 속도로 내다본 위치가 시트 절반을 넘으면 그 속도 그대로 닫히고, 아니면 살짝 튕기며 제자리로.
 // - 열리거나 닫히는 중에도 다시 잡을 수 있어요(지금 보이는 위치에서 이어서).
 // - 모션 줄이기면 미끄러지지 않고 짧게 페이드만 해요.
+// - 열려 있는 동안 뒤 본문은 스크롤되지 않아요. 키보드가 올라오면 보이는 영역 안에 머물러요.
 // children(close): close(after)는 닫는 효과가 끝난 뒤 after를 불러요.
-const BottomSheet = ({ className = '', labelledBy, onClose, children }) => {
+// dismissible=false면 바깥(배경)을 눌러도 닫히지 않아요(✕·끌기·Esc로는 닫혀요).
+// closeRef: 바깥에서 닫는 효과를 부를 때(예: 저장이 끝나면 닫기).
+const BottomSheet = ({ className = '', labelledBy, dismissible = true, closeRef, onClose, children }) => {
   const rootRef = useRef(null);
   const scrimRef = useRef(null);
   const sheetRef = useRef(null);
@@ -53,17 +57,41 @@ const BottomSheet = ({ className = '', labelledBy, onClose, children }) => {
     return () => stop.current?.();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  if (closeRef) closeRef.current = close;
+  const closeLatest = useRef(close);
+  closeLatest.current = close;
+
+  useBodyScrollLock();
+
   useEffect(() => {
-    sheetRef.current?.querySelector('.sheet-close')?.focus();
-    const onKey = (event) => { if (event.key === 'Escape') close(); };
+    // 처음 열릴 때만: 안에서 이미 포커스를 가져간 칸(예: 금액)이 없으면 닫기 버튼에.
+    const sheet = sheetRef.current;
+    if (sheet && !sheet.contains(document.activeElement)) sheet.querySelector('.sheet-close')?.focus();
+    const onKey = (event) => { if (event.key === 'Escape') closeLatest.current(); };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  });
+  }, []);
+
+  // 화면 키보드가 올라오면(보이는 영역이 줄면) 시트를 그 영역 안에 두어요.
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return undefined;
+    const fit = () => {
+      const root = rootRef.current;
+      if (!root) return;
+      root.style.top = `${viewport.offsetTop}px`;
+      root.style.height = `${viewport.height}px`;
+    };
+    fit();
+    viewport.addEventListener('resize', fit);
+    viewport.addEventListener('scroll', fit);
+    return () => { viewport.removeEventListener('resize', fit); viewport.removeEventListener('scroll', fit); };
+  }, []);
 
   // 끌기는 스크롤 영역 밖(손잡이·제목·합계 줄)에서만 시작해요. 스크롤 영역은 그대로 스크롤.
   const onPointerDown = (event) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
-    if (event.target.closest('.month-sheet-body')) return;
+    if (event.target.closest('.month-sheet-body, input, textarea')) return;
     drag.current = { startY: event.clientY, startValue: y.current, active: false };
   };
   const onPointerMove = (event) => {
@@ -94,7 +122,7 @@ const BottomSheet = ({ className = '', labelledBy, onClose, children }) => {
 
   return (
     <div className={`sheet-backdrop${reduced.current ? ' is-reduced' : ''}`} ref={rootRef}>
-      <div className="sheet-scrim" ref={scrimRef} onClick={() => close()} />
+      <div className="sheet-scrim" ref={scrimRef} onClick={() => { if (dismissible) close(); }} />
       <div
         className={`month-sheet ${className}`.trim()}
         ref={sheetRef}

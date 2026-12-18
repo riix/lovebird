@@ -36,3 +36,15 @@
 .dialog-step { animation: dialog-step-in .48s .12s cubic-bezier(.22,.7,.25,1) both; }
 @keyframes dialog-step-in { from { opacity: 0; transform: translate3d(0, 24px, 0); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .repeat-toggle i, .repeat-toggle i::after { transition: none; } }
+
+// 지출 기록 창(DESIGN.md 3.7): 공용 아래 시트. 위는 제목·✕(끌기 가능), 가운데 입력 칸은 스크롤, 아래 '기록하기'는 늘 보여요.
+// 높이는 내용만큼, 키보드가 올라오면 남은 영역 안에서(BottomSheet가 시트 바깥 틀을 보이는 영역에 맞춰요).
+.month-sheet.expense-sheet { height: auto; max-height: min(92vh, calc(100% - var(--spacing-lg))); max-height: min(92dvh, calc(100% - var(--spacing-lg)));
+  input, textarea { user-select: text; -webkit-user-select: text; } // 시트는 끌기 때문에 글자 선택을 꺼 두어요: 입력 칸은 다시 켜야 iOS에서 입력돼요.
+  .month-sheet-body > .field-label:first-child { margin-top: 0; }
+  .amount-input-wrap input { color: var(--color-text-strong); font-weight: 800; }
+}
+.expense-form { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
+.expense-sheet-actions { flex: 0 0 auto; padding-top: var(--spacing-md);
+  .button-primary { width: 100%; min-height: 50px; border-radius: var(--radius-md); font-size: var(--font-size-md); }
+}

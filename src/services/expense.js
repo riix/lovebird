@@ -10,7 +10,7 @@ const formatTime = (isoString) => {
   }).format(new Date(isoString));
 };
 
-export const formatExpenseRow = (row, currentUserId, profilesById = {}) => {
+const formatExpenseRow = (row, currentUserId, profilesById = {}) => {
   const isMine = row.user_id === currentUserId;
   const profile = profilesById[row.user_id];
   const memo = (row.memo || '').trim();

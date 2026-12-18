@@ -79,6 +79,13 @@ const CategorySheet = ({ categoryId, month, expenses, onClose }) => {
               ))}
             </section>
 
+            <section className="fixed-sheet-group category-sheet-list">
+              <h3><span>지출 목록 <small>{detail.count}건</small></span>{detail.count > 1 && <SortTabs options={LIST_SORTS} value={listSort} onChange={setListSort} label="지출 목록 정렬" />}</h3>
+              {detail.count
+                ? <ExpenseDayList days={days} flat={listSort === 'amount'} />
+                : <p className="dashboard-empty">{periodLabel}에는 {category.label} 지출이 없어요.</p>}
+            </section>
+
             {detail.groups.length > 0 && (
               <section className="fixed-sheet-group category-groups">
                 <h3><span>자주 쓴 곳</span><SortTabs options={GROUP_SORTS} value={groupSort} onChange={setGroupSort} label="자주 쓴 곳 정렬" /></h3>
@@ -92,13 +99,6 @@ const CategorySheet = ({ categoryId, month, expenses, onClose }) => {
                 </ul>
               </section>
             )}
-
-            <section className="fixed-sheet-group category-sheet-list">
-              <h3><span>지출 목록 <small>{detail.count}건</small></span>{detail.count > 1 && <SortTabs options={LIST_SORTS} value={listSort} onChange={setListSort} label="지출 목록 정렬" />}</h3>
-              {detail.count
-                ? <ExpenseDayList days={days} flat={listSort === 'amount'} />
-                : <p className="dashboard-empty">{periodLabel}에는 {category.label} 지출이 없어요.</p>}
-            </section>
 
             <button type="button" className="text-link category-sheet-more" onClick={() => close(() => navigate(`/expenses?category=${categoryId}&month=${month}`))}>
               지출 내역에서 보기<Icon name="chevronRight" size={14} strokeWidth={2.2} />
