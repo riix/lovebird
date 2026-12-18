@@ -70,7 +70,7 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
     repeat: Boolean(expense?.recurring),
     anniversaryId: expense?.anniversaryId || null,
   }));
-  // 도구에서 넘어온 금액·메모는 미리 채워 두되 '입력한 것'으로 쳐서, 바깥을 눌러도 바로 닫히지 않아요.
+  // 미니앱에서 넘어온 금액·메모는 미리 채워 두되 '입력한 것'으로 쳐서, 바깥을 눌러도 바로 닫히지 않아요.
   const [amount, setAmount] = useState(() => initial.amount || formatAmount(defaultAmount));
   const amountInputRef = useRef(null);
   const [category, setCategory] = useState(initial.category);

@@ -2,10 +2,10 @@ import { useNavigate } from 'react-router-dom';
 import AppShell from '../../components/layout/AppShell.jsx';
 import Icon from '../../components/layout/Icon.jsx';
 
-// 도구(DESIGN.md 3.19): 홈 화면 앱 아이콘처럼 한 줄 5칸. 아직 안 만든 도구는 '준비 중'으로 흐리게.
+// 미니앱(DESIGN.md 3.19): 홈 화면 앱 아이콘처럼 한 줄 5칸. 아직 안 만든 미니앱은 '준비 중'으로 흐리게.
 const tools = [
   { key: 'calculator', icon: 'calculator', name: '계산기', to: '/tools/calculator' },
-  { key: 'split', icon: 'split', name: '회비 계산기' },
+  { key: 'split', icon: 'split', name: '회비 계산기', to: '/tools/split' },
   { key: 'ladder', icon: 'ladder', name: '사다리타기', to: '/tools/ladder' },
 ];
 
@@ -14,7 +14,7 @@ const Tools = ({ household, me, partner }) => {
   return (
     <AppShell household={household} me={me} partner={partner}>
       <div className="dashboard inner-page tools-page">
-        <header className="page-header"><div><h1>도구</h1></div></header>
+        <header className="page-header"><div><h1>미니앱</h1></div></header>
         <div className="tools-grid">
           {tools.map((tool) => (
             <button type="button" className={`tool-tile is-${tool.key}`} key={tool.key} disabled={!tool.to} onClick={() => navigate(tool.to)}>

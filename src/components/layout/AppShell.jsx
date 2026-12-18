@@ -6,7 +6,7 @@ import useSlidingPill from '../../hooks/useSlidingPill.js';
 const navItems = [
   { label: '대시보드', icon: 'home', to: '/' },
   { label: '지출 내역', icon: 'list', to: '/expenses' },
-  { label: '도구', icon: 'tools', to: '/tools' },
+  { label: '미니앱', icon: 'tools', to: '/tools' },
 ];
 
 // 로고 옆 제목: 위 작은 설명, 아래 큰 '잉꼬'

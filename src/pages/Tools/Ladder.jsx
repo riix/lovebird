@@ -87,7 +87,7 @@ const Ladder = ({ household, me, partner, onRecordResult }) => {
     <AppShell household={household} me={me} partner={partner}>
       <div className="dashboard inner-page ladder-page">
         <header className="tool-header">
-          <button type="button" className="tool-back" onClick={() => (stage === 'play' ? setStage('setup') : navigate('/tools'))} aria-label={stage === 'play' ? '다시 입력하기' : '도구로 돌아가기'}><Icon name="chevronLeft" size={22} strokeWidth={2.2} /></button>
+          <button type="button" className="tool-back" onClick={() => (stage === 'play' ? setStage('setup') : navigate('/tools'))} aria-label={stage === 'play' ? '다시 입력하기' : '미니앱으로 돌아가기'}><Icon name="chevronLeft" size={22} strokeWidth={2.2} /></button>
           <h1>사다리타기</h1>
         </header>
 
