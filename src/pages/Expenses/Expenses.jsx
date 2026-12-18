@@ -50,16 +50,15 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
     allPlanned.filter(matchesFilter).forEach((expense) => { totals[expense.date] = (totals[expense.date] || 0) + expense.amount; });
     return totals;
   }, [allPlanned, category, person]); // eslint-disable-line react-hooks/exhaustive-deps
-  // 카테고리 칩: 이 달(사람 필터 적용) 쓴 카테고리만 금액 큰 순. 고른 카테고리는 0원이어도 남겨요.
+  // 카테고리 칩: 앱의 기본 카테고리 순서 그대로, 이 달(사람 필터 적용) 기록이 없는 카테고리만 숨겨요. 고른 카테고리는 기록이 없어도 남겨요.
   const chipRows = useMemo(() => {
     const totals = {};
     (isPlanned ? monthPlanned : expenses.filter((expense) => expense.date.startsWith(month)))
       .filter((expense) => person === 'all' || expense.person === person)
       .forEach((expense) => { totals[expense.category] = (totals[expense.category] || 0) + expense.amount; });
     return categories
-      .filter((item) => totals[item.id] || item.id === category)
-      .map((item) => ({ ...item, amount: totals[item.id] || 0 }))
-      .sort((a, b) => b.amount - a.amount);
+      .filter((item) => item.id in totals || item.id === category)
+      .map((item) => ({ ...item, amount: totals[item.id] || 0 }));
   }, [expenses, allPlanned, isPlanned, month, person, category]); // eslint-disable-line react-hooks/exhaustive-deps
   const chipTotal = chipRows.reduce((sum, item) => sum + item.amount, 0);
   // 칩을 고르면(지출 내역에서 보기로 골라진 채 열릴 때도) 칩 줄이 부드럽게 움직여 고른 칩을 가운데쯤 보여줘요(DESIGN.md 3.16).
