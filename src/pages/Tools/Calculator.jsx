@@ -45,7 +45,7 @@ const Calculator = ({ household, me, partner, onRecordAmount }) => {
     <AppShell household={household} me={me} partner={partner}>
       <div className="dashboard inner-page calculator-page">
         <header className="tool-header">
-          <button type="button" className="tool-back" onClick={() => navigate('/tools')} aria-label="도구로 돌아가기"><Icon name="chevronLeft" size={22} strokeWidth={2.2} /></button>
+          <button type="button" className="tool-back" onClick={() => navigate('/tools')} aria-label="미니앱으로 돌아가기"><Icon name="chevronLeft" size={22} strokeWidth={2.2} /></button>
           <h1>계산기</h1>
         </header>
         <div className="calc">

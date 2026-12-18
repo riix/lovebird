@@ -6,6 +6,7 @@ import Settings from './pages/Settings/Settings.jsx';
 import Tools from './pages/Tools/Tools.jsx';
 import Calculator from './pages/Tools/Calculator.jsx';
 import Ladder from './pages/Tools/Ladder.jsx';
+import Split from './pages/Tools/Split.jsx';
 import Auth from './pages/Auth/Auth.jsx';
 import HouseholdSetup from './pages/Onboarding/HouseholdSetup.jsx';
 import ExpenseDialog from './components/expense/ExpenseDialog.jsx';
@@ -214,7 +215,7 @@ const App = () => {
 
   // date(YYYY-MM-DD)를 주면 그 날짜로 새 지출 창을 열어요. 버튼 클릭 이벤트가 넘어와도 무시해요.
   const [dialogPrefill, setDialogPrefill] = useState(null);
-  // 도구에서 열면 금액(계산기)이나 메모(사다리타기)를 미리 채워요.
+  // 미니앱에서 열면 금액(계산기)이나 메모(사다리타기)·금액과 메모(회비 계산기)를 미리 채워요.
   const openNewExpense = (date, amount = null, memo = null) => { setDialogExpense(null); setDialogDate(typeof date === 'string' ? date : null); setDialogPrefill({ amount, memo }); setDialogOpen(true); };
   const openEditExpense = (expense) => { setDialogExpense(expense); setDialogOpen(true); };
 
@@ -423,6 +424,7 @@ const App = () => {
         />
         <Route path="/tools" element={<Tools household={household} me={me} partner={partner} />} />
         <Route path="/tools/calculator" element={<Calculator household={household} me={me} partner={partner} onRecordAmount={(amount) => openNewExpense(null, amount)} />} />
+        <Route path="/tools/split" element={<Split household={household} me={me} partner={partner} onRecordAmount={(amount, memo) => openNewExpense(null, amount, memo)} />} />
         <Route path="/tools/ladder" element={<Ladder household={household} me={me} partner={partner} onRecordResult={(memo) => openNewExpense(null, null, memo)} />} />
         <Route
           path="/settings"

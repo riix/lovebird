@@ -1,0 +1,226 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import AppShell from '../../components/layout/AppShell.jsx';
+import Icon from '../../components/layout/Icon.jsx';
+import ConfirmDialog from '../../components/common/ConfirmDialog.jsx';
+import { MAX_PEOPLE, MIN_PEOPLE, minTransfers, shareText, summarize } from '../../utils/split.js';
+
+const STORAGE_KEY = 'inko.split';
+const NAME_MAX = 8;
+const PLACE_MAX = 10;
+const AMOUNT_DIGITS = 9;
+const MAX_AMOUNT = 999999999;
+const US = ['me', 'partner']; // 우리 몫 = 나 + 상대방
+
+const won = (value) => `${value.toLocaleString('ko-KR')}원`;
+
+const readSaved = () => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    return saved?.people?.length >= MIN_PEOPLE && saved.places?.length ? saved : null;
+  } catch { return null; }
+};
+
+const newPlace = (id, payer) => ({ id, name: '', amount: '', payer, excluded: [] });
+
+const defaultSetup = (me, partner) => ({
+  people: [{ id: 'me', name: me?.nickname || '나' }, partner ? { id: 'partner', name: partner.nickname || '상대방' } : { id: 'p1', name: '' }],
+  places: [newPlace('s1', 'me')],
+  seq: 2,
+});
+
+// 고를 수 있는 이름 칩(낸 사람은 하나만, 함께한 사람은 여럿)
+const PeopleChips = ({ people, isOn, onPick, labelOf, kind }) => (
+  <div className={`split-chips is-${kind}`} role={kind === 'payer' ? 'radiogroup' : 'group'}>
+    {people.map((person) => (
+      <button
+        type="button"
+        key={person.id}
+        className={`split-chip${isOn(person.id) ? ' is-on' : ''}`}
+        role={kind === 'payer' ? 'radio' : 'checkbox'}
+        aria-checked={isOn(person.id)}
+        onClick={() => onPick(person.id)}
+      >
+        {kind === 'members' && <Icon name="check" size={14} strokeWidth={2.6} />}
+        {labelOf(person.id)}
+      </button>
+    ))}
+  </div>
+);
+
+const Split = ({ household, me, partner, onRecordAmount }) => {
+  const navigate = useNavigate();
+  const [setup, setSetup] = useState(() => readSaved() || defaultSetup(me, partner));
+  const [copied, setCopied] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const copiedTimer = useRef(null);
+  const { people, places } = setup;
+
+  useEffect(() => { localStorage.setItem(STORAGE_KEY, JSON.stringify(setup)); }, [setup]);
+  useEffect(() => () => window.clearTimeout(copiedTimer.current), []);
+
+  const labelOf = (id) => {
+    const index = people.findIndex((person) => person.id === id);
+    return people[index]?.name.trim() || `참여자${index + 1}`;
+  };
+  const placeName = (place, i) => place.name.trim() || `${i + 1}차`;
+
+  // 참여자
+  const addPerson = () => setSetup((current) => (current.people.length >= MAX_PEOPLE ? current : {
+    ...current, people: [...current.people, { id: `p${current.seq}`, name: '' }], seq: current.seq + 1,
+  }));
+  const removePerson = (id) => setSetup((current) => {
+    if (current.people.length <= MIN_PEOPLE) return current;
+    const rest = current.people.filter((person) => person.id !== id);
+    return {
+      ...current,
+      people: rest,
+      places: current.places.map((place) => {
+        const excluded = place.excluded.filter((item) => item !== id);
+        // 함께한 사람이 아무도 안 남으면 모두 다시 넣어요.
+        return { ...place, payer: place.payer === id ? rest[0].id : place.payer, excluded: rest.every((person) => excluded.includes(person.id)) ? [] : excluded };
+      }),
+    };
+  });
+  const renamePerson = (id, value) => setSetup((current) => ({ ...current, people: current.people.map((person) => (person.id === id ? { ...person, name: Array.from(value).slice(0, NAME_MAX).join('') } : person)) }));
+
+  // 지출처
+  const editPlace = (id, patch) => setSetup((current) => ({ ...current, places: current.places.map((place) => (place.id === id ? { ...place, ...patch } : place)) }));
+  const addPlace = () => setSetup((current) => ({ ...current, places: [...current.places, newPlace(`s${current.seq}`, current.people[0].id)], seq: current.seq + 1 }));
+  const removePlace = (id) => setSetup((current) => (current.places.length <= 1 ? current : { ...current, places: current.places.filter((place) => place.id !== id) }));
+  const toggleMember = (place, id) => {
+    const excluded = place.excluded.includes(id) ? place.excluded.filter((item) => item !== id) : [...place.excluded, id];
+    if (people.every((person) => excluded.includes(person.id))) return; // 한 명은 남겨요
+    editPlace(place.id, { excluded });
+  };
+  const setAmount = (place, value) => editPlace(place.id, { amount: value.replace(/\D/g, '').replace(/^0+/, '').slice(0, AMOUNT_DIGITS) });
+
+  // 결과
+  const summary = useMemo(() => summarize(people, places), [people, places]);
+  const transfers = useMemo(() => minTransfers(summary), [summary]);
+  const total = places.reduce((acc, place) => acc + (Number(place.amount) || 0), 0);
+  const ours = summary.filter((row) => US.includes(row.id));
+  const ourShare = ours.reduce((acc, row) => acc + row.share, 0);
+  const ourLabel = ours.length > 1 ? '우리 몫' : '내 몫';
+  const canRecord = ourShare >= 1 && ourShare <= MAX_AMOUNT;
+  const named = places.map((place) => place.name.trim()).filter(Boolean);
+  const memo = `${named.length ? named.join('·') : '회비'} (회비 계산기)`.slice(0, 200);
+
+  const copy = async () => {
+    const text = shareText({ people, places, summary, transfers, nameOf: labelOf, placeName });
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const area = document.createElement('textarea');
+      area.value = text;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.appendChild(area);
+      area.select();
+      document.execCommand('copy');
+      area.remove();
+    }
+    setCopied(true);
+    window.clearTimeout(copiedTimer.current);
+    copiedTimer.current = window.setTimeout(() => setCopied(false), 2000);
+  };
+
+  const reset = () => { setSetup(defaultSetup(me, partner)); setConfirmReset(false); };
+
+  return (
+    <AppShell household={household} me={me} partner={partner}>
+      <div className="dashboard inner-page split-page">
+        <header className="tool-header">
+          <button type="button" className="tool-back" onClick={() => navigate('/tools')} aria-label="미니앱으로 돌아가기"><Icon name="chevronLeft" size={22} strokeWidth={2.2} /></button>
+          <h1>회비 계산기</h1>
+          <button type="button" className="split-reset" onClick={() => setConfirmReset(true)}>처음부터</button>
+        </header>
+
+        <div className="split">
+          <section className="split-section">
+            <div className="split-section-head"><h2>함께한 사람</h2><span>{people.length}명</span></div>
+            <ul className="split-people">
+              {people.map((person, i) => (
+                <li key={person.id}>
+                  <input className="text-input" value={person.name} placeholder={`참여자${i + 1}`} aria-label={`참여자 ${i + 1} 이름`} onChange={(event) => renamePerson(person.id, event.target.value)} />
+                  {US.includes(person.id) && <span className="split-us">우리</span>}
+                  <button type="button" className="split-remove" onClick={() => removePerson(person.id)} disabled={people.length <= MIN_PEOPLE} aria-label={`${labelOf(person.id)} 빼기`}><Icon name="close" size={16} strokeWidth={2.2} /></button>
+                </li>
+              ))}
+            </ul>
+            {people.length < MAX_PEOPLE && <button type="button" className="split-add" onClick={addPerson}><Icon name="plus" size={16} strokeWidth={2.4} />한 명 더</button>}
+          </section>
+
+          <section className="split-section">
+            <div className="split-section-head"><h2>지출처</h2>{total > 0 && <span>총 {won(total)}</span>}</div>
+            {places.map((place, i) => {
+              const memberCount = people.filter((person) => !place.excluded.includes(person.id)).length;
+              return (
+                <div className="split-place" key={place.id}>
+                  <div className="split-place-head">
+                    <input className="text-input split-place-name" value={place.name} placeholder={`${i + 1}차`} aria-label={`${i + 1}번째 지출처 이름`} onChange={(event) => editPlace(place.id, { name: Array.from(event.target.value).slice(0, PLACE_MAX).join('') })} />
+                    {places.length > 1 && <button type="button" className="split-remove" onClick={() => removePlace(place.id)} aria-label={`${placeName(place, i)} 지우기`}><Icon name="close" size={16} strokeWidth={2.2} /></button>}
+                  </div>
+                  <label className="split-amount">
+                    <input inputMode="numeric" value={place.amount ? Number(place.amount).toLocaleString('ko-KR') : ''} placeholder="0" aria-label={`${placeName(place, i)} 금액`} onChange={(event) => setAmount(place, event.target.value)} />
+                    <span>원</span>
+                  </label>
+                  <p className="split-label">낸 사람</p>
+                  <PeopleChips kind="payer" people={people} labelOf={labelOf} isOn={(id) => place.payer === id} onPick={(id) => editPlace(place.id, { payer: id })} />
+                  <p className="split-label">함께한 사람 <span>{memberCount}명{place.amount ? ` · 1인 약 ${won(Math.round(Number(place.amount) / memberCount / 10) * 10)}` : ''}</span></p>
+                  <PeopleChips kind="members" people={people} labelOf={labelOf} isOn={(id) => !place.excluded.includes(id)} onPick={(id) => toggleMember(place, id)} />
+                </div>
+              );
+            })}
+            <button type="button" className="split-add" onClick={addPlace}><Icon name="plus" size={16} strokeWidth={2.4} />지출처 추가</button>
+          </section>
+
+          {total > 0 && (
+            <section className="split-section split-result">
+              <div className="split-section-head"><h2>정산 결과</h2></div>
+              <ul className="split-shares">
+                {summary.map((row) => (
+                  <li key={row.id}>
+                    <div>
+                      <b>{labelOf(row.id)}</b>
+                      <small>{row.paid ? `낸 돈 ${won(row.paid)}` : '낸 돈 없음'}</small>
+                    </div>
+                    <div className="split-share-amount">
+                      <b>{won(row.share)}</b>
+                      <small className={row.balance > 0 ? 'is-get' : row.balance < 0 ? 'is-give' : ''}>{row.balance > 0 ? `받을 돈 ${won(row.balance)}` : row.balance < 0 ? `보낼 돈 ${won(-row.balance)}` : '정산 끝'}</small>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <p className="split-label">이렇게 보내면 돼요 <span>{transfers.length ? `${transfers.length}번` : ''}</span></p>
+              {transfers.length ? (
+                <ul className="split-transfers">
+                  {transfers.map((item) => (
+                    <li key={`${item.from}-${item.to}`}>
+                      <b>{labelOf(item.from)}</b>
+                      <Icon name="arrow" size={14} />
+                      <b>{labelOf(item.to)}</b>
+                      <span>{won(item.amount)}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : <p className="split-empty">따로 보낼 돈은 없어요</p>}
+              <div className="split-actions">
+                <button type="button" className="button-secondary" onClick={copy}><Icon name={copied ? 'check' : 'copy'} size={16} strokeWidth={2.2} />{copied ? '복사했어요' : '카톡 문구 복사'}</button>
+                <button type="button" className="calc-record" disabled={!canRecord} onClick={() => onRecordAmount(ourShare, memo)}>
+                  <Icon name="plus" size={18} strokeWidth={2.2} />
+                  {`${ourLabel} ${won(ourShare)} 지출로 기록`}
+                </button>
+              </div>
+            </section>
+          )}
+          <p className="split-note">입력한 내용은 이 기기에만 저장돼요. 1인 몫은 10원 단위로 맞추고, 남는 차이는 낸 사람 몫에 더해요.</p>
+        </div>
+      </div>
+      {confirmReset && <ConfirmDialog title="처음부터 할까요?" message="입력한 사람과 지출처가 모두 지워져요." confirmLabel="지우기" onCancel={() => setConfirmReset(false)} onConfirm={reset} />}
+    </AppShell>
+  );
+};
+
+export default Split;
