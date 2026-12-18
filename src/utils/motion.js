@@ -12,6 +12,9 @@ export const SPRING = {
   dismiss: { damping: 1, response: 0.3 }, // 끌어서 닫기·넘기기(속도 이어받음)
   settle: { damping: 0.8, response: 0.3 }, // 끌다 놓았는데 제자리로 돌아갈 때
   indicator: { damping: 0.78, response: 0.4 }, // 탭 캡슐이 다른 탭으로 옮겨 갈 때(살짝 튕김, 사용자 요청 '스프링처럼')
+  // 쫀득한 탭 캡슐(사용자 요청 '늘어났다 줄었다'): 가는 쪽 끝이 먼저 쭉 늘어나고, 뒤쪽 끝이 늦게 따라와 줄어들어요.
+  indicatorLead: { damping: 0.7, response: 0.3 }, // 앞쪽 끝: 빠르고 도착 때 살짝 넘었다 돌아옴
+  indicatorTrail: { damping: 0.9, response: 0.48 }, // 뒤쪽 끝: 한 박자 늦게, 거의 안 튕김
   grow: { damping: 0.72, response: 0.55 }, // 막대 그래프가 자라날 때(살짝 넘었다 돌아옴)
 };
 
