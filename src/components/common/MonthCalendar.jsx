@@ -1,11 +1,14 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import Icon from '../layout/Icon.jsx';
+import { animateSpring, createVelocityTracker, prefersReducedMotion, project, rubberband, SPRING } from '../../utils/motion.js';
 import { formatCurrency } from '../../utils/currency.js';
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 // 접힘(가로로 흐르는 날짜 줄)이 기본이고, 펼쳐 둔 경우만 기기에 저장해요.
 const EXPANDED_KEY = 'inko.calendarExpanded';
-const SWIPE_PX = 40;
+const DRAG_START_PX = 10; // 이만큼 움직여야 가로·세로 방향을 정해요
+const COMMIT_RATIO = 0.3; // 놓을 때 내다본 위치가 폭의 30%를 넘으면 넘겨요
+const ENTER_PX = 48; // 화살표·휠로 넘길 때 새 달이 들어오기 시작하는 거리
 const WHEEL_LOCK_MS = 450;
 const DAY_MS = 86400000;
 
@@ -153,10 +156,14 @@ const DayStrip = ({ month, selectedDate, onSelect, cellProps, isOutside }) => {
 const MonthCalendar = ({ month, months = [], dateRange, onMonthChange, dayTotals, dayPeople = {}, plannedTotals = {}, selectedDate, onSelect, alwaysExpanded = false }) => {
   const [storedCollapsed, setCollapsed] = useState(readCollapsed);
   const collapsed = alwaysExpanded ? false : storedCollapsed;
-  const [slide, setSlide] = useState(null); // { direction, month }: 펼친 상태에서 넘겨 들어온 달에만 모션
+  const [slide, setSlide] = useState(null); // { month, from, velocity }: 넘겨 들어온 달이 들어오기 시작할 위치와 속도
   const drag = useRef(null);
   const lastSwipe = useRef(0);
   const wheelLock = useRef(0);
+  const weeksRef = useRef(null);
+  const offset = useRef(0);
+  const stopSpring = useRef(null);
+  const tracker = useRef(createVelocityTracker());
   const year = Number(month.slice(0, 4));
   const monthIndex = Number(month.slice(5)) - 1;
   const lastDay = new Date(year, monthIndex + 1, 0).getDate();
@@ -176,26 +183,81 @@ const MonthCalendar = ({ month, months = [], dateRange, onMonthChange, dayTotals
   const prevMonth = monthIndexInList === -1 ? undefined : months[monthIndexInList + 1];
   const nextMonth = monthIndexInList > 0 ? months[monthIndexInList - 1] : undefined;
 
-  const go = (direction) => {
+  // 펼친 달력 넘기기(DESIGN.md 3.5): 끄는 동안 손가락을 1:1로 따라오고, 움직이는 동안은 조금 흐려져요.
+  const width = () => weeksRef.current?.offsetWidth || 320;
+  const paint = (value) => {
+    offset.current = value;
+    const node = weeksRef.current;
+    if (!node) return;
+    node.style.transform = value ? `translate3d(${value}px, 0, 0)` : '';
+    node.style.opacity = value ? String(1 - 0.5 * Math.min(1, Math.abs(value) / width())) : '';
+  };
+  const springTo = (to, spring, velocity = 0) => {
+    stopSpring.current?.();
+    stopSpring.current = animateSpring({ from: offset.current, to, velocity, ...spring, onUpdate: paint, onComplete: () => { stopSpring.current = null; } });
+  };
+
+  // 새 달은 넘긴 쪽에서(다음: 오른쪽, 이전: 왼쪽) 손가락 속도를 이어받아 들어와요. 모션 줄이기면 페이드만.
+  useLayoutEffect(() => {
+    stopSpring.current?.();
+    offset.current = 0;
+    if (slide?.month !== month || !weeksRef.current) return undefined;
+    if (prefersReducedMotion()) {
+      const node = weeksRef.current;
+      node.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
+      return undefined;
+    }
+    paint(slide.from);
+    springTo(0, SPRING.default, slide.velocity);
+    return () => stopSpring.current?.();
+  }, [month]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const go = (direction, from = direction === 'next' ? ENTER_PX : -ENTER_PX, velocity = 0) => {
     const target = direction === 'next' ? nextMonth : prevMonth;
-    if (!target || !onMonthChange) return;
-    setSlide({ direction, month: target });
+    if (!target || !onMonthChange) return false;
+    setSlide({ month: target, from, velocity });
     onMonthChange(target);
+    return true;
   };
 
   const onPointerDown = (event) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
-    drag.current = { x: event.clientX, y: event.clientY };
+    drag.current = { x: event.clientX, y: event.clientY, active: false };
   };
-  const onPointerUp = (event) => {
-    const start = drag.current;
+  const onPointerMove = (event) => {
+    const current = drag.current;
+    if (!current) return;
+    if (!current.active) {
+      const dx = event.clientX - current.x;
+      const dy = event.clientY - current.y;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < DRAG_START_PX) return;
+      if (Math.abs(dx) < Math.abs(dy) * 1.2) { drag.current = null; return; } // 세로면 페이지 스크롤에 양보
+      // 들어오던 달을 잡으면 지금 보이는 위치에서 이어서 따라와요.
+      stopSpring.current?.();
+      stopSpring.current = null;
+      Object.assign(current, { active: true, x: event.clientX, base: offset.current });
+      tracker.current.reset();
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+    }
+    tracker.current.add(event.clientX);
+    const raw = current.base + (event.clientX - current.x);
+    // 더 갈 달이 없는 쪽으로는 고무줄처럼 버텨요.
+    const blocked = (raw < 0 && !nextMonth) || (raw > 0 && !prevMonth);
+    paint(blocked ? rubberband(raw, width()) : raw);
+  };
+  const onPointerUp = () => {
+    const current = drag.current;
     drag.current = null;
-    if (!start) return;
-    const dx = event.clientX - start.x;
-    const dy = event.clientY - start.y;
-    if (Math.abs(dx) < SWIPE_PX || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    if (!current?.active) return;
     lastSwipe.current = Date.now();
-    go(dx < 0 ? 'next' : 'prev');
+    const velocity = tracker.current.velocity();
+    const projected = offset.current + project(velocity, 0.99);
+    if (Math.abs(projected) > width() * COMMIT_RATIO) {
+      const direction = projected < 0 ? 'next' : 'prev';
+      const from = offset.current + (direction === 'next' ? width() : -width());
+      if (go(direction, from, velocity)) return;
+    }
+    springTo(0, SPRING.settle, velocity);
   };
   // 끌어서 넘긴 직후의 클릭은 날짜 선택으로 치지 않아요.
   const onClickCapture = (event) => {
@@ -226,15 +288,16 @@ const MonthCalendar = ({ month, months = [], dateRange, onMonthChange, dayTotals
           role="grid"
           aria-label={`${monthIndex + 1}월 날짜별 지출`}
           onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
-          onPointerCancel={() => { drag.current = null; }}
+          onPointerCancel={onPointerUp}
           onClickCapture={onClickCapture}
           onWheel={onWheel}
         >
           <div className="calendar-weekdays" role="row">
             {WEEKDAYS.map((label) => <span key={label} role="columnheader">{label}</span>)}
           </div>
-          <div className={`calendar-weeks${slide?.month === month ? ` is-slide-${slide.direction}` : ''}`} key={month}>
+          <div className="calendar-weeks" key={month} ref={weeksRef}>
             {weeks.map((week) => (
               <div className={`calendar-week${week.includes(today) ? ' is-this-week' : ''}`} role="row" key={week.find(Boolean)}>
                 {week.map((date, index) => (date

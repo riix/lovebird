@@ -16,15 +16,18 @@
 }
 @media (max-width: 760px) { .month-title { font-size: var(--font-size-xl); } }
 
-// '월 선택' 시트: 배경 fade, 시트는 아래에서 위로(닫을 땐 아래로).
-// 높이는 달 개수와 무관하게 화면의 4/5, 넘치면 시트 안에서 스크롤해요.
-.sheet-backdrop { position: fixed; inset: 0; z-index: 25; display: flex; align-items: flex-end; justify-content: center; background: var(--color-overlay); animation: dialog-fade .2s ease-out both;
-  &.is-closing { animation: dialog-fade-out .24s ease-in both; .month-sheet { animation: sheet-down .24s ease-in both; } }
-}
-.month-sheet { display: flex; width: min(100%, 520px); height: 80vh; height: 80dvh; flex-direction: column; padding: var(--spacing-lg) var(--spacing-lg) calc(var(--spacing-md) + env(safe-area-inset-bottom)); border-radius: var(--radius-lg) var(--radius-lg) 0 0; background: var(--color-surface); box-shadow: var(--shadow-sheet); animation: sheet-up .28s cubic-bezier(.22,.7,.25,1) both; }
+// 아래에서 올라오는 시트(BottomSheet 공용: 월 선택·고정 지출). 움직임은 JS 스프링(DESIGN.md 3.14).
+// 배경(scrim) 어둡기는 시트 위치를 따라가요. 높이는 화면의 4/5, 넘치면 시트 안에서 스크롤해요.
+.sheet-backdrop { position: fixed; inset: 0; z-index: 25; display: flex; align-items: flex-end; justify-content: center; }
+.sheet-scrim { position: absolute; inset: 0; background: var(--color-overlay); backdrop-filter: var(--material-scrim-blur); -webkit-backdrop-filter: var(--material-scrim-blur); }
+.month-sheet { position: relative; display: flex; width: min(100%, 520px); height: 80vh; height: 80dvh; flex-direction: column; padding: var(--spacing-md) var(--spacing-lg) calc(var(--spacing-md) + env(safe-area-inset-bottom)); border-radius: var(--radius-lg) var(--radius-lg) 0 0; background: var(--color-surface); box-shadow: var(--shadow-sheet); touch-action: none; user-select: none; -webkit-user-select: none; }
+// 손잡이: 잡고 끌어 내릴 수 있다는 표시
+.sheet-grabber { display: block; flex: 0 0 auto; width: var(--sheet-grabber-width); height: var(--sheet-grabber-height); margin: 0 auto var(--spacing-sm); border-radius: var(--sheet-grabber-height); background: var(--color-grabber); }
+// 모션 줄이기: 미끄러지지 않고 짧게 페이드
+.sheet-backdrop.is-reduced { .sheet-scrim, .month-sheet { animation: motion-fade-in .2s ease-out both; } &.is-closing { .sheet-scrim, .month-sheet { animation: motion-fade-out .2s ease-in both; } } }
 .sheet-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--spacing-md); h2 { margin: 0; color: var(--color-text-strong); font-size: var(--font-size-xl); font-weight: 800; letter-spacing: -.6px; } }
 .sheet-close { display: grid; width: 36px; height: 36px; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--color-surface-muted); color: var(--color-text-strong); cursor: pointer; &:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; } }
-.month-sheet-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.month-sheet-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
 .month-sheet-year { display: grid; grid-template-columns: 72px 1fr; align-items: start;
   & + & { margin-top: var(--spacing-md); }
   > b { padding-top: var(--spacing-md); color: var(--color-text-strong); font-family: @font-latin; font-size: var(--font-size-lg); font-weight: 800; }
@@ -45,6 +48,3 @@
 .fixed-sheet-group { padding-top: var(--spacing-md);
   h3 { display: flex; justify-content: space-between; margin: 0 0 var(--spacing-xs); color: var(--color-text); font-size: var(--font-size-sm); font-weight: 700; small { color: var(--color-text-muted); font-size: var(--font-size-xs); font-weight: 600; } b { font-weight: 700; } }
 }
-@keyframes sheet-up { from { transform: translateY(100%); } }
-@keyframes sheet-down { to { transform: translateY(100%); } }
-@media (prefers-reduced-motion: reduce) { .sheet-backdrop, .month-sheet, .sheet-backdrop.is-closing .month-sheet { animation: none; } }

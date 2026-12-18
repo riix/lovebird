@@ -10,9 +10,12 @@
   &:hover, &[aria-expanded='true'] { background: var(--color-surface-muted); color: var(--color-primary); }
   &:focus-visible { outline: 2px solid var(--color-primary); }
 }
-.recurring-popover { position: absolute; z-index: 5; top: calc(100% + var(--spacing-xs)); left: 50%; display: flex; align-items: center; gap: var(--spacing-sm); padding: var(--spacing-xs) var(--spacing-xs) var(--spacing-xs) var(--spacing-sm); border-radius: var(--radius-sm); background: var(--color-text-strong); box-shadow: var(--shadow-float); color: var(--color-on-strong); font-size: var(--font-size-xs); white-space: nowrap; transform: translateX(-50%);
+.recurring-popover { position: absolute; z-index: 5; top: calc(100% + var(--spacing-xs)); left: 50%; display: flex; align-items: center; gap: var(--spacing-sm); padding: var(--spacing-xs) var(--spacing-xs) var(--spacing-xs) var(--spacing-sm); border-radius: var(--radius-sm); background: var(--color-text-strong); box-shadow: var(--shadow-float); color: var(--color-on-strong); font-size: var(--font-size-xs); white-space: nowrap; transform: translateX(-50%); transform-origin: top center; animation: popover-in .18s cubic-bezier(.22,.7,.25,1) both;
   button { padding: var(--spacing-xs) var(--spacing-sm); border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-on-strong); cursor: pointer; font-size: var(--font-size-xs); font-weight: 600; text-decoration: underline; &:hover { background: var(--color-popover-hover); } &:disabled { opacity: .5; } }
 }
+
+// 말풍선은 ↻ 버튼(위 가운데)에서 커지며 나와요.
+@keyframes popover-in { from { opacity: 0; transform: translateX(-50%) scale(.9); } }
 
 // 지출 기록 창: 매달 반복 스위치
 // 날짜 칸 바로 아래, 오른쪽 정렬(글자 + 스위치). 켰을 때 안내도 오른쪽.
@@ -32,4 +35,4 @@
 // iOS는 금액 칸을 벗어날 때 키패드가 내려가며 화면이 다시 잡혀요: 그 뒤에 보이도록 조금 늦게(.12s), 길게(.48s), 더 아래(24px)에서 시작.
 .dialog-step { animation: dialog-step-in .48s .12s cubic-bezier(.22,.7,.25,1) both; }
 @keyframes dialog-step-in { from { opacity: 0; transform: translate3d(0, 24px, 0); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .repeat-toggle i, .repeat-toggle i::after { transition: none; } .dialog-step { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .repeat-toggle i, .repeat-toggle i::after { transition: none; } }

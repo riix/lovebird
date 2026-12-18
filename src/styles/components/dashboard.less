@@ -45,14 +45,9 @@
 
 /* 숫자만 있는 달력: 날짜 아래 그날 합계. 오늘 검정 원, 고른 날 초록 원, 지나지 않은 날·지출 없는 날 흐리게 */
 .calendar-section { margin-top: var(--spacing-lg); padding-bottom: var(--spacing-xs); border-bottom: 1px solid var(--color-border); }
-.calendar-grid { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
-.calendar-weeks { display: flex; flex-direction: column; gap: var(--spacing-xs);
-  // 좌우로 넘긴 방향에서 들어와요(다음: 오른쪽에서, 이전: 왼쪽에서)
-  &.is-slide-next { animation: calendar-from-right .32s cubic-bezier(.22,.7,.25,1) both; }
-  &.is-slide-prev { animation: calendar-from-left .32s cubic-bezier(.22,.7,.25,1) both; }
-}
-@keyframes calendar-from-right { from { opacity: 0; transform: translateX(32px); } }
-@keyframes calendar-from-left { from { opacity: 0; transform: translateX(-32px); } }
+.calendar-grid { overflow-x: clip; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+// 펼친 달력: 좌우로 끄는 동안 손가락을 따라오고, 넘긴 쪽에서 새 달이 들어와요(JS 스프링, MonthCalendar).
+.calendar-weeks { display: flex; flex-direction: column; gap: var(--spacing-xs); }
 .calendar-weekdays, .calendar-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .calendar-weekdays span { display: block; padding-bottom: var(--spacing-sm); color: var(--color-text-muted); font-size: var(--font-size-sm); text-align: center; &:first-child { color: var(--color-sunday); } &:last-child { color: var(--color-saturday); } }
 .calendar-week { border-radius: var(--radius-md); &.is-this-week { background: var(--color-surface-muted); } }
@@ -101,7 +96,7 @@
   .calendar-amount { letter-spacing: -.6px; }
   .total-person-amount .odometer { font-size: var(--font-size-sm); }
 }
-@media (prefers-reduced-motion: reduce) { .total-summary p, .calendar-weeks { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .total-summary p { animation: none !important; } }
 
 /* 지출 목록(대시보드·지출 내역 공용 ExpenseDayList): '12. 16(수) · 오늘' 머리말 아래 항목 */
 .history-day { padding: var(--spacing-md) 0 var(--spacing-xs); }
