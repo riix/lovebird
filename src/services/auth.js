@@ -23,7 +23,7 @@ export const onAuthStateChange = (callback) => {
 export const NICKNAME_MAX_LENGTH = 8;
 
 // 한글 한 글자도, 이모지 하나도 1자로 셉니다.
-export const nicknameLength = (value) => Array.from(value.trim()).length;
+const nicknameLength = (value) => Array.from(value.trim()).length;
 
 export const signInWithGoogle = async () => {
   const client = requireSupabase();
@@ -40,17 +40,6 @@ export const signOut = async () => {
   const client = requireSupabase();
   const { error } = await client.auth.signOut();
   if (error) throw new Error(translateAuthError(error));
-};
-
-export const getProfile = async (userId) => {
-  const client = requireSupabase();
-  const { data, error } = await client
-    .from('profiles')
-    .select('id, nickname, avatar_url, created_at')
-    .eq('id', userId)
-    .maybeSingle();
-  if (error) throw new Error(error.message);
-  return data;
 };
 
 export const updateProfileNickname = async (userId, nickname) => {

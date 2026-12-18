@@ -67,7 +67,7 @@ export const getMyHouseholdContext = async (userId) => {
 export const HOUSEHOLD_NAME_MAX_LENGTH = 10;
 
 // 한글 한 글자도, 이모지 하나도 1자로 셉니다.
-export const householdNameLength = (value) => Array.from(value.trim()).length;
+const householdNameLength = (value) => Array.from(value.trim()).length;
 
 export const createHousehold = async (name) => {
   const client = requireSupabase();

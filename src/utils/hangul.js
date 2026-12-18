@@ -21,13 +21,13 @@ const syllableIndex = (char) => {
 
 const split = (jamo) => SPLIT[jamo] || jamo;
 
-export const toJamo = (text) => Array.from(text.toLocaleLowerCase('ko-KR')).map((char) => {
+const toJamo = (text) => Array.from(text.toLocaleLowerCase('ko-KR')).map((char) => {
   const index = syllableIndex(char);
   if (index < 0) return split(char);
   return CHO[Math.floor(index / 588)] + split(JUNG[Math.floor((index % 588) / 28)]) + split(JONG[index % 28]);
 }).join('');
 
-export const toChosung = (text) => Array.from(text.toLocaleLowerCase('ko-KR')).map((char) => {
+const toChosung = (text) => Array.from(text.toLocaleLowerCase('ko-KR')).map((char) => {
   const index = syllableIndex(char);
   return index < 0 ? char : CHO[Math.floor(index / 588)];
 }).join('');

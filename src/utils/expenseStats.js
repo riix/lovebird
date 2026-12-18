@@ -131,7 +131,7 @@ export const getMonthInsights = (expenses, month, today = new Date()) => {
 };
 
 // 'YYYY-MM'에서 n달 옮긴 달(n이 음수면 앞 달)
-export const shiftMonth = (month, n) => {
+const shiftMonth = (month, n) => {
   const date = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)) - 1 + n, 1));
   return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}`;
 };
