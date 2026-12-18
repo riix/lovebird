@@ -1,17 +1,23 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import AppShell from '../../components/layout/AppShell.jsx';
 import Icon from '../../components/layout/Icon.jsx';
-import { categories } from '../../constants/categories.js';
+import { categories, getCategory } from '../../constants/categories.js';
 import ExpenseDayList from '../../components/expense/ExpenseDayList.jsx';
-import { formatCurrency } from '../../utils/currency.js';
+import { formatCurrency, formatWonApprox } from '../../utils/currency.js';
 import { getCurrentMonth, getMonthOptions, getDataDateRange, isFutureMonth } from '../../utils/month.js';
 import MonthNav from '../../components/common/MonthNav.jsx';
 import useRevealOnScroll from '../../hooks/useRevealOnScroll.js';
 import MonthCalendar from '../../components/common/MonthCalendar.jsx';
 
 const Expenses = ({ expenses, plannedExpenses: allPlanned = [], household, me, partner, onAddExpense, onEditExpense, onDeleteExpense, onStopRecurring }) => {
-  const [month, setMonth] = useState(getCurrentMonth);
-  const [category, setCategory] = useState('all');
+  // 카테고리 상세 시트의 '지출 내역에서 보기'로 오면 ?category=food&month=2026-12 로 그 카테고리·달을 골라 둬요.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [month, setMonth] = useState(() => (/^\d{4}-\d{2}$/.test(searchParams.get('month') || '') ? searchParams.get('month') : getCurrentMonth()));
+  const [category, setCategory] = useState(() => (categories.some((item) => item.id === searchParams.get('category')) ? searchParams.get('category') : 'all'));
+  useEffect(() => {
+    if (searchParams.toString()) setSearchParams({}, { replace: true });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [person, setPerson] = useState('all');
   const [selectedDate, setSelectedDate] = useState(null);
   const changeMonth = (value) => { setMonth(value); setSelectedDate(null); };
@@ -39,6 +45,27 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], household, me, p
     allPlanned.filter(matchesFilter).forEach((expense) => { totals[expense.date] = (totals[expense.date] || 0) + expense.amount; });
     return totals;
   }, [allPlanned, category, person]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 카테고리 칩: 이 달(사람 필터 적용) 쓴 카테고리만 금액 큰 순. 고른 카테고리는 0원이어도 남겨요.
+  const chipRows = useMemo(() => {
+    const totals = {};
+    (isPlanned ? monthPlanned : expenses.filter((expense) => expense.date.startsWith(month)))
+      .filter((expense) => person === 'all' || expense.person === person)
+      .forEach((expense) => { totals[expense.category] = (totals[expense.category] || 0) + expense.amount; });
+    return categories
+      .filter((item) => totals[item.id] || item.id === category)
+      .map((item) => ({ ...item, amount: totals[item.id] || 0 }))
+      .sort((a, b) => b.amount - a.amount);
+  }, [expenses, allPlanned, isPlanned, month, person, category]); // eslint-disable-line react-hooks/exhaustive-deps
+  const chipTotal = chipRows.reduce((sum, item) => sum + item.amount, 0);
+  // 고른 칩이 줄 밖에 있으면(지출 내역에서 보기로 왔을 때 등) 보이게 옮겨요.
+  const chipsRef = useRef(null);
+  useEffect(() => {
+    const active = chipsRef.current?.querySelector('.category-chip.is-active');
+    if (!active || category === 'all') return;
+    const box = chipsRef.current;
+    box.scrollTo({ left: Math.max(0, active.offsetLeft - box.clientWidth / 2 + active.offsetWidth / 2) });
+  }, [category]);
+  const pickCategory = (id) => setCategory((current) => (current === id ? 'all' : id));
   const grouped = filtered.reduce((result, expense) => { (result[expense.date] ||= []).push(expense); return result; }, {});
 
   const historyRef = useRevealOnScroll([filtered]);
@@ -88,19 +115,23 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], household, me, p
         </header>
 
         <div className="expense-summary">
-          <div><span>필터 결과</span><b>{count}<small>건</small></b></div>
+          <div><span>{category === 'all' ? '필터 결과' : getCategory(category).label}</span><b>{count}<small>건</small></b></div>
           <div><span>{isPlanned ? '나갈 예정' : '지출 합계'}</span><b>{formatCurrency(total)}<small>원</small></b></div>
           <button className="button-primary compact-button" onClick={onAddExpense}><Icon name="plus" size={17} /> 추가</button>
         </div>
 
+        <section className="category-chips" aria-label="카테고리" ref={chipsRef}>
+          <button type="button" className={`category-chip${category === 'all' ? ' is-active' : ''}`} aria-pressed={category === 'all'} onClick={() => setCategory('all')}>
+            전체{chipTotal > 0 && <small>{formatWonApprox(chipTotal)}</small>}
+          </button>
+          {chipRows.map((item) => (
+            <button key={item.id} type="button" className={`category-chip${category === item.id ? ' is-active' : ''}`} aria-pressed={category === item.id} style={{ '--category-color': item.color }} onClick={() => pickCategory(item.id)}>
+              <i aria-hidden="true" />{item.label}{item.amount > 0 && <small>{formatWonApprox(item.amount)}</small>}
+            </button>
+          ))}
+        </section>
+
         <section className="filter-panel" aria-label="지출 필터">
-          <label>
-            <span>카테고리</span>
-            <select value={category} onChange={(event) => setCategory(event.target.value)}>
-              <option value="all">전체 카테고리</option>
-              {categories.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
-            </select>
-          </label>
           <label>
             <span>기록한 사람</span>
             <select value={person} onChange={(event) => setPerson(event.target.value)}>
@@ -109,7 +140,7 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], household, me, p
               <option value="partner">{partnerName}</option>
             </select>
           </label>
-          <button className="filter-reset" onClick={() => { setCategory('all'); setPerson('all'); }}>초기화</button>
+          {(category !== 'all' || person !== 'all') && <button className="filter-reset" onClick={() => { setCategory('all'); setPerson('all'); }}>초기화</button>}
         </section>
 
         <section className="calendar-section expenses-calendar" aria-label="달력">

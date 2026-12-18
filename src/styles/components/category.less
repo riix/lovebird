@@ -1,0 +1,64 @@
+// 카테고리별 조회(DESIGN.md 3.16): '어디에 썼을까요' 줄 누르기, 카테고리 상세 시트, 지출 내역 카테고리 칩.
+
+// '어디에 썼을까요' 줄 전체가 버튼: 누르면 옅은 배경, 오른쪽 작은 화살표
+.category-list .category-row {
+  margin: 0 calc(-1 * var(--spacing-sm)); width: calc(100% + 2 * var(--spacing-sm)); padding: var(--spacing-xs) var(--spacing-sm);
+  border: 0; border-radius: var(--radius-sm); background: transparent; color: inherit; cursor: pointer; font: inherit; text-align: left;
+  transition: background-color .15s ease-out;
+  &:hover, &:active { background: var(--color-surface-muted); }
+  &:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 0; }
+}
+.category-row-chevron { display: flex; flex: 0 0 auto; margin-left: calc(-1 * var(--spacing-sm)); color: var(--color-text-faint); }
+
+// 상세 시트: 내용만큼 높이(최대 화면 4/5)
+.month-sheet.category-sheet { height: auto; max-height: 80vh; max-height: 80dvh;
+  .sheet-heading h2 { display: flex; align-items: center; gap: var(--spacing-sm); .category-mark { flex-basis: 32px; width: 32px; height: 32px; border-radius: var(--radius-sm); } }
+}
+// 기간 고르기: 기록 창 탭과 같은 모양의 세 칸
+.period-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--spacing-xs); margin-bottom: var(--spacing-md); padding: var(--spacing-xs); border-radius: var(--radius-sm); background: var(--color-surface-muted);
+  button { height: 32px; border: 0; border-radius: 6px; background: transparent; color: var(--color-text-muted); cursor: pointer; font: inherit; font-size: var(--font-size-xs); font-weight: 600;
+    &.is-active { background: var(--color-surface); color: var(--color-text-strong); box-shadow: 0 1px 4px rgba(30, 38, 32, .08); }
+    &:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
+  }
+}
+.category-sheet-total { align-items: flex-end; gap: var(--spacing-md);
+  > div { display: flex; flex-direction: column; gap: var(--spacing-xs); min-width: 0; }
+  .category-trend { flex: 0 0 auto; justify-content: flex-start; }
+}
+// 최근 6개월 막대: 고른 기간은 카테고리 색, 그 밖은 흐리게. 막대 위 대략 금액(만 단위).
+.category-bars { display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--spacing-sm); padding: var(--spacing-md) 0; border-bottom: 1px solid var(--color-border); }
+.category-bar { display: flex; flex-direction: column; align-items: center; gap: var(--spacing-xs); min-width: 0;
+  small { min-height: 16px; color: var(--color-text-muted); font-size: var(--font-size-xs); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  em { color: var(--color-text-muted); font-size: var(--font-size-xs); font-style: normal; }
+  .category-bar-track { display: flex; width: 100%; max-width: 28px; height: 72px; align-items: flex-end; }
+  i { display: block; width: 100%; border-radius: 4px 4px 2px 2px; opacity: .28; }
+  &.is-in i { opacity: .85; }
+  &.is-current { em { color: var(--color-text-strong); font-weight: 700; } }
+}
+// 자주 쓴 곳: 메모별 묶음, 금액 큰 순 5개
+.category-groups ul { margin: 0; padding: 0; list-style: none; }
+.category-groups li { padding: var(--spacing-xs) 0; }
+.category-group-label { display: flex; align-items: baseline; gap: var(--spacing-xs); color: var(--color-text); font-size: var(--font-size-sm);
+  b { overflow: hidden; min-width: 0; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+  small { flex: 0 0 auto; color: var(--color-text-muted); font-size: var(--font-size-xs); }
+  span { flex: 0 0 auto; margin-left: auto; font-variant-numeric: tabular-nums; }
+}
+.category-group-track { display: block; height: 4px; margin-top: var(--spacing-xs); border-radius: 4px; background: var(--color-surface-muted); i { display: block; height: 100%; border-radius: inherit; opacity: .82; } }
+.category-sheet-list .history-day:first-child { padding-top: 0; }
+.category-sheet-more { display: flex; align-items: center; justify-content: center; gap: 2px; width: 100%; margin-top: var(--spacing-sm); padding: var(--spacing-md) 0; }
+
+// 지출 내역 카테고리 칩: 가로로 넘기는 한 줄. 색 점 + 이름 + 대략 금액. 고른 칩은 진하게.
+.category-chips { position: relative; display: flex; gap: var(--spacing-sm); margin: var(--spacing-lg) calc(-1 * var(--spacing-md)) var(--spacing-xs); padding: 2px var(--spacing-md); overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; &::-webkit-scrollbar { display: none; } }
+.category-chip { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 6px; height: 36px; padding: 0 var(--spacing-md); border: 1px solid var(--color-border); border-radius: 18px; background: var(--color-surface); color: var(--color-text); cursor: pointer; font: inherit; font-size: var(--font-size-sm); font-weight: 600; white-space: nowrap;
+  i { width: 7px; height: 7px; border-radius: 50%; background: var(--category-color); }
+  small { color: var(--color-text-muted); font-size: var(--font-size-xs); font-weight: 500; font-variant-numeric: tabular-nums; }
+  &.is-active { border-color: var(--color-text-strong); background: var(--color-text-strong); color: var(--color-on-strong); small { color: inherit; opacity: .72; } }
+  &:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+}
+.expenses-page .filter-panel { align-items: center; margin-top: var(--spacing-sm);
+  label { flex: 0 1 auto; flex-direction: row; align-items: center; gap: var(--spacing-sm); }
+  select { width: auto; min-width: 120px; height: 34px; }
+  .filter-reset { height: 34px; }
+}
+// PC 두 칸: 왼쪽 칸 안에서 여러 줄로 감싸요(옆 칸으로 넘치지 않게).
+@media @split-up { .category-chips { flex-wrap: wrap; margin-inline: 0; padding-inline: 0; overflow: visible; } }
