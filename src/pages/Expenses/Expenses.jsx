@@ -10,10 +10,11 @@ import MonthNav from '../../components/common/MonthNav.jsx';
 import useRevealOnScroll from '../../hooks/useRevealOnScroll.js';
 import MonthCalendar from '../../components/common/MonthCalendar.jsx';
 import SortTabs from '../../components/common/SortTabs.jsx';
+import { addDays, getOccurrences, groupByDate } from '../../utils/anniversary.js';
 
 const SORT_OPTIONS = [{ value: 'latest', label: '최신순' }, { value: 'oldest', label: '오래된순' }, { value: 'amount', label: '고액순' }];
 
-const Expenses = ({ expenses, plannedExpenses: allPlanned = [], household, me, partner, onAddExpense, onEditExpense, onDeleteExpense, onStopRecurring }) => {
+const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = [], showHolidays = true, household, me, partner, onAddExpense, onEditExpense, onDeleteExpense, onStopRecurring }) => {
   // 카테고리 상세 시트의 '지출 내역에서 보기'로 오면 ?category=food&month=2026-12 로 그 카테고리·달을 골라 둬요.
   const [searchParams, setSearchParams] = useSearchParams();
   const [month, setMonth] = useState(() => (/^\d{4}-\d{2}$/.test(searchParams.get('month') || '') ? searchParams.get('month') : getCurrentMonth()));
@@ -86,6 +87,8 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], household, me, p
   const hasRows = days.some(([, rows]) => rows.length);
 
   const historyRef = useRevealOnScroll([filtered, sort]);
+  // 가족 기념일: 달력 하트·목록 머리말 이름(DESIGN.md 3.18)
+  const dayAnniversaries = useMemo(() => groupByDate(getOccurrences(anniversaries, addDays(`${month}-01`, -400), addDays(`${month}-01`, 400), { holidays: showHolidays })), [anniversaries, month, showHolidays]);
 
   // PC 왼쪽 달력: 카테고리·사람 필터를 따른 날짜별 합계와 기록한 사람
   const { dayTotals, dayPeople } = useMemo(() => {
@@ -163,7 +166,7 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], household, me, p
         </section>
 
         <section className="calendar-section expenses-calendar" aria-label="달력">
-          <MonthCalendar alwaysExpanded month={month} months={months} dateRange={getDataDateRange(expenses)} onMonthChange={changeMonth} dayTotals={dayTotals} dayPeople={dayPeople} plannedTotals={plannedTotals} selectedDate={selectedDate} onSelect={selectDate} />
+          <MonthCalendar alwaysExpanded month={month} months={months} dateRange={getDataDateRange(expenses)} onMonthChange={changeMonth} dayTotals={dayTotals} dayPeople={dayPeople} plannedTotals={plannedTotals} dayAnniversaries={dayAnniversaries} selectedDate={selectedDate} onSelect={selectDate} />
         </section>
         </div>
 
@@ -176,7 +179,7 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], household, me, p
             </div>
           )}
           {hasRows ? (
-            <ExpenseDayList days={days} flat={sort === 'amount'} showGaps={!isPlanned} onEditExpense={onEditExpense} onDeleteExpense={onDeleteExpense} onStopRecurring={onStopRecurring} />
+            <ExpenseDayList days={days} dayNotes={dayAnniversaries} flat={sort === 'amount'} showGaps={!isPlanned} onEditExpense={onEditExpense} onDeleteExpense={onDeleteExpense} onStopRecurring={onStopRecurring} />
           ) : (
             <div className="empty-state">
               <span className="empty-mark">○</span>

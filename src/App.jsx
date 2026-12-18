@@ -22,6 +22,8 @@ import {
   subscribeToHouseholdChanges,
   updateExpense,
 } from './services/expense.js';
+import { listAnniversaries, createAnniversary, updateAnniversary, deleteAnniversary } from './services/anniversary.js';
+import { readShowHolidays, writeShowHolidays } from './utils/anniversary.js';
 import BrandMark from './components/common/BrandMark.jsx';
 import ScrollToTop from './components/common/ScrollToTop.jsx';
 import Splash from './components/common/Splash.jsx';
@@ -35,6 +37,9 @@ const App = () => {
   const [contextError, setContextError] = useState('');
   const [expenseRows, setExpenses] = useState([]);
   const [recurringRules, setRecurringRules] = useState([]);
+  const [anniversaries, setAnniversaries] = useState([]);
+  const [showHolidays, setShowHolidaysState] = useState(readShowHolidays);
+  const setShowHolidays = useCallback((value) => { writeShowHolidays(value); setShowHolidaysState(value); }, []);
   const [dialogExpense, setDialogExpense] = useState(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [dialogDate, setDialogDate] = useState(null);
@@ -106,14 +111,16 @@ const App = () => {
       if (nextContext.household) {
         await runDueRecurring(nextContext.household.id).catch(() => 0);
       }
-      const [rows, rules] = nextContext.household
+      const [rows, rules, days] = nextContext.household
         ? await Promise.all([
           listExpenses(nextContext.household.id, userId, nextContext.profilesById),
           listRecurringRules(nextContext.household.id).catch(() => []),
+          listAnniversaries(nextContext.household.id).catch(() => []),
         ])
-        : [[], []];
+        : [[], [], []];
       setExpenses(rows);
       setRecurringRules(rules);
+      setAnniversaries(days);
       setHouseholdContext(nextContext);
     } catch (err) {
       setContextError(err.message);
@@ -149,6 +156,13 @@ const App = () => {
       onRecurringChange: async () => {
         try {
           setRecurringRules(await listRecurringRules(householdId));
+        } catch {
+          // Ignore transient realtime refresh errors
+        }
+      },
+      onAnniversaryChange: async () => {
+        try {
+          setAnniversaries(await listAnniversaries(householdId));
         } catch {
           // Ignore transient realtime refresh errors
         }
@@ -247,6 +261,25 @@ const App = () => {
       await stopRecurring(ruleId);
       setRecurringRules((current) => current.filter((rule) => rule.id !== ruleId));
       notify('다음 달부터 자동 기록하지 않아요.');
+    } catch (err) {
+      notify(err.message);
+    }
+  };
+
+  // 가족 기념일 등록·수정·삭제(부부 둘 다). 실패하면 창에서 오류를 보여줘요.
+  const sortAnniversaries = (list) => [...list].sort((a, b) => a.month - b.month || a.day - b.day);
+  const saveAnniversary = async (id, values) => {
+    const saved = id ? await updateAnniversary(id, values) : await createAnniversary(householdContext.household.id, values);
+    setAnniversaries((current) => sortAnniversaries([...current.filter((item) => item.id !== saved.id), saved]));
+    notify(id ? '기념일을 고쳤어요.' : '기념일을 등록했어요.');
+  };
+  const removeAnniversary = async (id) => {
+    try {
+      await deleteAnniversary(id);
+      setAnniversaries((current) => current.filter((item) => item.id !== id));
+      // 연결된 지출은 서버에서 연결만 풀려요.
+      setExpenses((current) => current.map((expense) => (expense.anniversaryId === id ? { ...expense, anniversaryId: null } : expense)));
+      notify('기념일을 지웠어요.');
     } catch (err) {
       notify(err.message);
     }
@@ -353,6 +386,8 @@ const App = () => {
             <Dashboard
               expenses={expenses}
               plannedExpenses={plannedExpenses}
+              anniversaries={anniversaries}
+              showHolidays={showHolidays}
               household={household}
               me={me}
               partner={partner}
@@ -369,6 +404,8 @@ const App = () => {
             <Expenses
               expenses={expenses}
               plannedExpenses={plannedExpenses}
+              anniversaries={anniversaries}
+              showHolidays={showHolidays}
               household={household}
               me={me}
               partner={partner}
@@ -389,6 +426,11 @@ const App = () => {
               partner={partner}
               onProfileUpdated={handleProfileUpdated}
               onHouseholdUpdated={handleHouseholdUpdated}
+              anniversaries={anniversaries}
+              onSaveAnniversary={saveAnniversary}
+              onDeleteAnniversary={removeAnniversary}
+              showHolidays={showHolidays}
+              onShowHolidaysChange={setShowHolidays}
               onSignOut={handleSignOut}
               onNotify={notify}
             />
@@ -400,6 +442,8 @@ const App = () => {
             <Dashboard
               expenses={expenses}
               plannedExpenses={plannedExpenses}
+              anniversaries={anniversaries}
+              showHolidays={showHolidays}
               household={household}
               me={me}
               partner={partner}
@@ -416,6 +460,8 @@ const App = () => {
         expense={dialogExpense}
         defaultDate={dialogDate}
         history={expenses}
+        anniversaries={anniversaries}
+        showHolidays={showHolidays}
         currentUserId={userId}
         onClose={() => setDialogOpen(false)}
         onSave={saveExpense}

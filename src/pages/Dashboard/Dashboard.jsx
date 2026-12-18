@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import AppShell from '../../components/layout/AppShell.jsx';
 import Icon from '../../components/layout/Icon.jsx';
 import { categories, getCategory } from '../../constants/categories.js';
 import { formatCurrency, formatWon, formatWonShort, formatWonApprox } from '../../utils/currency.js';
 import { getExpenseStats, getCategoryComparison, getTotalComparison, getDaysSinceLastRecord, getMonthInsights } from '../../utils/expenseStats.js';
-import { getCurrentMonth, formatShortMonth, getMonthOptions, getDataDateRange, getExpenseDateRange, isFutureMonth, localToday } from '../../utils/month.js';
+import { getCurrentMonth, formatShortMonth, getMonthOptions, getDataDateRange, getExpenseDateRange, getNextMonth, isFutureMonth, localToday } from '../../utils/month.js';
 import FixedExpenseSheet from '../../components/expense/FixedExpenseSheet.jsx';
 import CategorySheet from '../../components/expense/CategorySheet.jsx';
 import CategoryTrend from '../../components/expense/CategoryTrend.jsx';
@@ -14,6 +14,9 @@ import ExpenseDayList from '../../components/expense/ExpenseDayList.jsx';
 import useRevealOnScroll from '../../hooks/useRevealOnScroll.js';
 import MonthCalendar from '../../components/common/MonthCalendar.jsx';
 import useInView from '../../hooks/useInView.js';
+import AnniversaryStrip from '../../components/anniversary/AnniversaryStrip.jsx';
+import AnniversarySheet from '../../components/anniversary/AnniversarySheet.jsx';
+import { addDays, getLinkedSpending, getMonthOccurrences, getOccurrences, groupByDate } from '../../utils/anniversary.js';
 
 const ODOMETER_STAGGER = 0.14; // seconds between columns, starting from the ones place
 
@@ -107,11 +110,15 @@ const NextFixed = ({ next, count, onOpen }) => (
   </button>
 );
 
-const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], household, me, partner, onAddExpense, onEditExpense, onDeleteExpense, onStopRecurring }) => {
+const UPCOMING_DAYS = 30; // 이번 달 화면의 기념일 줄: 오늘부터 30일 안
+const SHEET_DAYS = 365; // 이번 달 화면의 기념일 시트: 앞으로 1년
+
+const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = [], showHolidays = true, household, me, partner, onAddExpense, onEditExpense, onDeleteExpense, onStopRecurring }) => {
   const [month, setMonth] = useState(getCurrentMonth);
   const [selectedDate, setSelectedDate] = useState(null);
   const [fixedOpen, setFixedOpen] = useState(false);
   const [openCategory, setOpenCategory] = useState(null); // 카테고리 상세 시트
+  const [anniversaryOpen, setAnniversaryOpen] = useState(false);
   const changeMonth = (value) => { setMonth(value); setSelectedDate(null); };
   const selectDate = setSelectedDate;
   const stats = getExpenseStats(expenses, month);
@@ -149,7 +156,9 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], household, me, 
   const listedDays = listed.reduce((result, expense) => { (result[expense.date] ||= []).push(expense); return result; }, {});
   const selectedLabel = selectedDate ? `${Number(selectedDate.slice(5, 7))}월 ${Number(selectedDate.slice(8))}일` : '';
   const formatWeekday = (date) => new Intl.DateTimeFormat('ko-KR', { weekday: 'long', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`));
-  const months = getMonthOptions(expenses, { withNextMonth: plannedExpenses.length > 0 });
+  // 다음 달에 고정 지출이나 가족 기념일이 있으면 다음 달까지 미리 볼 수 있어요.
+  const hasNextAnniversary = useMemo(() => getMonthOccurrences(anniversaries, getNextMonth(), { holidays: showHolidays }).length > 0, [anniversaries, showHolidays]);
+  const months = getMonthOptions(expenses, { withNextMonth: plannedExpenses.length > 0 || hasNextAnniversary });
   // 지출 기록 창에서 고를 수 없는 날(두 달 전 1일보다 이른 날)은 추가 링크를 숨겨요.
   const addRange = getExpenseDateRange();
   const canAddOnSelected = selectedDate && selectedDate >= addRange.min && selectedDate <= addRange.max;
@@ -160,9 +169,23 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], household, me, 
   }, [months.join(), month]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const isCurrentMonth = month === getCurrentMonth();
+  // 가족 기념일(DESIGN.md 3.18): 이번 달 화면은 오늘부터 30일 안, 다른 달은 그 달 기념일. 달력·목록 머리말엔 그 날 이름.
+  const today = localToday();
+  const holidayOption = { holidays: showHolidays };
+  const monthOccurrences = useMemo(() => getMonthOccurrences(anniversaries, month, holidayOption), [anniversaries, month, showHolidays]); // eslint-disable-line react-hooks/exhaustive-deps
+  const stripOccurrences = useMemo(() => (isCurrentMonth
+    ? getOccurrences(anniversaries, today, addDays(today, UPCOMING_DAYS), holidayOption)
+    : monthOccurrences), [anniversaries, isCurrentMonth, today, monthOccurrences, showHolidays]); // eslint-disable-line react-hooks/exhaustive-deps
+  const sheetOccurrences = useMemo(() => (isCurrentMonth
+    ? getOccurrences(anniversaries, today, addDays(today, SHEET_DAYS), holidayOption)
+    : monthOccurrences), [anniversaries, isCurrentMonth, today, monthOccurrences, showHolidays]); // eslint-disable-line react-hooks/exhaustive-deps
+  const monthExpected = monthOccurrences.reduce((sum, item) => sum + (item.expectedAmount || 0), 0);
+  const spending = useMemo(() => getLinkedSpending(expenses, anniversaries), [expenses, anniversaries]);
+  // 달력은 앞뒤 달로 넘어가니 앞뒤 1년치를 모아요.
+  const dayAnniversaries = useMemo(() => groupByDate(getOccurrences(anniversaries, addDays(`${month}-01`, -400), addDays(`${month}-01`, 400), holidayOption)), [anniversaries, month, showHolidays]); // eslint-disable-line react-hooks/exhaustive-deps
   // 다음 달 미리 보기: 쓴 돈과 섞이지 않게 '나갈 예정' 고정 지출만 보여줘요(오도미터·회전 문구·각자 칸·어디에 썼을까요 숨김).
   const isPlanned = isFutureMonth(month);
-  const plannedTotal = plannedExpenses.reduce((sum, expense) => sum + expense.amount, 0);
+  const plannedFixedTotal = plannedExpenses.reduce((sum, expense) => sum + expense.amount, 0);
   const plannedTotals = {};
   allPlanned.forEach((expense) => { plannedTotals[expense.date] = (plannedTotals[expense.date] || 0) + expense.amount; });
   const plannedDays = plannedExpenses.reduce((result, expense) => { (result[expense.date] ||= []).push(expense); return result; }, {});
@@ -232,11 +255,14 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], household, me, 
             <div className="total-main">
               <span id="total-title" className="total-topline">{Number(month.slice(5))}월 나갈 예정</span>
               <div className="total-amount">
-                <span className="planned-amount">{formatCurrency(plannedTotal)}</span>
+                <span className="planned-amount">{formatCurrency(plannedFixedTotal + monthExpected)}</span>
                 <span className="won-label">원</span>
               </div>
             </div>
-            <div className="total-summary is-static"><p>고정 지출 <em>{plannedExpenses.length}건</em>이 반복일에 자동으로 기록돼요</p></div>
+            <div className="total-summary is-static">
+              {plannedExpenses.length > 0 && <p>고정 지출 <em>{plannedExpenses.length}건</em>이 반복일에 자동으로 기록돼요</p>}
+              {monthExpected > 0 && <p>기념일 예상 <em>{formatWonShort(monthExpected)}</em>도 넣었어요</p>}
+            </div>
           </section>
         ) : (
         <section className="total-section" aria-labelledby="total-title">
@@ -276,8 +302,10 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], household, me, 
         </section>
         )}
 
+        <AnniversaryStrip occurrences={stripOccurrences} today={today} isEmpty={isCurrentMonth && !anniversaries.length} onOpen={() => setAnniversaryOpen(true)} />
+
         <section className="calendar-section" aria-label={`${monthLabel} 달력`}>
-          <MonthCalendar month={month} months={months} dateRange={getDataDateRange(expenses)} onMonthChange={changeMonth} dayTotals={dayTotals} dayPeople={dayPeople} plannedTotals={plannedTotals} selectedDate={selectedDate} onSelect={selectDate} />
+          <MonthCalendar month={month} months={months} dateRange={getDataDateRange(expenses)} onMonthChange={changeMonth} dayTotals={dayTotals} dayPeople={dayPeople} plannedTotals={plannedTotals} dayAnniversaries={dayAnniversaries} selectedDate={selectedDate} onSelect={selectDate} />
         </section>
         </div>
 
@@ -287,21 +315,21 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], household, me, 
             <div className="section-heading">
               <h2>{Number(month.slice(5))}월 나갈 예정</h2>
             </div>
-            <p className="planned-note">지난 금액 기준이라 달라질 수 있어요</p>
+            <p className="planned-note">{plannedExpenses.length ? '지난 금액 기준이라 달라질 수 있어요' : '나갈 고정 지출이 없어요'}</p>
             <div className="recent-days" key="planned" ref={recentRef}>
-              <ExpenseDayList days={Object.entries(plannedDays)} onEditExpense={onEditExpense} onStopRecurring={onStopRecurring} />
+              <ExpenseDayList days={Object.entries(plannedDays)} dayNotes={dayAnniversaries} onEditExpense={onEditExpense} onStopRecurring={onStopRecurring} />
             </div>
           </section>
         ) : (
         <>
         <section className="recent-section">
           <div className="section-heading">
-            <h2>{selectedDate ? `${selectedLabel} 지출` : '최근 지출'}</h2>
+            <h2>{selectedDate ? `${selectedLabel} 지출` : '최근 지출'}{selectedDate && dayAnniversaries[selectedDate] && <span className="section-anniversary"> · {dayAnniversaries[selectedDate].join(', ')}</span>}</h2>
             <Link className="text-link" to="/expenses">전체 보기 <Icon name="arrow" size={16} /></Link>
           </div>
           {/* 날짜를 바꾸면 목록을 새로 그려 항목이 다시 차례로 떠오르게 해요. */}
           <div className="recent-days" key={selectedDate || 'recent'} ref={recentRef}>
-            <ExpenseDayList days={Object.entries(listedDays)} dayTotals={dayTotals} onEditExpense={onEditExpense} onDeleteExpense={onDeleteExpense} onStopRecurring={onStopRecurring} />
+            <ExpenseDayList days={Object.entries(listedDays)} dayTotals={dayTotals} dayNotes={dayAnniversaries} onEditExpense={onEditExpense} onDeleteExpense={onDeleteExpense} onStopRecurring={onStopRecurring} />
             {!listed.length && (selectedDate ? (
               <div className="dashboard-empty" data-reveal>
                 <p>{selectedLabel} ({formatWeekday(selectedDate).slice(0, 1)}) 에는 지출이 없어요</p>
@@ -341,6 +369,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], household, me, 
         </div>
       </div>
       {openCategory && <CategorySheet categoryId={openCategory} month={month} expenses={expenses} onClose={() => setOpenCategory(null)} />}
+      {anniversaryOpen && <AnniversarySheet title={isCurrentMonth ? '다가오는 기념일' : `${Number(month.slice(5))}월 기념일`} occurrences={sheetOccurrences} today={today} spending={spending} onClose={() => setAnniversaryOpen(false)} />}
       {fixedOpen && <FixedExpenseSheet month={getCurrentMonth()} done={fixedDone} upcoming={remaining} onClose={() => setFixedOpen(false)} />}
       <button className="add-expense" aria-label="지출 추가" onClick={() => onAddExpense()}><Icon name="plus" size={22} /><span>지출 기록</span></button>
     </AppShell>

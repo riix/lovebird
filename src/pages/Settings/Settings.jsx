@@ -1,10 +1,69 @@
 import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import AppShell from '../../components/layout/AppShell.jsx';
 import ConfirmDialog from '../../components/common/ConfirmDialog.jsx';
 import { NICKNAME_MAX_LENGTH, updateProfileNickname } from '../../services/auth.js';
 import { HOUSEHOLD_NAME_MAX_LENGTH, createHouseholdInvite, renameHousehold } from '../../services/household.js';
+import Icon from '../../components/layout/Icon.jsx';
+import AnniversaryMark from '../../components/anniversary/AnniversaryMark.jsx';
+import AnniversaryEditSheet from '../../components/anniversary/AnniversaryEditSheet.jsx';
+import { formatAnniversaryDate, formatDaysLeft, getOccurrences, addDays } from '../../utils/anniversary.js';
+import { formatWonApprox } from '../../utils/currency.js';
+import { localToday } from '../../utils/month.js';
 
-const Settings = ({ userEmail, household, me, partner, onProfileUpdated, onHouseholdUpdated, onSignOut, onNotify }) => {
+// 우리 가족 기념일(DESIGN.md 3.18): 두 사람 모두 등록·수정·삭제. 날짜순(1월부터), 다음에 돌아오는 날까지 남은 날.
+const AnniversarySection = ({ anniversaries, onSave, onDelete, showHolidays, onShowHolidaysChange }) => {
+  const [editing, setEditing] = useState(null); // null | 'new' | 기념일
+  const today = localToday();
+  const nextDates = Object.fromEntries(getOccurrences(anniversaries, today, addDays(today, 400), { holidays: false })
+    .reverse().map((item) => [item.id, item.date]));
+  return (
+    <section className="settings-section" id="anniversaries">
+      <div className="settings-title">
+        <h2>우리 가족 기념일</h2>
+        <p>생일·결혼기념일·제사를 등록하면 그 달에 미리 알려드려요.<br />두 사람 모두 보고 고칠 수 있어요.</p>
+      </div>
+      <div className="anniversary-list">
+        {anniversaries.map((item) => (
+          <button type="button" className="anniversary-item" key={item.id} onClick={() => setEditing(item)} aria-label={`${item.name} 수정`}>
+            <AnniversaryMark kind={item.kind} size={36} />
+            <span className="anniversary-item-main">
+              <b>{item.name}</b>
+              <span>{formatAnniversaryDate(item)}{nextDates[item.id] && ` · ${formatDaysLeft(nextDates[item.id], today)}`}</span>
+            </span>
+            {item.expectedAmount > 0 && <small>예상 {formatWonApprox(item.expectedAmount)}</small>}
+            <Icon name="chevronRight" size={16} strokeWidth={2.2} />
+          </button>
+        ))}
+        <button type="button" className="anniversary-add" onClick={() => setEditing('new')}><Icon name="plus" size={18} />기념일 추가</button>
+      </div>
+      <div className="repeat-field anniversary-holidays">
+        <label className="repeat-toggle" htmlFor="show-holidays">
+          <span>설날·추석도 함께 보기</span>
+          <input id="show-holidays" type="checkbox" role="switch" checked={showHolidays} onChange={(event) => onShowHolidaysChange(event.target.checked)} />
+          <i aria-hidden="true" />
+        </label>
+      </div>
+      {editing && (
+        <AnniversaryEditSheet
+          anniversary={editing === 'new' ? null : editing}
+          onSave={(values) => onSave(editing === 'new' ? null : editing.id, values)}
+          onDelete={onDelete}
+          onClose={() => setEditing(null)}
+        />
+      )}
+    </section>
+  );
+};
+
+const Settings = ({ userEmail, household, me, partner, onProfileUpdated, onHouseholdUpdated, onSignOut, onNotify, anniversaries = [], onSaveAnniversary, onDeleteAnniversary, showHolidays, onShowHolidaysChange }) => {
+  // 기념일 시트의 '기념일 관리'로 오면(#anniversaries) 그 섹션으로 내려가요.
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash !== '#anniversaries') return undefined;
+    const timer = window.setTimeout(() => document.getElementById('anniversaries')?.scrollIntoView({ block: 'start' }), 50);
+    return () => window.clearTimeout(timer);
+  }, [hash]);
   const [nickname, setNickname] = useState(me?.nickname || '');
   const [confirmSignOut, setConfirmSignOut] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -235,6 +294,8 @@ const Settings = ({ userEmail, household, me, partner, onProfileUpdated, onHouse
             </div>
           )}
         </section>
+
+        <AnniversarySection anniversaries={anniversaries} onSave={onSaveAnniversary} onDelete={onDeleteAnniversary} showHolidays={showHolidays} onShowHolidaysChange={onShowHolidaysChange} />
 
         <section className="settings-section settings-account">
           <div className="settings-title">

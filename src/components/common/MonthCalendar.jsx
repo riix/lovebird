@@ -28,7 +28,8 @@ const readCollapsed = () => {
 
 // 날짜 한 칸: (접힘이면 요일) · 숫자 · 기록한 사람 점(나 초록·상대방 분홍) · 그날 합계
 // 다음 달 미리 보기: 기록이 없는 날에 나갈 예정 고정 지출 합계(plannedTotals)를 흐리게 보여줘요. 고를 수는 없어요.
-const DayCell = ({ date, today, thisWeek, selectedDate, dayTotals, dayPeople, plannedTotals, onSelect, showWeekday, outside }) => {
+// 가족 기념일(dayAnniversaries): 날짜 원 오른쪽 위에 작은 보라 하트, 읽기 이름에 기념일을 붙여요.
+const DayCell = ({ date, today, thisWeek, selectedDate, dayTotals, dayPeople, plannedTotals, dayAnniversaries, onSelect, showWeekday, outside }) => {
   const amount = dayTotals[date] || 0;
   const planned = amount ? 0 : plannedTotals[date] || 0;
   const people = dayPeople[date] || {};
@@ -44,6 +45,8 @@ const DayCell = ({ date, today, thisWeek, selectedDate, dayTotals, dayPeople, pl
   if (thisWeek) classes.push('is-this-week');
   if (outside) classes.push('is-outside');
   if (planned) classes.push('is-planned');
+  const anniversaryNames = dayAnniversaries[date];
+  if (anniversaryNames) classes.push('has-anniversary');
   const who = [people.me && '나', people.partner && '상대방'].filter(Boolean).join('·');
   return (
     <button
@@ -53,11 +56,11 @@ const DayCell = ({ date, today, thisWeek, selectedDate, dayTotals, dayPeople, pl
       data-date={date}
       disabled={outside}
       aria-pressed={date === selectedDate}
-      aria-label={`${Number(date.slice(5, 7))}월 ${day}일 ${WEEKDAYS[weekday]}요일${date === today ? ' 오늘' : ''}, ${amount ? `${formatCurrency(amount)}원${who ? ` (${who})` : ''}` : planned ? `고정 지출 ${formatCurrency(planned)}원 예정` : '지출 없음'}`}
+      aria-label={`${Number(date.slice(5, 7))}월 ${day}일 ${WEEKDAYS[weekday]}요일${date === today ? ' 오늘' : ''}, ${amount ? `${formatCurrency(amount)}원${who ? ` (${who})` : ''}` : planned ? `고정 지출 ${formatCurrency(planned)}원 예정` : '지출 없음'}${anniversaryNames ? `, ${anniversaryNames.join(', ')}` : ''}`}
       onClick={() => onSelect(date === selectedDate ? null : date)}
     >
       {showWeekday && <span className="calendar-weekday">{WEEKDAYS[weekday]}</span>}
-      <span className="calendar-date">{day}</span>
+      <span className="calendar-date">{day}{anniversaryNames && <i className="calendar-anniversary" aria-hidden="true" />}</span>
       <span className="calendar-people" aria-hidden="true">{people.me && <i className="is-me" />}{people.partner && <i className="is-partner" />}</span>
       <span className="calendar-amount">{amount > 0 ? formatDayAmount(amount) : planned > 0 ? formatDayAmount(planned) : ''}</span>
     </button>
@@ -153,7 +156,7 @@ const DayStrip = ({ month, selectedDate, onSelect, cellProps, isOutside }) => {
 // 기본은 접힘(고른 달 1일~말일이 가로로 흐르는 날짜 줄), 화살표로 펼치면 한 달 칸이고 좌우로 넘기면 앞뒤 달로 가요.
 // alwaysExpanded: 늘 펼친 한 달 칸으로만 보여요(접기 버튼 없음, PC 지출 내역 왼쪽).
 // months: 갈 수 있는 달(최신순, 고정 지출이 있으면 다음 달 포함). plannedTotals: 다음 달 반복일별 예정 합계. dateRange: 고를 수 있는 날({ min, max }), 밖의 날은 흐리게 막아요. dayTotals·dayPeople: 날짜별 합계와 기록한 사람({ me, partner }).
-const MonthCalendar = ({ month, months = [], dateRange, onMonthChange, dayTotals, dayPeople = {}, plannedTotals = {}, selectedDate, onSelect, alwaysExpanded = false }) => {
+const MonthCalendar = ({ month, months = [], dateRange, onMonthChange, dayTotals, dayPeople = {}, plannedTotals = {}, dayAnniversaries = {}, selectedDate, onSelect, alwaysExpanded = false }) => {
   const [storedCollapsed, setCollapsed] = useState(readCollapsed);
   const collapsed = alwaysExpanded ? false : storedCollapsed;
   const [slide, setSlide] = useState(null); // { month, from, velocity }: 넘겨 들어온 달이 들어오기 시작할 위치와 속도
@@ -169,7 +172,7 @@ const MonthCalendar = ({ month, months = [], dateRange, onMonthChange, dayTotals
   const lastDay = new Date(year, monthIndex + 1, 0).getDate();
   const firstWeekday = new Date(year, monthIndex, 1).getDay();
   const today = toLocalDate(new Date());
-  const cellProps = { today, dayTotals, dayPeople, plannedTotals };
+  const cellProps = { today, dayTotals, dayPeople, plannedTotals, dayAnniversaries };
   const isOutside = (date) => (dateRange ? date < dateRange.min || date > dateRange.max : !months.includes(date.slice(0, 7)) && !date.startsWith(month));
 
   const cells = [
