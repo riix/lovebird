@@ -1,0 +1,154 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import AppShell from '../../components/layout/AppShell.jsx';
+import Icon from '../../components/layout/Icon.jsx';
+import { LADDER_LEVELS, MAX_PLAYERS, MIN_PLAYERS, makeRungs, tracePath } from '../../utils/ladder.js';
+
+const STORAGE_KEY = 'inko.ladder';
+const NAME_MAX = 8;
+const RESULT_MAX = 10;
+const LADDER_HEIGHT = 300;
+
+const readSaved = () => {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || null; } catch { return null; }
+};
+
+const defaultSetup = (me, partner) => ({
+  names: [me?.nickname || '나', partner?.nickname || '상대방'],
+  results: ['커피 사기', '꽝'],
+});
+
+const resize = (list, count, fill) => Array.from({ length: count }, (_, i) => list[i] ?? fill(i));
+
+// 사다리 그림: 너비는 화면에 맞춰 재고, 좌표는 px로 그려요(선이 늘어나지 않게).
+const LadderBoard = ({ count, rungs, traces, onDone }) => {
+  const wrapRef = useRef(null);
+  const [width, setWidth] = useState(0);
+  useLayoutEffect(() => {
+    const node = wrapRef.current;
+    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  const x = (col) => ((col + 0.5) * width) / count;
+  const y = (level) => (level * LADDER_HEIGHT) / LADDER_LEVELS;
+  return (
+    <div className="ladder-board" ref={wrapRef}>
+      {width > 0 && (
+        <svg width={width} height={LADDER_HEIGHT} viewBox={`0 0 ${width} ${LADDER_HEIGHT}`} aria-hidden="true">
+          {Array.from({ length: count }, (_, col) => <line key={`v${col}`} className="ladder-line" x1={x(col)} x2={x(col)} y1={0} y2={LADDER_HEIGHT} />)}
+          {rungs.map((row, level) => row.map((on, i) => on && <line key={`h${level}-${i}`} className="ladder-line" x1={x(i)} x2={x(i + 1)} y1={y(level + 0.5)} y2={y(level + 0.5)} />))}
+          {traces.map(({ start, points }) => (
+            <path
+              key={start}
+              className={`ladder-trace is-p${start}`}
+              d={points.map(([col, level], i) => `${i ? 'L' : 'M'}${x(col)} ${y(level)}`).join(' ')}
+              pathLength="1"
+              onAnimationEnd={() => onDone(start)}
+            />
+          ))}
+        </svg>
+      )}
+    </div>
+  );
+};
+
+const Ladder = ({ household, me, partner, onRecordResult }) => {
+  const navigate = useNavigate();
+  const [setup, setSetup] = useState(() => readSaved() || defaultSetup(me, partner));
+  const [stage, setStage] = useState('setup'); // setup | play
+  const [rungs, setRungs] = useState([]);
+  const [traced, setTraced] = useState([]); // 그리기 시작한 참가자
+  const [revealed, setRevealed] = useState([]); // 선이 끝까지 내려가 결과가 열린 참가자
+  const count = setup.names.length;
+
+  useEffect(() => { localStorage.setItem(STORAGE_KEY, JSON.stringify(setup)); }, [setup]);
+
+  const setCount = (next) => {
+    const n = Math.min(MAX_PLAYERS, Math.max(MIN_PLAYERS, next));
+    setSetup((current) => ({
+      names: resize(current.names, n, (i) => `참가자${i + 1}`),
+      results: resize(current.results, n, () => '꽝'),
+    }));
+  };
+  const edit = (key, index, value, max) => setSetup((current) => ({ ...current, [key]: current[key].map((item, i) => (i === index ? Array.from(value).slice(0, max).join('') : item)) }));
+  const label = (key, i) => setup[key][i].trim() || (key === 'names' ? `참가자${i + 1}` : '꽝');
+
+  const start = () => { setRungs(makeRungs(count)); setTraced([]); setRevealed([]); setStage('play'); };
+  const trace = (i) => setTraced((current) => (current.includes(i) ? current : [...current, i]));
+  const traceAll = () => setTraced((current) => [...current, ...setup.names.map((_, i) => i).filter((i) => !current.includes(i))]);
+  const traces = traced.map((i) => ({ start: i, ...tracePath(rungs, i) }));
+  const endOf = Object.fromEntries(traces.map((item) => [item.end, item.start]));
+  const done = (i) => setRevealed((current) => (current.includes(i) ? current : [...current, i]));
+  const revealedEnds = new Set(traces.filter((item) => revealed.includes(item.start)).map((item) => item.end));
+  const results = traces.filter((item) => revealed.includes(item.start));
+
+  return (
+    <AppShell household={household} me={me} partner={partner}>
+      <div className="dashboard inner-page ladder-page">
+        <header className="tool-header">
+          <button type="button" className="tool-back" onClick={() => (stage === 'play' ? setStage('setup') : navigate('/tools'))} aria-label={stage === 'play' ? '다시 입력하기' : '도구로 돌아가기'}><Icon name="chevronLeft" size={22} strokeWidth={2.2} /></button>
+          <h1>사다리타기</h1>
+        </header>
+
+        {stage === 'setup' ? (
+          <div className="ladder-setup">
+            <div className="ladder-count">
+              <span>몇 명이 하나요?</span>
+              <div className="stepper">
+                <button type="button" onClick={() => setCount(count - 1)} disabled={count <= MIN_PLAYERS} aria-label="한 명 빼기">−</button>
+                <b>{count}명</b>
+                <button type="button" onClick={() => setCount(count + 1)} disabled={count >= MAX_PLAYERS} aria-label="한 명 더하기">+</button>
+              </div>
+            </div>
+            <div className="ladder-fields">
+              <p className="field-label">참가자</p>
+              <p className="field-label">결과</p>
+              {setup.names.map((name, i) => (
+                <div className="ladder-field-row" key={i}>
+                  <input className={`text-input ladder-name-input is-p${i}`} value={name} placeholder={`참가자${i + 1}`} aria-label={`참가자 ${i + 1}`} onChange={(event) => edit('names', i, event.target.value, NAME_MAX)} />
+                  <input className="text-input" value={setup.results[i]} placeholder="꽝" aria-label={`결과 ${i + 1}`} onChange={(event) => edit('results', i, event.target.value, RESULT_MAX)} />
+                </div>
+              ))}
+            </div>
+            <button type="button" className="calc-record" onClick={start}>사다리 만들기</button>
+          </div>
+        ) : (
+          <div className="ladder-play" style={{ '--ladder-count': count }}>
+            <div className="ladder-row">
+              {setup.names.map((_, i) => (
+                <button type="button" key={i} className={`ladder-name is-p${i}${traced.includes(i) ? ' is-picked' : ''}`} onClick={() => trace(i)}>{label('names', i)}</button>
+              ))}
+            </div>
+            <LadderBoard count={count} rungs={rungs} traces={traces} onDone={done} />
+            <div className="ladder-row">
+              {setup.results.map((_, col) => (
+                <span key={col} className={`ladder-result${revealedEnds.has(col) ? ` is-open is-p${endOf[col]}` : ''}`}>{revealedEnds.has(col) ? label('results', col) : '?'}</span>
+              ))}
+            </div>
+            <p className="ladder-hint">{traced.length ? '\u00a0' : '이름을 누르면 사다리를 타고 내려가요'}</p>
+            {results.length > 0 && (
+              <ul className="ladder-summary">
+                {results.map(({ start: i, end }) => (
+                  <li key={i}>
+                    <span className={`ladder-dot is-p${i}`} aria-hidden="true" />
+                    <b>{label('names', i)}</b>
+                    <Icon name="arrow" size={14} />
+                    <span>{label('results', end)}</span>
+                    {label('results', end) !== '꽝' && <button type="button" className="text-link" onClick={() => onRecordResult(`${label('results', end)} (사다리타기)`)}>지출 기록</button>}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="ladder-actions">
+              <button type="button" className="button-secondary" onClick={start}><Icon name="repeat" size={16} />새 사다리</button>
+              <button type="button" className="button-primary" onClick={traceAll} disabled={traced.length === count}>모두 보기</button>
+            </div>
+          </div>
+        )}
+      </div>
+    </AppShell>
+  );
+};
+
+export default Ladder;

@@ -23,6 +23,11 @@ const paths = {
   candle: <><path d="M8.5 21h7M9.5 21V11h5v10" /><path d="M12 11V8.8" /><path d="M12 6.6c1-.7 1.2-1.9 0-3.1-1.2 1.2-1 2.4 0 3.1Z" /></>,
   star: <><path d="m12 3.5 2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8Z" /></>,
   moon: <><path d="M19.5 14.6A7.8 7.8 0 1 1 9.4 4.5a6.2 6.2 0 0 0 10.1 10.1Z" /></>,
+  tools: <><rect x="3.5" y="3.5" width="7" height="7" rx="2" /><rect x="13.5" y="3.5" width="7" height="7" rx="2" /><rect x="3.5" y="13.5" width="7" height="7" rx="2" /><rect x="13.5" y="13.5" width="7" height="7" rx="2" /></>,
+  calculator: <><rect x="5" y="2.5" width="14" height="19" rx="2.5" /><path d="M8.5 6.5h7v3h-7z" /><path d="M8.5 13.5h.01M12 13.5h.01M15.5 13.5h.01M8.5 17h.01M12 17h.01M15.5 17h.01" strokeWidth="2.4" /></>,
+  split: <><circle cx="8" cy="8" r="3" /><circle cx="17" cy="9.5" r="2.4" /><path d="M2.5 19.5c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5" /><path d="M14.2 14.8c.9-.6 1.8-.9 2.8-.9 2.2 0 3.9 1.4 4.5 4" /></>,
+  ladder: <><path d="M6 3v18M12 3v18M18 3v18" /><path d="M6 7h6M12 11.5h6M6 15h6M12 18.5h6" /></>,
+  backspace: <><path d="M9 5h10.5A1.5 1.5 0 0 1 21 6.5v11a1.5 1.5 0 0 1-1.5 1.5H9l-6-7Z" /><path d="m12.5 9.5 5 5M17.5 9.5l-5 5" /></>,
   dots: <><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></>,
 };
 
@@ -33,6 +38,8 @@ const filledPaths = {
   list: <><path d="M8.5 6h12.5M8.5 12h12.5M8.5 18h12.5" strokeWidth="2.6" /><circle cx="3.6" cy="6" r="1.7" fill="currentColor" stroke="none" /><circle cx="3.6" cy="12" r="1.7" fill="currentColor" stroke="none" /><circle cx="3.6" cy="18" r="1.7" fill="currentColor" stroke="none" /></>,
   settings: <><path fillRule="evenodd" fill="currentColor" d="M9.42 5.28L9.92 2.63L14.08 2.63L14.58 5.28A7.2 7.2 0 0 1 16.53 6.4L19.08 5.51L21.16 9.11L19.11 10.87A7.2 7.2 0 0 1 19.11 13.13L21.16 14.89L19.08 18.49L16.53 17.6A7.2 7.2 0 0 1 14.58 18.72L14.08 21.37L9.92 21.37L9.42 18.72A7.2 7.2 0 0 1 7.47 17.6L4.92 18.49L2.84 14.89L4.89 13.13A7.2 7.2 0 0 1 4.89 10.87L2.84 9.11L4.92 5.51L7.47 6.4A7.2 7.2 0 0 1 9.42 5.28Z M12 8.8a3.2 3.2 0 1 0 0 6.4a3.2 3.2 0 1 0 0-6.4Z" /></>,
 };
+
+filledPaths.tools = <><rect x="3.5" y="3.5" width="7" height="7" rx="2" fill="currentColor" /><rect x="13.5" y="3.5" width="7" height="7" rx="2" fill="currentColor" /><rect x="3.5" y="13.5" width="7" height="7" rx="2" fill="currentColor" /><rect x="13.5" y="13.5" width="7" height="7" rx="2" fill="currentColor" /></>;
 
 const Icon = ({ name, size = 20, strokeWidth = 1.7, filled = false }) => (
   <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">{(filled && filledPaths[name]) || paths[name]}</svg>

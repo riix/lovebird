@@ -28,14 +28,14 @@ const MAX_MEMO_SUGGESTIONS = 10;
 
 // 지출 기록·수정 창(DESIGN.md 3.7): 공용 아래 시트. 열릴 때마다 새로 그려서 입력값은 항상 처음부터예요.
 // 저장이 끝나 open이 false가 되면 닫는 효과를 보여준 뒤 내려요.
-const ExpenseDialog = ({ open, expense, defaultDate, history = [], anniversaries = [], showHolidays = true, currentUserId, onClose, onSave }) => {
+const ExpenseDialog = ({ open, expense, defaultDate, defaultAmount = null, defaultMemo = null, history = [], anniversaries = [], showHolidays = true, currentUserId, onClose, onSave }) => {
   const [session, setSession] = useState(null);
   const closeRef = useRef(null);
   // 자동완성에서 지운 메모는 창을 다시 열어도 숨겨둬요(새로 고치기 전까지).
   const [dismissedMemos, setDismissedMemos] = useState([]);
 
   useEffect(() => {
-    if (open) setSession({ key: Date.now(), expense, defaultDate });
+    if (open) setSession({ key: Date.now(), expense, defaultDate, defaultAmount, defaultMemo });
     else closeRef.current?.();
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -45,6 +45,8 @@ const ExpenseDialog = ({ open, expense, defaultDate, history = [], anniversaries
       key={session.key}
       expense={session.expense}
       defaultDate={session.defaultDate}
+      defaultAmount={session.defaultAmount}
+      defaultMemo={session.defaultMemo}
       history={history}
       anniversaries={anniversaries}
       showHolidays={showHolidays}
@@ -58,7 +60,7 @@ const ExpenseDialog = ({ open, expense, defaultDate, history = [], anniversaries
   );
 };
 
-const ExpenseSheet = ({ expense, defaultDate, history, anniversaries, showHolidays, currentUserId, dismissedMemos, setDismissedMemos, closeRef, onClose, onSave }) => {
+const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, history, anniversaries, showHolidays, currentUserId, dismissedMemos, setDismissedMemos, closeRef, onClose, onSave }) => {
   // 처음 값: 이것과 달라졌으면(입력한 게 있으면) 바깥을 눌러도 닫히지 않아요.
   const [initial] = useState(() => ({
     amount: expense ? formatAmount(expense.amount) : '',
@@ -68,10 +70,11 @@ const ExpenseSheet = ({ expense, defaultDate, history, anniversaries, showHolida
     repeat: Boolean(expense?.recurring),
     anniversaryId: expense?.anniversaryId || null,
   }));
-  const [amount, setAmount] = useState(initial.amount);
+  // 도구에서 넘어온 금액·메모는 미리 채워 두되 '입력한 것'으로 쳐서, 바깥을 눌러도 바로 닫히지 않아요.
+  const [amount, setAmount] = useState(() => initial.amount || formatAmount(defaultAmount));
   const amountInputRef = useRef(null);
   const [category, setCategory] = useState(initial.category);
-  const [memo, setMemo] = useState(initial.memo);
+  const [memo, setMemo] = useState(() => initial.memo || defaultMemo || '');
   const [date, setDate] = useState(initial.date);
   const [repeat, setRepeat] = useState(initial.repeat);
   const [anniversaryId, setAnniversaryId] = useState(initial.anniversaryId);

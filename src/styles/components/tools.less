@@ -1,0 +1,87 @@
+// 도구(DESIGN.md 3.19): 홈 화면 앱 아이콘처럼 한 줄 5칸, 아이콘을 가장 크게
+.tools-grid { display: grid; max-width: 480px; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--spacing-lg) var(--tool-gap); }
+.tool-tile { display: flex; min-width: 0; flex-direction: column; align-items: center; gap: 6px; padding: 0; border: 0; background: transparent; color: var(--color-text-strong); cursor: pointer; font: inherit; text-align: center;
+  b { overflow: hidden; max-width: 100%; font-size: var(--font-size-xs); font-weight: 600; letter-spacing: -.3px; text-overflow: ellipsis; white-space: nowrap; }
+  small { margin-top: -4px; color: var(--color-text-faint); font-size: var(--font-size-xs); }
+  &:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 4px; border-radius: var(--radius-sm); }
+  &:disabled { cursor: default; .tool-mark { opacity: .45; } b { color: var(--color-text-muted); } }
+}
+.tool-mark { display: grid; width: 100%; max-width: var(--tool-mark-size); aspect-ratio: 1 / 1; place-items: center; border-radius: var(--tool-mark-radius); background: var(--tool-color); color: var(--color-on-strong); }
+.tool-tile.is-calculator { --tool-color: var(--color-primary); }
+.tool-tile.is-split { --tool-color: var(--color-partner); }
+.tool-tile.is-ladder { --tool-color: var(--color-anniversary); }
+
+// 도구 안 화면 머리: ‹ 뒤로 + 제목
+.tool-header { display: flex; align-items: center; gap: var(--spacing-xs); margin: 0 0 var(--spacing-md) calc(var(--spacing-sm) * -1);
+  h1 { margin: 0; color: var(--color-ink); font-size: var(--font-size-xl); font-weight: 720; letter-spacing: -1px; }
+}
+.tool-back { display: grid; width: 40px; height: 40px; place-items: center; border: 0; border-radius: 50%; background: transparent; color: var(--color-text-strong); cursor: pointer; &:active { background: var(--color-surface-muted); } }
+
+// 계산기
+.calc { display: flex; max-width: 400px; flex-direction: column; gap: var(--spacing-md); }
+.calc-display { display: flex; min-height: 104px; flex-direction: column; justify-content: flex-end; align-items: flex-end; gap: var(--spacing-xs); padding: 0 var(--spacing-xs); overflow: hidden; }
+.calc-expression { overflow: hidden; max-width: 100%; margin: 0; color: var(--color-text-muted); font-size: var(--font-size-md); font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; direction: rtl; unicode-bidi: plaintext; }
+.calc-result { overflow: hidden; max-width: 100%; margin: 0; color: var(--color-text-strong); font-family: @font-latin; font-size: var(--font-size-display); font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: 0; line-height: 1.1; text-overflow: ellipsis; white-space: nowrap;
+  &.is-preview { color: var(--color-text-muted); }
+  &.is-error { color: var(--color-danger); font-size: var(--font-size-xl); letter-spacing: 0; }
+}
+.calc-keys { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--spacing-sm); }
+.calc-key { height: var(--calc-key-height); border: 0; border-radius: var(--radius-md); background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-border); color: var(--color-text-strong); cursor: pointer; font: inherit; font-size: var(--font-size-xl); font-variant-numeric: tabular-nums; font-weight: 600; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none;
+  &:active { background: var(--color-surface-muted); }
+  &.is-fn { display: grid; place-items: center; background: var(--color-surface-muted); box-shadow: none; font-size: var(--font-size-lg); }
+  &.is-op { background: var(--color-primary-soft); box-shadow: none; color: var(--color-primary); font-size: var(--font-size-2xl); }
+  &.is-eq { background: var(--color-primary); box-shadow: none; color: var(--color-on-strong); font-size: var(--font-size-2xl); }
+  &:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+}
+.calc-record { display: flex; height: 52px; align-items: center; justify-content: center; gap: var(--spacing-xs); border: 0; border-radius: var(--radius-md); background: var(--color-text-strong); color: var(--color-on-strong); cursor: pointer; font: inherit; font-size: var(--font-size-md); font-weight: 700;
+  &:disabled { background: var(--color-surface-muted); color: var(--color-text-faint); cursor: default; }
+}
+@media (max-width: 760px) {
+  .tools-grid { max-width: none; }
+  .calc { max-width: none; }
+  .calc-display { min-height: 88px; }
+}
+
+// 사다리타기: 참가자 색은 나·상대방·기념일 색 순서로
+.is-p0 { --player: var(--color-primary); }
+.is-p1 { --player: var(--color-partner); }
+.is-p2 { --player: var(--color-anniversary); }
+.is-p3 { --player: var(--color-trend-down); }
+.is-p4 { --player: var(--color-ladder-gold); }
+.is-p5 { --player: var(--color-text-strong); }
+.ladder-setup { display: flex; max-width: 480px; flex-direction: column; gap: var(--spacing-md); }
+.ladder-count { display: flex; align-items: center; justify-content: space-between; > span { color: var(--color-text); font-size: var(--font-size-sm); font-weight: 650; } }
+.stepper { display: flex; align-items: center; gap: var(--spacing-sm);
+  b { min-width: 40px; color: var(--color-text-strong); font-size: var(--font-size-md); text-align: center; }
+  button { width: 36px; height: 36px; border: 1px solid var(--color-border); border-radius: 50%; background: var(--color-surface); color: var(--color-text-strong); cursor: pointer; font: inherit; font-size: var(--font-size-lg); &:disabled { color: var(--color-text-faint); cursor: default; } }
+}
+.ladder-fields { display: grid; grid-template-columns: 1fr 1fr; gap: var(--spacing-sm);
+  .field-label { margin: 0; }
+}
+.ladder-field-row { display: contents;
+  .text-input { width: 100%; height: 42px; padding: 0 11px; border: 1px solid var(--color-border); border-radius: 7px; background: #fff; color: var(--color-text); font: inherit; font-size: var(--font-size-input); &:focus { border-color: #6a9279; outline: 2px solid rgba(56,107,88,.12); } }
+  .ladder-name-input { border-left: 4px solid var(--player); }
+}
+.ladder-dot { display: inline-block; width: 8px; height: 8px; flex: 0 0 8px; border-radius: 50%; background: var(--player); }
+
+.ladder-play { max-width: 480px; }
+.ladder-row { display: grid; grid-template-columns: repeat(var(--ladder-count), minmax(0, 1fr)); gap: 4px; }
+.ladder-name, .ladder-result { overflow: hidden; min-height: 40px; padding: 0 4px; border-radius: var(--radius-sm); font: inherit; font-size: var(--font-size-xs); font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.ladder-name { border: 2px solid var(--player); background: var(--color-surface); color: var(--player); cursor: pointer; &.is-picked { background: var(--player); color: var(--color-on-strong); } }
+.ladder-result { display: grid; place-items: center; border: 1px dashed var(--color-border); color: var(--color-text-faint); font-size: var(--font-size-sm);
+  &.is-open { border: 0; background: var(--player); color: var(--color-on-strong); font-size: var(--font-size-xs); animation: ladder-pop .32s cubic-bezier(.2, 1.4, .4, 1) both; }
+}
+.ladder-board { margin: 6px 0; svg { display: block; overflow: visible; } }
+.ladder-line { stroke: var(--color-ladder-line); stroke-width: 3; stroke-linecap: round; }
+.ladder-trace { fill: none; stroke: var(--player); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: ladder-draw var(--ladder-draw) linear forwards; }
+@keyframes ladder-draw { to { stroke-dashoffset: 0; } }
+@keyframes ladder-pop { from { opacity: 0; scale: .6; } }
+.ladder-hint { min-height: 20px; margin: var(--spacing-sm) 0 0; color: var(--color-text-muted); font-size: var(--font-size-xs); text-align: center; }
+.ladder-summary { margin: var(--spacing-sm) 0 0; padding: 0; border-top: 1px solid var(--color-border); list-style: none;
+  li { display: flex; align-items: center; gap: var(--spacing-sm); padding: 10px 2px; border-bottom: 1px solid var(--color-border); font-size: var(--font-size-sm); }
+  b { color: var(--color-text-strong); }
+  svg { color: var(--color-text-faint); }
+  .text-link { margin-left: auto; padding: 0; border: 0; background: transparent; color: var(--color-primary); cursor: pointer; font: inherit; font-size: var(--font-size-xs); font-weight: 650; }
+}
+.ladder-actions { display: flex; gap: var(--spacing-sm); margin-top: var(--spacing-md); > button { flex: 1; min-height: 46px; font-size: var(--font-size-sm); } }
+@media (max-width: 760px) { .ladder-setup, .ladder-play { max-width: none; } }

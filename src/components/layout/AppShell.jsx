@@ -6,6 +6,7 @@ import useSlidingPill from '../../hooks/useSlidingPill.js';
 const navItems = [
   { label: '대시보드', icon: 'home', to: '/' },
   { label: '지출 내역', icon: 'list', to: '/expenses' },
+  { label: '도구', icon: 'tools', to: '/tools' },
 ];
 
 // 로고 옆 제목: 위 작은 설명, 아래 큰 '잉꼬'
@@ -63,7 +64,7 @@ const AppShell = ({ children, household, me, partner }) => {
       </main>
       <nav className="mobile-nav" aria-label="모바일 메뉴" ref={navRef}>
         <span className="tab-pill" ref={navPillRef} aria-hidden="true" />
-        {navItems.slice(0, 2).map((item) => <NavLink key={item.label} end={item.to === '/'} className={({ isActive }) => (isActive ? 'is-active' : undefined)} to={item.to}>{({ isActive }) => <><Icon name={item.icon} size={26} filled={isActive} /><span>{item.label}</span></>}</NavLink>)}
+        {navItems.slice(0, 3).map((item) => <NavLink key={item.label} end={item.to === '/'} className={({ isActive }) => (isActive ? 'is-active' : undefined)} to={item.to}>{({ isActive }) => <><Icon name={item.icon} size={26} filled={isActive} /><span>{item.label}</span></>}</NavLink>)}
         <NavLink className={({ isActive }) => (isActive ? 'is-active' : undefined)} to="/settings">{({ isActive }) => <><Icon name="settings" size={26} filled={isActive} /><span>설정</span></>}</NavLink>
       </nav>
     </div>
