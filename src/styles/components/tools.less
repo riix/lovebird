@@ -105,7 +105,7 @@
 .split-people { display: flex; margin: 0; padding: 0; flex-direction: column; gap: var(--space-2); list-style: none;
   li { position: relative; display: flex; align-items: center; gap: var(--space-1); }
 }
-.split-us { position: absolute; right: 52px; padding: 2px var(--space-2); border-radius: var(--radius-full); background: var(--color-primary-soft); color: var(--color-primary); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); pointer-events: none; }
+.split-us { position: absolute; right: 52px; padding: var(--space-hair) var(--space-2); border-radius: var(--radius-full); background: var(--color-primary-soft); color: var(--color-primary); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); pointer-events: none; }
 .split-remove { display: grid; width: 40px; height: 40px; flex: 0 0 40px; place-items: center; border: 0; border-radius: 50%; background: transparent; color: var(--color-text-faint); cursor: pointer; &:disabled { opacity: .35; cursor: default; } &:not(:disabled):active { background: var(--color-surface-muted); } }
 .split-add { display: flex; height: var(--control-height); align-items: center; justify-content: center; gap: var(--space-2); border: 1.5px dashed var(--color-border); border-radius: var(--radius-md); background: transparent; color: var(--color-text-strong); cursor: pointer; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
 .split-place { display: flex; flex-direction: column; padding: var(--space-4); border-radius: var(--radius-md); background: var(--color-surface-muted); }
@@ -130,7 +130,7 @@
 .split-shares, .split-transfers { margin: 0; padding: 0; border-top: 1px solid var(--color-border); list-style: none;
   li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-3) 0; border-bottom: 1px solid var(--color-border); }
   b { color: var(--color-text-strong); font-size: var(--font-size-sm); .tnum(); }
-  small { display: block; margin-top: 2px; color: var(--color-text-muted); font-size: var(--font-size-sm); .tnum(); }
+  small { display: block; margin-top: var(--space-hair); color: var(--color-text-muted); font-size: var(--font-size-sm); .tnum(); }
 }
 .split-share-amount { text-align: right;
   .is-get { color: var(--color-primary); }

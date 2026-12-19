@@ -1,10 +1,10 @@
 // '‹ 12월 ▾ ›' 머리말: 화살표는 앞뒤 달, 월 이름은 '월 선택' 시트를 열어요.
-.month-nav { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 2px; }
+.month-nav { display: inline-flex; flex: 0 0 auto; align-items: center; gap: var(--space-hair); }
 .month-step { display: grid; width: 36px; height: 40px; place-items: center; padding: 0; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-text-strong); cursor: pointer;
   &:hover:not(:disabled) { background: var(--color-surface-pressed); }
   &:disabled { color: var(--color-text-faint); cursor: default; }
 }
-.month-title { display: inline-flex; align-items: center; gap: 2px; padding: var(--space-1) var(--space-2); border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-text-strong); cursor: pointer; font-size: var(--font-size-2xl); font-weight: var(--font-weight-bold); letter-spacing: var(--tracking-tight); line-height: var(--leading-tight); white-space: nowrap;
+.month-title { display: inline-flex; align-items: center; gap: var(--space-hair); padding: var(--space-1) var(--space-2); border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-text-strong); cursor: pointer; font-size: var(--font-size-2xl); font-weight: var(--font-weight-bold); letter-spacing: var(--tracking-tight); line-height: var(--leading-tight); white-space: nowrap;
   &:hover { background: var(--color-surface-pressed); }
   svg { color: var(--color-text-muted); }
 }
@@ -36,7 +36,7 @@
 // 이번 달 고정 지출 시트
 .fixed-sheet-total { display: flex; align-items: baseline; justify-content: space-between; padding: var(--space-4); border-radius: var(--radius-md); background: var(--color-surface-muted);
   span { color: var(--color-text-muted); font-size: var(--font-size-sm); }
-  b { color: var(--color-text-strong); font-size: var(--font-size-xl); font-weight: var(--font-weight-bold); .tnum(); small { margin-left: 2px; color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); } }
+  b { color: var(--color-text-strong); font-size: var(--font-size-xl); font-weight: var(--font-weight-bold); .tnum(); small { margin-left: var(--space-hair); color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); } }
 }
 .fixed-sheet-group { padding-top: var(--space-5);
   h3 { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-1); color: var(--color-text-strong); font-size: var(--font-size-sm); font-weight: var(--font-weight-bold);
