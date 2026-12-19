@@ -28,7 +28,7 @@ const sumByCategory = (expenses, from, to) => expenses
   }, { $total: 0 });
 
 // 이번 달이면 1일~오늘을 지난달 1일~같은 날(지난달 말일을 넘지 않게)과 비교하고,
-// 지난 달을 보고 있으면 그 달 전체를 그 전 달 전체와 비교해요.
+// 지난달을 보고 있으면 그 달 전체를 그 전 달 전체와 비교해요.
 export const getCategoryComparison = (expenses, month, today = new Date()) => {
   const todayMonth = `${today.getFullYear()}-${pad(today.getMonth() + 1)}`;
   const isCurrent = month === todayMonth;
@@ -48,7 +48,7 @@ export const getCategoryComparison = (expenses, month, today = new Date()) => {
     return { status: percent > 0 ? 'up' : 'down', percent: Math.abs(percent) };
   };
 
-  return { compare, isCurrent, endDay, prevMonth, prevEndDay };
+  return { compare, hasHistory: previous.$total > 0, isCurrent, endDay, prevMonth, prevEndDay };
 };
 
 // 총액 추이: 비교 구간은 카테고리 비교와 같아요(이번 달이면 1일~오늘 vs 지난달 1일~같은 날).
@@ -77,7 +77,7 @@ export const getDaysSinceLastRecord = (expenses, person, today = new Date()) => 
 };
 
 // 총액 아래 회전 문구에 쓰는 이번 달 요약. 기록이 적어 의미 없는 값은 null로 두어 건너뛰게 해요.
-// 이번 달이면 1일~오늘까지, 지난 달이면 그 달 전체를 기준으로 봐요.
+// 이번 달이면 1일~오늘까지, 지난달이면 그 달 전체를 기준으로 봐요.
 const WEEKEND = [0, 6];
 export const getMonthInsights = (expenses, month, today = new Date()) => {
   const todayMonth = `${today.getFullYear()}-${pad(today.getMonth() + 1)}`;

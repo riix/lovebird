@@ -2,7 +2,7 @@
 .tools-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-5) var(--tool-gap); .card(); }
 .tool-tile { display: flex; min-width: 0; flex-direction: column; align-items: center; gap: var(--space-2); padding: 0; border: 0; background: transparent; color: var(--color-text-strong); cursor: pointer; text-align: center;
   b { .ellipsis(); max-width: 100%; font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); }
-  small { margin-top: calc(-1 * var(--space-1)); color: var(--color-text-faint); font-size: var(--font-size-sm); }
+  small { margin-top: calc(-1 * var(--space-1)); color: var(--color-text-muted); font-size: var(--font-size-sm); }
   &:focus-visible { outline-offset: 4px; border-radius: var(--radius-sm); }
   &:disabled { cursor: default; .tool-mark { opacity: .45; } b { color: var(--color-text-muted); } }
 }
@@ -70,7 +70,7 @@
 .ladder-row { display: grid; grid-template-columns: repeat(var(--ladder-count), minmax(0, 1fr)); gap: var(--space-1); }
 .ladder-name, .ladder-result { overflow: hidden; min-height: 40px; padding: 0 var(--space-1); border-radius: var(--radius-sm); font-size: var(--font-size-xs); font-weight: var(--font-weight-bold); text-overflow: ellipsis; white-space: nowrap; }
 .ladder-name { border: 2px solid var(--player); background: var(--color-surface); color: var(--player); cursor: pointer; &.is-picked { background: var(--player); color: var(--color-on-strong); } }
-.ladder-result { position: relative; display: grid; place-items: center; overflow: visible; border: 1.5px dashed var(--color-border); color: var(--color-text-faint); font-size: var(--font-size-sm); perspective: 400px;
+.ladder-result { position: relative; display: grid; place-items: center; overflow: visible; border: 1.5px dashed var(--color-border); color: var(--color-text-muted); font-size: var(--font-size-sm); perspective: 400px;
   &.is-open { border: 0; background: var(--player); color: var(--color-on-strong); font-size: var(--font-size-xs); animation: ladder-flip .5s cubic-bezier(.3, 1.45, .45, 1) both; }
 }
 .ladder-board { margin: var(--space-2) 0; svg { display: block; overflow: visible; } }
@@ -118,7 +118,7 @@
   span { color: var(--color-text-muted); font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); }
 }
 .split-label { margin: var(--space-4) 0 var(--space-2); color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold);
-  span { margin-left: var(--space-1); color: var(--color-text-faint); font-weight: var(--font-weight-medium); .tnum(); }
+  span { margin-left: var(--space-1); color: var(--color-text-muted); font-weight: var(--font-weight-medium); .tnum(); }
 }
 .split-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .split-chip { display: inline-flex; height: var(--control-height-sm); align-items: center; gap: var(--space-1); padding: 0 var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-full); background: var(--color-surface); color: var(--color-text-muted); cursor: pointer; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); white-space: nowrap;
@@ -145,5 +145,5 @@
 .split-actions { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-4);
   .button-secondary { min-height: var(--control-height); border-radius: var(--radius-md); font-size: var(--font-size-sm); }
 }
-.split-note { padding: 0 var(--space-1); color: var(--color-text-faint); font-size: var(--font-size-sm); line-height: 1.5; }
+.split-note { padding: 0 var(--space-1); color: var(--color-text-muted); font-size: var(--font-size-sm); line-height: 1.5; }
 @media @mobile { .split { max-width: none; } }
