@@ -1,7 +1,10 @@
 *, *::before, *::after { box-sizing: border-box; }
 html { min-width: 320px; background: var(--color-background); }
 body { margin: 0; color: var(--color-text); font-family: @font-family; font-size: var(--font-size-sm); -webkit-font-smoothing: antialiased; }
-button, a { font: inherit; }
+button, a, input, select, textarea { font: inherit; }
+// 글자 크기·굵기는 토큰으로만: 브라우저 기본값(h1 2em, small 'smaller', b·h 'bold' 700)이 끼어들지 않게 맞춰요.
+h1, h2, h3, h4, h5, h6, small, sub, sup { font-size: inherit; }
+b, strong, h1, h2, h3, h4, h5, h6, th { font-weight: var(--font-weight-semibold); }
 button { color: inherit; }
 a { color: inherit; text-decoration: none; }
 button:focus-visible, a:focus-visible { outline: 3px solid rgba(56, 107, 88, .4); outline-offset: 3px; }

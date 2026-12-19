@@ -10,11 +10,11 @@
 .month-title {
   display: inline-flex; align-items: center; gap: var(--spacing-xs); padding: var(--spacing-xs) var(--spacing-sm);
   border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-text-strong); cursor: pointer;
-  font: inherit; font-size: var(--font-size-2xl); font-weight: 800; letter-spacing: -1px; line-height: 1.1; white-space: nowrap;
+  font: inherit; font-size: var(--text-page-title); font-weight: var(--font-weight-bold); letter-spacing: -1px; line-height: 1.1; white-space: nowrap;
   &:hover { background: var(--color-surface-muted); }
   &:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 }
-@media (max-width: 760px) { .month-title { font-size: var(--font-size-xl); } }
+@media (max-width: 760px) { .month-title { font-size: var(--text-page-title); } }
 
 // 아래에서 올라오는 시트(BottomSheet 공용: 월 선택·고정 지출). 움직임은 JS 스프링(DESIGN.md 3.14).
 // 배경(scrim) 어둡기는 시트 위치를 따라가요. 모든 시트 높이는 화면의 80%로 같고(내용이 적어도 같은 높이), 넘치면 시트 안에서 스크롤해요.
@@ -26,25 +26,25 @@
 .sheet-grabber { display: block; flex: 0 0 auto; width: var(--sheet-grabber-width); height: var(--sheet-grabber-height); margin: 0 auto var(--spacing-sm); border-radius: var(--sheet-grabber-height); background: var(--color-grabber); }
 // 모션 줄이기: 미끄러지지 않고 짧게 페이드
 .sheet-backdrop.is-reduced { .sheet-scrim, .month-sheet { animation: motion-fade-in .2s ease-out both; } &.is-closing { .sheet-scrim, .month-sheet { animation: motion-fade-out .2s ease-in both; } } }
-.sheet-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--spacing-md); h2 { margin: 0; color: var(--color-text-strong); font-size: var(--font-size-xl); font-weight: 800; letter-spacing: -.6px; } }
+.sheet-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--spacing-md); h2 { margin: 0; color: var(--color-text-strong); font-size: var(--text-section); font-weight: var(--font-weight-bold); letter-spacing: -.6px; } }
 .sheet-close { display: grid; width: 36px; height: 36px; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--color-surface-muted); color: var(--color-text-strong); cursor: pointer; &:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; } }
 .month-sheet-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
 .month-sheet-year { display: grid; grid-template-columns: 72px 1fr; align-items: start;
   & + & { margin-top: var(--spacing-md); }
-  > b { padding-top: var(--spacing-md); color: var(--color-text-strong); font-family: @font-latin; font-size: var(--font-size-lg); font-weight: 800; }
+  > b { padding-top: var(--spacing-md); color: var(--color-text-strong); font-family: @font-latin; font-size: var(--font-size-lg); font-weight: var(--font-weight-bold); }
   ul { margin: 0; padding: 0; list-style: none; }
   li + li { border-top: 1px solid var(--color-border); }
   button { display: flex; width: 100%; align-items: center; justify-content: space-between; padding: var(--spacing-md) var(--spacing-xs); border: 0; background: transparent; color: var(--color-text); cursor: pointer; font: inherit; font-size: var(--font-size-lg); text-align: left;
     &:hover { color: var(--color-text-strong); }
-    &.is-selected { color: var(--color-text-strong); font-weight: 700; }
+    &.is-selected { color: var(--color-text-strong); font-weight: var(--font-weight-semibold); }
     &:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
   }
 }
 /* 이번 달 고정 지출 시트: 월 선택 시트와 같은 틀 */
 .fixed-sheet-total { display: flex; align-items: baseline; justify-content: space-between; padding-bottom: var(--spacing-md); border-bottom: 1px solid var(--color-border);
   span { color: var(--color-text-muted); font-size: var(--font-size-sm); }
-  b { color: var(--color-text-strong); font-size: var(--font-size-xl); font-weight: 800; small { margin-left: 2px; color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: 600; } }
+  b { color: var(--color-text-strong); font-size: var(--font-size-xl); font-weight: var(--font-weight-bold); small { margin-left: 2px; color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); } }
 }
 .fixed-sheet-group { padding-top: var(--spacing-md);
-  h3 { display: flex; justify-content: space-between; margin: 0 0 var(--spacing-xs); color: var(--color-text); font-size: var(--font-size-sm); font-weight: 700; small { color: var(--color-text-muted); font-size: var(--font-size-xs); font-weight: 600; } b { font-weight: 700; } }
+  h3 { display: flex; justify-content: space-between; margin: 0 0 var(--spacing-xs); color: var(--color-text); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); small { color: var(--color-text-muted); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); } b { font-weight: var(--font-weight-semibold); } }
 }
