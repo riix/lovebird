@@ -91,8 +91,10 @@ const STALE_RECORD_DAYS = 3;
 // 각자 칸 막대 아래: 마지막 기록 후 지난 날(3일 이상이면 강조), 기록이 없으면 시작 안내.
 const RecordAge = ({ days }) => {
   if (days === null) return <span className="total-person-age">지출 기록을 시작해보세요</span>;
-  if (days >= STALE_RECORD_DAYS) return <span className="total-person-age is-stale">기록한지 {days}일이나 지났어요</span>;
-  return <span className="total-person-age">기록한지 {days}일 지났어요</span>;
+  if (days === 0) return <span className="total-person-age">오늘 기록했어요</span>;
+  if (days === 1) return <span className="total-person-age">어제 기록했어요</span>;
+  if (days >= STALE_RECORD_DAYS) return <span className="total-person-age is-stale">기록한 지 {days}일이나 지났어요</span>;
+  return <span className="total-person-age">기록한 지 {days}일 지났어요</span>;
 };
 
 // 총액 아래 다음 고정 지출 한 줄: '3일 뒤 관리비 414,370원이 나가요 · 남은 2건 ›'. 누르면 이번 달 고정 지출 시트.
@@ -348,7 +350,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
           <section ref={categoryRef} className={`category-section ${revealClass(categoryInView)}`} id="category-statistics">
             <div className="section-heading">
               <h2>{isCurrentMonth ? '이번 달' : monthLabel} 어디에 썼을까요</h2>
-              <span className="section-note">{comparison.isCurrent ? `지난달 ${comparison.prevEndDay}일까지와 비교` : '지난달과 비교'}</span>
+              <span className="section-note">{!comparison.hasHistory ? '지난달 기록이 없어요' : comparison.isCurrent ? `지난달 ${comparison.prevEndDay}일까지와 비교` : '지난달과 비교'}</span>
             </div>
             <div className="category-list">
               {categoryRows.map((category, index) => (
@@ -357,7 +359,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
                     <div className="category-label"><span className="category-bullet" style={{ backgroundColor: category.color }} />{category.label}<b>{formatCurrency(category.amount)}원</b></div>
                     <div className="category-track"><span style={{ width: `${Math.max(8, (category.amount / maxCategory) * 100)}%`, backgroundColor: category.color }} /></div>
                   </div>
-                  <CategoryTrend result={comparison.compare(category.id)} />
+                  {comparison.hasHistory && <CategoryTrend result={comparison.compare(category.id)} />}
                   <span className="category-row-chevron" aria-hidden="true"><Icon name="chevronRight" size={16} strokeWidth={2.2} /></span>
                 </button>
               ))}
