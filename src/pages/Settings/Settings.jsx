@@ -212,7 +212,7 @@ const Settings = ({ userEmail, household, me, partner, onProfileUpdated, onHouse
         <section className="settings-section">
           <div className="settings-title">
             <h2>우리의 가계부</h2>
-            <p>두 사람이 각자 기록하고 함께 살펴봅니다.<br />이름을 바꾸면 두 사람 모두에게 바뀌어요.</p>
+            <p>두 사람이 각자 기록하고 함께 봐요.<br />이름을 바꾸면 두 사람 모두에게 바뀌어요.</p>
           </div>
           <div className={`household-card${editingHousehold ? ' is-editing' : ''}`}>
             <div className="household-members">
@@ -222,7 +222,7 @@ const Settings = ({ userEmail, household, me, partner, onProfileUpdated, onHouse
               {!editingHousehold && (
                 <div>
                   <b>{savedHouseholdName}</b>
-                  <small>{partner ? `연결된 구성원 2명 (${savedNickname} · ${partner.nickname})` : '연결된 구성원 1명 (상대방 대기 중)'}</small>
+                  <small>{partner ? `함께 쓰는 사람 2명 (${savedNickname} · ${partner.nickname})` : '아직 혼자 쓰고 있어요 (상대방을 기다리는 중)'}</small>
                 </div>
               )}
             </div>
@@ -300,7 +300,7 @@ const Settings = ({ userEmail, household, me, partner, onProfileUpdated, onHouse
         <section className="settings-section settings-account">
           <div className="settings-title">
             <h2>계정</h2>
-            <p>{userEmail ? `${userEmail} 계정으로 로그인되어 있어요.` : '현재 계정을 관리합니다.'}</p>
+            <p>{userEmail ? `${userEmail} 계정으로 로그인되어 있어요.` : '현재 계정을 관리해요.'}</p>
           </div>
           <button type="button" className="logout-button" onClick={() => setConfirmSignOut(true)}>
             로그아웃 <span>→</span>
@@ -317,8 +317,8 @@ const Settings = ({ userEmail, household, me, partner, onProfileUpdated, onHouse
         </section>
 
         <footer className="dashboard-footer">
-          <span>잉꼬는 공동 예산이나 정산을 관리하지 않아요.</span>
-          <span>각자의 지출만 기록합니다.</span>
+          <span>잉꼬는 한 살림의 지출을 둘이 함께 적고 함께 보는 가계부예요.</span>
+          <span>누가 더 썼는지보다 우리 집 돈의 흐름을 봐요.</span>
         </footer>
       </div>
     </AppShell>
