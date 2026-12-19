@@ -1,12 +1,23 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Routes, Route } from 'react-router-dom';
 import Dashboard from './pages/Dashboard/Dashboard.jsx';
-import Expenses from './pages/Expenses/Expenses.jsx';
-import Settings from './pages/Settings/Settings.jsx';
-import Tools from './pages/Tools/Tools.jsx';
-import Calculator from './pages/Tools/Calculator.jsx';
-import Ladder from './pages/Tools/Ladder.jsx';
-import Split from './pages/Tools/Split.jsx';
+
+// 첫 화면(대시보드) 밖의 화면은 따로 받아요. 첫 화면이 뜬 뒤 쉬는 틈에 미리 받아 두어 이동할 때 기다리지 않아요.
+const pageLoaders = {
+  expenses: () => import('./pages/Expenses/Expenses.jsx'),
+  settings: () => import('./pages/Settings/Settings.jsx'),
+  tools: () => import('./pages/Tools/Tools.jsx'),
+  calculator: () => import('./pages/Tools/Calculator.jsx'),
+  ladder: () => import('./pages/Tools/Ladder.jsx'),
+  split: () => import('./pages/Tools/Split.jsx'),
+};
+const Expenses = lazy(pageLoaders.expenses);
+const Settings = lazy(pageLoaders.settings);
+const Tools = lazy(pageLoaders.tools);
+const Calculator = lazy(pageLoaders.calculator);
+const Ladder = lazy(pageLoaders.ladder);
+const Split = lazy(pageLoaders.split);
+const prefetchPages = () => Object.values(pageLoaders).forEach((load) => load().catch(() => {}));
 import Auth from './pages/Auth/Auth.jsx';
 import HouseholdSetup from './pages/Onboarding/HouseholdSetup.jsx';
 import ExpenseDialog from './components/expense/ExpenseDialog.jsx';
@@ -60,6 +71,15 @@ const App = () => {
   useEffect(() => () => {
     if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
   }, []);
+
+  // 로그인해서 가계부가 열리면, 쉬는 틈에 다른 화면 코드를 미리 받아 둬요.
+  useEffect(() => {
+    if (!householdContext?.household) return undefined;
+    const idle = window.requestIdleCallback || ((fn) => window.setTimeout(fn, 1500));
+    const cancel = window.cancelIdleCallback || window.clearTimeout;
+    const id = idle(prefetchPages);
+    return () => cancel(id);
+  }, [householdContext?.household?.id]);
 
   useEffect(() => {
     let mounted = true;
@@ -385,6 +405,7 @@ const App = () => {
   return (
     <>
       <ScrollToTop />
+      <Suspense fallback={null}>
       <Routes>
         <Route
           path="/"
@@ -465,6 +486,7 @@ const App = () => {
           )}
         />
       </Routes>
+      </Suspense>
       <ExpenseDialog
         open={dialogOpen}
         expense={dialogExpense}

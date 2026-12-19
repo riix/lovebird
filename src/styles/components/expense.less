@@ -18,14 +18,14 @@
 .history-rows { min-width: 0; }
 .history-row { display: flex; min-height: 64px; align-items: flex-start; gap: var(--space-3); padding: var(--space-3) 0; } // 금액은 이름 줄 높이에 맞춰요(가운데 정렬 아님)
 .history-row > .category-mark { align-self: center; }
-.expense-main { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 2px; line-height: var(--leading-normal);
+.expense-main { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: var(--space-hair); line-height: var(--leading-normal);
   > b, .expense-title > b { .ellipsis(); color: var(--color-text-strong); font-size: var(--font-size-md); font-weight: var(--font-weight-medium); }
   > span { .ellipsis(); color: var(--color-text-muted); font-size: var(--font-size-sm); }
 }
 // 이름은 글자 흐름 그대로(inline-flex면 빈 점이 기준선이 되어 이름만 아래로 내려가요), 점만 글자 가운데 높이로
 .expense-person { i { display: inline-block; width: 6px; height: 6px; margin-right: var(--space-1); border-radius: 50%; background: var(--color-me); vertical-align: .2em; } }
 .history-row.is-partner .expense-person i { background: var(--color-partner); }
-.expense-side { display: flex; flex: 0 0 auto; flex-direction: column; align-items: flex-end; gap: 2px; }
+.expense-side { display: flex; flex: 0 0 auto; flex-direction: column; align-items: flex-end; gap: var(--space-hair); }
 .expense-amount { color: var(--color-text-strong); font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); .tnum(); line-height: var(--leading-normal); small { padding-left: 1px; font-size: inherit; font-weight: var(--font-weight-regular); } }
 .row-actions { display: flex; gap: var(--space-2); margin: calc(-1 * var(--space-1)) calc(-1 * var(--space-2)) calc(-1 * var(--space-1)) 0; // 버튼은 키우되 줄 높이는 그대로
   button { min-width: 44px; height: 32px; padding: 0 var(--space-2); border: 0; border-radius: var(--radius-xs); background: transparent; color: var(--color-text-muted); cursor: pointer; font-size: var(--font-size-xs);
@@ -33,7 +33,7 @@
   }
 }
 // 지출 없는 날 구간: '...' + '12/5 ~ 12/7 지출 내역 없음'
-.history-gap { display: flex; align-items: center; flex-direction: column; justify-content: center; gap: 2px; padding: var(--space-3) 0; border-top: 1px solid var(--color-border); color: var(--color-text-muted); font-size: var(--font-size-sm);
+.history-gap { display: flex; align-items: center; flex-direction: column; justify-content: center; gap: var(--space-hair); padding: var(--space-3) 0; border-top: 1px solid var(--color-border); color: var(--color-text-muted); font-size: var(--font-size-sm);
   b { font-weight: var(--font-weight-bold); letter-spacing: 2px; }
   & + .history-day { border-top: 1px solid var(--color-border); }
 }

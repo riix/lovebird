@@ -9,11 +9,11 @@
 .button-secondary { background: var(--color-surface-muted); color: var(--color-text-strong); &:hover:not(:disabled) { background: var(--color-surface-pressed); } }
 .button-danger { background: var(--color-danger); color: var(--color-on-strong); &:hover:not(:disabled) { filter: brightness(.94); } }
 .compact-button { min-height: var(--control-height-sm); padding: 0 var(--space-3); }
-.text-link { display: inline-flex; align-items: center; gap: 2px; padding: var(--space-1) 0; border: 0; background: transparent; color: var(--color-primary); cursor: pointer; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); &:hover { color: var(--color-primary-pressed); } }
+.text-link { display: inline-flex; align-items: center; gap: var(--space-hair); padding: var(--space-1) 0; border: 0; background: transparent; color: var(--color-primary); cursor: pointer; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); &:hover { color: var(--color-primary-pressed); } }
 
 // 지출 기록(떠 있는 버튼): PC는 글자 있는 알약, 모바일은 둥근 + 버튼
 .add-expense {
-  position: fixed; right: max(32px, calc((100vw - var(--sidebar-width) - var(--content-width)) / 2 - 40px)); bottom: 32px; z-index: 5;
+  position: fixed; right: max(var(--space-8), calc((100vw - var(--sidebar-width) - var(--content-width)) / 2 - var(--space-10))); bottom: var(--space-8); z-index: 5;
   display: flex; height: 52px; align-items: center; gap: var(--space-2); padding: 0 var(--space-6) 0 var(--space-5);
   border: 0; border-radius: var(--radius-full); background: var(--color-primary); box-shadow: var(--shadow-float); color: var(--color-on-strong); cursor: pointer;
   font-size: var(--font-size-md); font-weight: var(--font-weight-bold);

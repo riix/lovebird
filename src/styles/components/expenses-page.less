@@ -2,11 +2,11 @@
 
 // 요약: 건수 | 합계 | 추가
 .expense-summary { display: flex; align-items: center; gap: var(--space-5); .card();
-  > div { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
+  > div { display: flex; min-width: 0; flex-direction: column; gap: var(--space-hair); }
   > div:first-child { padding-right: var(--space-5); border-right: 1px solid var(--color-border); }
   > div > span { color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); }
   > div > b { color: var(--color-text-strong); font-size: var(--font-size-xl); font-weight: var(--font-weight-bold); letter-spacing: var(--tracking-tight); .tnum();
-    small { padding-left: 2px; color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); }
+    small { padding-left: var(--space-hair); color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); }
   }
   .compact-button { margin-left: auto; }
 }

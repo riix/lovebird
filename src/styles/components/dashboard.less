@@ -27,7 +27,7 @@
 @keyframes summary-up { from { opacity: 0; transform: translateY(100%); } }
 
 // 이번 달 남은 고정 지출: 요약 아래 작은 한 줄
-.total-remaining { display: inline-flex; max-width: 100%; align-items: center; gap: 2px; margin-top: var(--space-1); padding: 0; border: 0; background: none; color: var(--color-text-muted); cursor: pointer; font-size: var(--font-size-sm); text-align: left;
+.total-remaining { display: inline-flex; max-width: 100%; align-items: center; gap: var(--space-hair); margin-top: var(--space-1); padding: 0; border: 0; background: none; color: var(--color-text-muted); cursor: pointer; font-size: var(--font-size-sm); text-align: left;
   > span { .ellipsis(); min-width: 0; }
   em { color: var(--color-text); font-style: normal; font-weight: var(--font-weight-bold); }
   svg { flex: 0 0 auto; }
@@ -41,7 +41,7 @@
 }
 .total-person.is-partner .total-person-name i { background: var(--color-partner); }
 .total-person.is-invite { background: var(--color-partner-soft); .total-person-name i { background: transparent; box-shadow: inset 0 0 0 1.5px var(--color-partner); } }
-.total-person-amount { display: flex; align-items: baseline; gap: 2px; color: var(--color-text-strong);
+.total-person-amount { display: flex; align-items: baseline; gap: var(--space-hair); color: var(--color-text-strong);
   .odometer { font-size: var(--font-size-lg); font-weight: var(--font-weight-bold); }
   small { color: var(--color-text-muted); font-size: var(--font-size-sm); }
   b { margin-left: auto; color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
@@ -52,9 +52,9 @@
 }
 .total-person.is-partner .total-person-bar span { background: var(--color-partner); }
 .total-person-age { align-self: flex-start; color: var(--color-text-muted); font-size: var(--font-size-sm); line-height: var(--leading-tight);
-  &.is-stale { padding: 2px var(--space-2); border-radius: var(--radius-xs); background: var(--color-warning-soft); color: var(--color-on-warning); font-weight: var(--font-weight-semibold); }
+  &.is-stale { padding: var(--space-hair) var(--space-2); border-radius: var(--radius-xs); background: var(--color-warning-soft); color: var(--color-on-warning); font-weight: var(--font-weight-semibold); }
 }
-.total-invite { display: flex; align-items: center; gap: 2px; color: var(--color-text-strong); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
+.total-invite { display: flex; align-items: center; gap: var(--space-hair); color: var(--color-text-strong); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
 
 // 다음 달 미리 보기: 쓴 돈과 헷갈리지 않게 흐린 금액
 .total-section.is-planned .total-amount { color: var(--color-text-muted); .won-label { color: inherit; } }
@@ -64,14 +64,14 @@
 /* ── 달력 카드(숫자만) ── */
 .calendar-section { .card(); padding: var(--space-4) var(--space-2) var(--space-1); }
 .calendar-grid { overflow-x: clip; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
-.calendar-weeks { display: flex; flex-direction: column; gap: 2px; }
+.calendar-weeks { display: flex; flex-direction: column; gap: var(--space-hair); }
 .calendar-weekdays, .calendar-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .calendar-weekdays span { display: block; padding-bottom: var(--space-2); color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); text-align: center;
   &:first-child { color: var(--color-sunday); }
   &:last-child { color: var(--color-saturday); }
 }
 .calendar-week { border-radius: var(--radius-md); &.is-this-week { background: var(--color-surface-muted); } }
-.calendar-day { display: flex; min-width: 0; height: 72px; flex-direction: column; align-items: center; gap: 2px; padding: var(--space-1) 0 0; border: 0; background: transparent; color: var(--color-text-faint); cursor: pointer; .tnum(); -webkit-tap-highlight-color: transparent;
+.calendar-day { display: flex; min-width: 0; height: 72px; flex-direction: column; align-items: center; gap: var(--space-hair); padding: var(--space-1) 0 0; border: 0; background: transparent; color: var(--color-text-faint); cursor: pointer; .tnum(); -webkit-tap-highlight-color: transparent;
   &.is-blank { cursor: default; }
   &.is-outside { cursor: default; opacity: .4; }
   &.is-outside.is-planned { opacity: 1; }
