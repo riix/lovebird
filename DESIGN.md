@@ -58,9 +58,9 @@
 
 ### 2.3 재질(반투명)
 
-- 하단 메뉴는 반투명 유리: `--material-bar-bg`(72%) + `--material-bar-blur`(blur 20px, 채도 180%), 윗선 `--material-bar-edge`. 목록이 메뉴 밑으로 비쳐 지나갑니다.
+- 하단 메뉴는 떠 있는 반투명 유리 알약: `--material-bar-bg`(72%) + `--material-bar-blur`(blur 20px, 채도 180%), 둘레 가는 선 + 옅은 그림자 `--shadow-nav`(선 색 `--material-bar-edge`). 목록이 알약 뒤로 비쳐 지나갑니다.
 - 창·시트 뒤 배경: `--color-overlay`로 어둡게 + `--material-scrim-blur`(3px). 반투명 위에 반투명을 겹치지 않습니다.
-- 투명도 줄이기(`prefers-reduced-transparency`)면 불투명·흐림 없음, 대비 높이기(`prefers-contrast: more`)면 하단 메뉴 불투명 + 진한 윗선.
+- 투명도 줄이기(`prefers-reduced-transparency`)면 불투명·흐림 없음, 대비 높이기(`prefers-contrast: more`)면 하단 메뉴 불투명 + 진한 둘레 선.
 
 ## 3. 컴포넌트 규칙
 
@@ -177,11 +177,13 @@ CSS(`@media (prefers-reduced-motion: reduce)`)와 JS(`matchMedia`/`prefersReduce
 
 ### 3.12 모바일 하단 메뉴
 
-- 전체 높이 `--mobile-nav-height`(80px) 안에 아래 안쪽 여백 `--mobile-nav-pad-bottom`(8px), 그 아래 safe-area를 더합니다.
+- 화면 끝에 붙은 막대가 아니라 좌우·아래가 떨어져 떠 있는 둥근 알약(12/19, 당근 앱 참고). 높이 `--mobile-nav-height`(64px), 모서리 완전히 둥글게, 좌우는 화면에서 `--mobile-nav-inset-x`(20px, 본문 좌우 여백과 같음), 아래는 `--mobile-nav-inset-bottom` = max(12px, safe-area − 12px)라 아이폰에선 홈 막대 옆까지 내려와 약 22px 떠요. 알약 안 좌우 여백 4px.
+- 화면 아래에서 알약 윗선까지 `--mobile-nav-top`. 본문 아래 여백은 이 값 + 24px, 지출 추가 버튼(FAB)과 알림(toast)은 이 값 + 14px 위. FAB 오른쪽 끝은 알약 오른쪽 끝과 맞춰요.
 - 탭은 3칸: 대시보드·지출 내역·미니앱(12/19 설정 탭을 뺌, 좌우 안쪽 여백 `--spacing-md`). 아이콘 26px, 아이콘과 글자 사이 4px. 아이콘 모두 같은 선 굵기의 외곽선, 같은 크기 틀(24 기준 약 3~21). 설정 톱니바퀴는 톱니 6개 + 큰 가운데 구멍.
-- 평소엔 외곽선 아이콘 + 회색 글자. 지금 페이지의 탭은 아이콘과 글자를 함께 감싸는 옅은 초록 캡슐(`--color-primary-soft`, 둘을 합친 영역보다 좌우 14px·위아래 6px 큼, 모서리 16px) + 같은 아이콘의 채운 모양(`Icon filled`) + 초록(`--color-primary`) 굵은 글자. 채운 모양: 집은 문을 비우고, 목록은 점을 키우고 줄을 굵게, 톱니바퀴(머리 오른쪽 설정 버튼)는 가운데 구멍을 비우고, 미니앱(네모 4개)은 네모를 채웁니다.
+- 평소엔 외곽선 아이콘 + 회색 글자. 지금 페이지의 탭은 아이콘과 글자를 함께 감싸는 옅은 초록 캡슐(`--color-primary-soft`, 둘을 합친 영역보다 좌우 16px·위아래 4px 큼, 알약과 같은 완전히 둥근 모서리) + 같은 아이콘의 채운 모양(`Icon filled`) + 초록(`--color-primary`) 굵은 글자. 채운 모양: 집은 문을 비우고, 목록은 점을 키우고 줄을 굵게, 톱니바퀴(머리 오른쪽 설정 버튼)는 가운데 구멍을 비우고, 미니앱(네모 4개)은 네모를 채웁니다.
 - 다른 탭으로 가면 캡슐이 직전 탭 자리에서 새 탭으로 쫀득하게 옮겨 갑니다(`useSlidingPill`). 캡슐의 양 끝을 따로 스프링으로 움직여, 가는 쪽 끝(`SPRING.indicatorLead` damping .7·response .3)이 먼저 쭉 늘어나고 뒤쪽 끝(`SPRING.indicatorTrail` damping .9·response .48)이 한 박자 늦게 따라와 줄어듭니다. 늘어난 만큼 높이가 조금 줄어(최대 16%) 납작해지고, 앞쪽 끝이 살짝 넘었다 돌아오며 원래 모양으로 복귀합니다. 처음 열 때·창 크기 바뀔 때는 바로 자리 잡고, 모션 줄이기면 새 자리에서 .2초 페이드로 나타납니다.
 
+- 모바일 머리: 구분선·별도 배경 없이 페이지 배경(`--color-background`) 그대로 이어지는 가벼운 줄(높이 56px, 아래 8px). 로고·제목·두 사람 동그라미·톱니바퀴 구성은 그대로.
 - 아이폰 상단: 화면을 끝까지 쓰고(`viewport-fit=cover`) 모바일 머리 배경만 상태 표시줄 밑까지 깔아요(`padding-top: env(safe-area-inset-top)`). 로고·톱니바퀴는 그 아래에 있어 Safari 상단 흐림에 덮이지 않아요. 로그인·첫 설정 화면도 위아래 safe-area만큼 띄워요.
 - 설정은 모바일 머리 오른쪽 끝 톱니바퀴 버튼(24px 아이콘, 누르는 칸 40px, 두 사람 동그라미 오른쪽). 설정 화면에선 채운 톱니바퀴 + 초록. 이때 하단 메뉴 캡슐은 보이지 않아요. PC는 사이드바 `관리 > 설정` 그대로.
 
