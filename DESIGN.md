@@ -58,7 +58,7 @@
 
 ### 2.3 재질(반투명)
 
-- 하단 메뉴는 떠 있는 글라스모피즘 알약: `--material-bar-bg`(흰색 58%→36% 위아래 그라데이션) + `--material-bar-blur`(blur 14px, 채도 200%, 밝기 1.04). `--shadow-nav` = 안쪽 밝은 1px 테두리(`--material-bar-highlight`) + 윗면 빛 + 바깥 .5px 가는 선(`--material-bar-edge`) + 은은한 두 겹 그림자. 목록이 알약 뒤로 흐리게 비쳐 지나갑니다.
+- 하단 메뉴는 떠 있는 글라스모피즘 알약: `--material-bar-bg`(흰색 42%→24% 위아래 그라데이션) + `--material-bar-blur`(blur 14px, 채도 200%, 밝기 1.04). `--shadow-nav` = 안쪽 옅은 흰 1px 테두리(`--material-bar-highlight` 50%) + 윗면 빛 + 바깥 .5px 옅은 선(`--material-bar-edge` 5%) + 얇고 옅은 그림자 한 겹(0 4px 14px, 6%). 당근 앱처럼 테두리·그림자는 거의 보이지 않을 만큼만. 목록이 알약 뒤로 흐리게 비쳐 지나갑니다.
 - 창·시트 뒤 배경: `--color-overlay`로 어둡게 + `--material-scrim-blur`(3px). 반투명 위에 반투명을 겹치지 않습니다.
 - 투명도 줄이기(`prefers-reduced-transparency`)면 불투명·흐림 없음, 대비 높이기(`prefers-contrast: more`)면 하단 메뉴 불투명 + 진한 둘레 선.
 
