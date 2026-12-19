@@ -16,15 +16,16 @@
   small { color: var(--color-text-muted); font-size: var(--font-size-sm); .tnum(); }
 }
 .history-rows { min-width: 0; }
-.history-row { display: flex; min-height: 64px; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; }
-.expense-main { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 2px;
+.history-row { display: flex; min-height: 64px; align-items: flex-start; gap: var(--space-3); padding: var(--space-3) 0; } // 금액은 이름 줄 높이에 맞춰요(가운데 정렬 아님)
+.history-row > .category-mark { align-self: center; }
+.expense-main { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 2px; line-height: var(--leading-normal);
   > b, .expense-title > b { .ellipsis(); color: var(--color-text-strong); font-size: var(--font-size-md); font-weight: var(--font-weight-medium); }
   > span { .ellipsis(); color: var(--color-text-muted); font-size: var(--font-size-sm); }
 }
 .expense-person { display: inline-flex; align-items: center; gap: var(--space-1); i { width: 6px; height: 6px; border-radius: 50%; background: var(--color-me); } }
 .history-row.is-partner .expense-person i { background: var(--color-partner); }
 .expense-side { display: flex; flex: 0 0 auto; flex-direction: column; align-items: flex-end; gap: 2px; }
-.expense-amount { color: var(--color-text-strong); font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); .tnum(); small { padding-left: 1px; font-size: inherit; font-weight: var(--font-weight-regular); } }
+.expense-amount { color: var(--color-text-strong); font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); .tnum(); line-height: var(--leading-normal); small { padding-left: 1px; font-size: inherit; font-weight: var(--font-weight-regular); } }
 .row-actions { display: flex; gap: 2px; margin-right: calc(-1 * var(--space-2));
   button { padding: 2px var(--space-2); border: 0; border-radius: var(--radius-xs); background: transparent; color: var(--color-text-muted); cursor: pointer; font-size: var(--font-size-xs);
     &:hover { background: var(--color-surface-muted); color: var(--color-text-strong); }
