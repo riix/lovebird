@@ -18,7 +18,7 @@ const navPillMemory = {};
 const AppShell = ({ children, household, me, partner }) => {
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const { containerRef: navRef, pillRef: navPillRef } = useSlidingPill({ target: 'a.is-active svg, a.is-active span', padX: 14, padY: 6, memory: navPillMemory, deps: [pathname] });
+  const { containerRef: navRef, pillRef: navPillRef } = useSlidingPill({ target: 'a.is-active svg, a.is-active span', padX: 16, padY: 4, memory: navPillMemory, deps: [pathname] });
   const myName = me?.nickname || '나';
   const myInitial = myName.slice(0, 1);
   const partnerInitial = partner ? partner.nickname.slice(0, 1) : '?';
