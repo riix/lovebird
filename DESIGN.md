@@ -43,7 +43,7 @@
 ### 2.2 글꼴
 
 - 글꼴은 **Pretendard Variable**(npm `pretendard`, 쓰는 글자만 내려받는 dynamic subset, `src/main.jsx`에서 불러옴). 숫자도 같은 글꼴에 `.tnum()`(고정 폭 숫자). 다른 글꼴을 섞지 않습니다.
-- 크기 7단계 + 총액: `--font-size-xs 12`(캡션·배지) · `sm 14`(보조 본문·라벨·목록 아래 줄) · `md 16`(본문·목록 제목·버튼) · `lg 18`(카드 제목) · `xl 20`(시트 제목) · `2xl 26`(페이지 제목·입력 금액) · `display`(총액, 모바일 clamp 36~44px, PC 48px). 최소 12px. 입력 칸은 `--font-size-input`(16px) 미만 금지(iOS 확대 방지).
+- 크기 7단계 + 총액: `--font-size-xs 12`(캡션·배지) · `sm 14`(보조 본문·라벨·목록 아래 줄) · `md 16`(본문·목록 제목·버튼) · `lg 18`(카드 제목) · `xl 20`(시트 제목) · `2xl 26`(페이지 제목·입력 금액) · `display`(총액, 모바일 clamp 36~44px, PC 48px). 최소 12px이지만 12px(`xs`)는 버튼·탭·배지·칩 글자, 달력 칸 안 요일·금액, 미니앱 아이콘 이름처럼 좁은 곳에만 씁니다. 읽는 글자(설명, 라벨, 목록 아래 줄, 지난달 대비, 안내문)는 14px(`sm`) 이상(12/19 사용자). 입력 칸은 `--font-size-input`(16px) 미만 금지(iOS 확대 방지).
 - 굵기 4단계: `--font-weight-regular 400` · `medium 500` · `semibold 600` · `bold 700`. 숫자로 직접 쓰지 않습니다.
 - 줄 간격 `--leading-tight 1.25`(제목)·`--leading-normal 1.5`(본문), 자간 `--tracking-tight -0.025em`(큰 제목·큰 숫자)·`--tracking-normal -0.01em`(본문). 한글은 `word-break: keep-all`.
 

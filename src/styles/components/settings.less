@@ -3,7 +3,7 @@
 .settings-section { display: flex; flex-direction: column; margin-top: var(--space-4); }
 .settings-title { margin: 0 var(--space-1) var(--space-2);
   h2 { color: var(--color-text-strong); font-size: var(--font-size-md); font-weight: var(--font-weight-bold); }
-  p { margin-top: 2px; color: var(--color-text-muted); font-size: var(--font-size-xs); line-height: var(--leading-normal); }
+  p { margin-top: 2px; color: var(--color-text-muted); font-size: var(--font-size-sm); line-height: var(--leading-normal); }
 }
 
 // 프로필·가계부 카드
@@ -14,7 +14,7 @@
   span { .ellipsis(); color: var(--color-text-muted); font-size: var(--font-size-sm); }
 }
 .profile-edit-form { display: grid; flex: 1; grid-template-columns: minmax(120px, 1fr) auto; align-items: center; gap: var(--space-2) var(--space-3);
-  label { grid-column: 1 / -1; color: var(--color-text-muted); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); }
+  label { grid-column: 1 / -1; color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
   input { width: 100%; height: 44px; padding: 0 var(--space-3); border: 1.5px solid transparent; border-radius: var(--radius-sm); background: var(--color-surface-muted); color: var(--color-text-strong); font-size: var(--font-size-input); outline: 0; &:focus { border-color: var(--color-primary); background: var(--color-surface); } }
 }
 .profile-edit-actions { display: flex; gap: var(--space-1); }
@@ -26,10 +26,10 @@
   .avatar + .avatar { margin-left: -10px; }
   > div:last-child { display: flex; min-width: 0; flex-direction: column; gap: 2px; margin-left: var(--space-3); }
   b { color: var(--color-text-strong); font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); }
-  small { color: var(--color-text-muted); font-size: var(--font-size-xs); }
+  small { color: var(--color-text-muted); font-size: var(--font-size-sm); }
 }
 .connection-line { display: none; }
-.connected-status { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--color-primary); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold);
+.connected-status { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--color-primary); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold);
   i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
   &.is-waiting { color: var(--color-on-warning); }
 }
@@ -38,11 +38,11 @@
 .invite-block { margin-top: var(--space-2); .card(); padding-top: var(--space-4); padding-bottom: var(--space-4); }
 .invite-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
   b { color: var(--color-text-strong); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
-  p { margin-top: 2px; color: var(--color-text-muted); font-size: var(--font-size-xs); }
+  p { margin-top: 2px; color: var(--color-text-muted); font-size: var(--font-size-sm); }
 }
 .invite-code-box { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--color-surface-muted); }
 .invite-code-value { display: flex; min-width: 0; flex-direction: column; gap: 2px;
-  span { color: var(--color-text-muted); font-size: var(--font-size-xs); }
+  span { color: var(--color-text-muted); font-size: var(--font-size-sm); }
   code { color: var(--color-text-strong); font-family: inherit; font-size: var(--font-size-md); font-weight: var(--font-weight-bold); letter-spacing: .04em; overflow-wrap: anywhere; }
 }
 .invite-code-actions { display: flex; gap: var(--space-1); }
