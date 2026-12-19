@@ -1,81 +1,83 @@
-// 가족 기념일(DESIGN.md 3.18): 옅은 보라(--color-anniversary)로 나·상대방 색과 구분해요.
+// 가족 기념일(DESIGN.md 3.18): 보라(--color-anniversary)로 나·상대방 색과 구분해요.
 
-// 종류 표시: 옅은 보라 바탕 + 선 아이콘
 .anniversary-mark { display: grid; flex: 0 0 auto; place-items: center; border-radius: 30%; background: var(--color-anniversary-soft); color: var(--color-anniversary); }
 
-// 대시보드 기념일 줄: 총액 영역과 분리, 그 밑(달력 위)에 옅은 보라 카드 한 줄
-.anniversary-strip { display: flex; width: 100%; align-items: center; gap: 12px; margin-top: var(--spacing-md); padding: 10px 12px; border: 0; border-radius: var(--radius-md); background: var(--color-anniversary-soft); color: var(--color-text); cursor: pointer; font: inherit; text-align: left;
-  .anniversary-mark { background: var(--color-surface); }
-  > svg { flex: 0 0 auto; color: var(--color-text-muted); }
-  &:focus-visible { outline: 2px solid var(--color-anniversary); outline-offset: 2px; }
+// 대시보드 기념일 줄: 총액 카드 아래 얇은 카드
+.anniversary-strip { display: flex; width: 100%; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border: 0; border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-card); color: var(--color-text); cursor: pointer; text-align: left;
+  > svg { flex: 0 0 auto; color: var(--color-text-faint); }
+  &:focus-visible { outline-color: var(--color-anniversary); }
 }
 .anniversary-strip-main { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 2px;
-  b { overflow: hidden; color: var(--color-text-strong); font-size: var(--font-size-sm); font-weight: 700; text-overflow: ellipsis; white-space: nowrap; small { color: var(--color-text-muted); font-size: var(--font-size-xs); font-weight: 500; } }
-  > span { overflow: hidden; color: var(--color-text-muted); font-size: var(--font-size-xs); text-overflow: ellipsis; white-space: nowrap; }
+  b { .ellipsis(); color: var(--color-text-strong); font-size: var(--font-size-sm); font-weight: var(--font-weight-bold); small { color: var(--color-text-muted); font-size: var(--font-size-xs); font-weight: var(--font-weight-medium); } }
+  > span { .ellipsis(); color: var(--color-text-muted); font-size: var(--font-size-xs); }
 }
-.anniversary-strip-amount { flex: 0 0 auto; color: var(--color-text-muted); font-size: var(--font-size-xs); white-space: nowrap; b { color: var(--color-anniversary); font-size: var(--font-size-sm); font-weight: 700; } }
+.anniversary-strip-amount { flex: 0 0 auto; color: var(--color-text-muted); font-size: var(--font-size-xs); white-space: nowrap;
+  b { color: var(--color-anniversary); font-size: var(--font-size-sm); font-weight: var(--font-weight-bold); }
+  &.is-spent b { color: var(--color-text-strong); }
+}
 // 등록한 기념일이 없을 때: 작은 안내 한 줄
-.anniversary-invite { display: inline-flex; align-items: center; gap: var(--spacing-xs); margin-top: var(--spacing-md); color: var(--color-text-muted); font-size: var(--font-size-xs); font-weight: 600; svg:first-child { color: var(--color-anniversary); } }
+.anniversary-invite { display: inline-flex; align-self: flex-start; align-items: center; gap: var(--space-1); padding: var(--space-1) var(--space-1); color: var(--color-text-muted); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); svg:first-child { color: var(--color-anniversary); } }
 
 // 달력: 기념일 날짜 원 오른쪽 위 작은 보라 점
-.calendar-date { position: relative; }
-.calendar-anniversary { position: absolute; top: 1px; right: 1px; width: 7px; height: 7px; border: 1.5px solid var(--color-surface); border-radius: 50%; background: var(--color-anniversary); box-sizing: content-box; }
+.calendar-anniversary { position: absolute; top: 0; right: 0; width: 6px; height: 6px; border: 1.5px solid var(--color-surface); border-radius: 50%; background: var(--color-anniversary); box-sizing: content-box; }
 .calendar-day.has-anniversary .calendar-date { color: var(--color-anniversary); }
 .calendar-day.has-anniversary.is-today .calendar-date { color: var(--color-on-strong); }
-// 목록 머리말 '12. 20(일) · 엄마 생신'
+.calendar-day.is-outside.has-anniversary { opacity: 1; .calendar-date { opacity: .75; } }
 .history-anniversary, .section-anniversary { color: var(--color-anniversary); }
-.section-anniversary { font-size: var(--font-size-sm); font-weight: 600; }
+.section-anniversary { font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
 
 // 기념일 시트
-.anniversary-row { display: flex; min-height: 64px; align-items: center; gap: 12px; padding: var(--spacing-sm) var(--spacing-xs);
+.anniversary-row { display: flex; min-height: 64px; align-items: center; gap: var(--space-3); padding: var(--space-2) 0;
+  & + & { border-top: 1px solid var(--color-border); }
   &.is-past { opacity: .55; }
 }
-.anniversary-row-main { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 3px;
-  b { overflow: hidden; color: var(--color-text-strong); font-size: var(--font-size-md); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.anniversary-row-main { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 2px;
+  b { .ellipsis(); color: var(--color-text-strong); font-size: var(--font-size-md); font-weight: var(--font-weight-medium); }
   > span { color: var(--color-text-muted); font-size: var(--font-size-xs); }
 }
-.anniversary-spent { em { color: var(--color-text); font-style: normal; font-weight: 700; } }
-.anniversary-expected { display: flex; flex: 0 0 auto; flex-direction: column; align-items: flex-end; color: var(--color-text-muted); font-size: var(--font-size-xs); b { color: var(--color-text-muted); font-size: var(--font-size-md); font-weight: 600; } }
-.anniversary-manage.text-link { display: flex; justify-content: center; margin: var(--spacing-md) auto 0; font-size: var(--font-size-sm); }
+.anniversary-spent { em { color: var(--color-text); font-style: normal; font-weight: var(--font-weight-bold); } > span { white-space: nowrap; } }
+.anniversary-expected { display: flex; flex: 0 0 auto; flex-direction: column; align-items: flex-end; color: var(--color-text-muted); font-size: var(--font-size-xs);
+  b { color: var(--color-text-muted); font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); .tnum(); }
+  &.is-spent b { color: var(--color-text-strong); }
+}
+.anniversary-manage.text-link { display: flex; justify-content: center; margin: var(--space-4) auto 0; }
 
-// 설정: 우리 가족 기념일
-.anniversary-list { border-top: 1px solid var(--color-border); border-bottom: 1px solid var(--color-border); background: rgba(255, 254, 250, .7); }
-.anniversary-item, .anniversary-add { display: flex; width: 100%; align-items: center; gap: 12px; padding: 12px 17px; border: 0; background: transparent; color: var(--color-text); cursor: pointer; font: inherit; text-align: left;
+// 설정: 우리 가족 기념일(카드 목록)
+.anniversary-list { overflow: hidden; border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-card); }
+.anniversary-item, .anniversary-add { display: flex; width: 100%; min-height: 60px; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--card-pad); border: 0; background: transparent; color: var(--color-text); cursor: pointer; text-align: left;
   & + & { border-top: 1px solid var(--color-border); }
+  &:hover { background: var(--color-surface-muted); }
   > svg:last-child { flex: 0 0 auto; color: var(--color-text-faint); }
   small { flex: 0 0 auto; color: var(--color-text-muted); font-size: var(--font-size-xs); }
-  &:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
+  &:focus-visible { outline-offset: -2px; }
 }
-.anniversary-item-main { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 3px;
-  b { overflow: hidden; color: var(--color-text-strong); font-size: var(--font-size-sm); font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+.anniversary-item-main { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 2px;
+  b { .ellipsis(); color: var(--color-text-strong); font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); }
   > span { color: var(--color-text-muted); font-size: var(--font-size-xs); }
 }
-.anniversary-add { justify-content: center; gap: var(--spacing-xs); color: var(--color-primary); font-size: var(--font-size-sm); font-weight: 600; }
-.anniversary-holidays { margin-top: var(--spacing-md); padding: 0 var(--spacing-xs); }
+.anniversary-add { justify-content: center; gap: var(--space-1); color: var(--color-primary); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
+.anniversary-holidays { margin-top: var(--space-3); padding: 0 var(--space-1); }
 
 // 기념일 등록·수정 창
-.anniversary-kinds { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--spacing-xs); }
-.anniversary-kind { display: flex; flex-direction: column; align-items: center; gap: var(--spacing-xs); padding: var(--spacing-sm) 2px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: #fff; color: var(--color-text-muted); cursor: pointer; font: inherit; font-size: var(--font-size-xs);
-  &.is-selected { border-color: var(--color-anniversary); color: var(--color-text-strong); font-weight: 700; box-shadow: inset 0 0 0 1px var(--color-anniversary); }
-  &:focus-visible { outline: 2px solid var(--color-anniversary); outline-offset: 2px; }
+.anniversary-kinds { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
+.anniversary-kind { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); padding: var(--space-3) 2px var(--space-2); border: 0; border-radius: var(--radius-md); background: var(--color-surface-muted); color: var(--color-text-muted); cursor: pointer; font-size: var(--font-size-xs); font-weight: var(--font-weight-medium);
+  &.is-selected { background: var(--color-anniversary-soft); box-shadow: inset 0 0 0 2px var(--color-anniversary); color: var(--color-text-strong); font-weight: var(--font-weight-bold); }
+  &:focus-visible { outline-color: var(--color-anniversary); }
 }
-.anniversary-date-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--spacing-sm); .field-label { margin-bottom: 7px; } .sort-tabs { margin-bottom: 4px; } }
-.anniversary-date { display: grid; grid-template-columns: 1fr 1fr; gap: var(--spacing-sm); select.text-input { appearance: auto; } }
+.anniversary-date-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-2); .field-label { margin-bottom: var(--space-2); } .sort-tabs { margin-bottom: var(--space-1); } }
+.anniversary-date { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
 .anniversary-amount input { font-size: var(--font-size-xl); }
-.anniversary-actions { display: flex; gap: var(--spacing-sm); .button-secondary { min-height: 50px; padding: 0 var(--spacing-lg); border-radius: var(--radius-md); } .button-primary { flex: 1; } }
+.anniversary-actions { display: flex; gap: var(--space-2);
+  .button-secondary { min-height: var(--button-height-lg); padding: 0 var(--space-6); border-radius: var(--radius-md); }
+  .button-primary { flex: 1; }
+}
 
 // 지출 기록 창: 기념일 칩(7일 전~당일)
-.anniversary-picks { display: flex; flex-wrap: wrap; gap: var(--spacing-xs); }
-.anniversary-pick { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 4px; border: 1px solid var(--color-border); border-radius: 999px; background: #fff; color: var(--color-text); cursor: pointer; font: inherit; font-size: var(--font-size-sm);
+.anniversary-picks { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.anniversary-pick { display: inline-flex; height: var(--control-height-sm); align-items: center; gap: var(--space-2); padding: 0 var(--space-3) 0 var(--space-1); border: 0; border-radius: var(--radius-full); background: var(--color-surface-muted); color: var(--color-text); cursor: pointer; font-size: var(--font-size-sm);
   small { color: var(--color-text-muted); font-size: var(--font-size-xs); }
   > svg { color: var(--color-anniversary); }
-  &.is-selected { border-color: var(--color-anniversary); background: var(--color-anniversary-soft); font-weight: 600; }
-  &:focus-visible { outline: 2px solid var(--color-anniversary); outline-offset: 2px; }
+  &.is-selected { background: var(--color-anniversary-soft); box-shadow: inset 0 0 0 2px var(--color-anniversary); font-weight: var(--font-weight-semibold); }
+  &:focus-visible { outline-color: var(--color-anniversary); }
 }
 .anniversary-pick-hint { text-align: left; }
-.anniversary-spent > span { white-space: nowrap; }
-// 아직 오지 않은 기념일 날도 흐리게 막지 않고 보라 숫자로 읽히게 해요(고를 수는 없어요).
-.calendar-day.is-outside.has-anniversary { opacity: 1; .calendar-date { opacity: .75; } }
-// 지난 기념일에 실제로 쓴 돈: 예상(보라)과 구분해 기본 글자색
-.anniversary-strip-amount.is-spent b { color: var(--color-text-strong); }
-.anniversary-expected.is-spent b { color: var(--color-text); }

@@ -127,11 +127,7 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
         {/* PC(넓은 화면)에서만 두 칸: 왼쪽(스크롤해도 붙어 있음) 월 이동·요약·필터·달력, 오른쪽 날짜별 목록 */}
         <div className="split-main">
         <header className="page-header">
-          <div>
-            <div className="eyebrow"><span className="live-dot" /> 함께 보는 기록</div>
-            <h1>지출 내역</h1>
-            <p>각자 쓴 돈을 날짜별로 확인해요.</p>
-          </div>
+          <h1>지출 내역</h1>
           <MonthNav months={months} value={month} onChange={changeMonth} />
         </header>
 

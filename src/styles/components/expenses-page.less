@@ -1,0 +1,30 @@
+// 지출 내역(DESIGN.md 3.13): 제목·월 이동 → [요약 카드] → 칩 → 기록한 사람 → [날짜별 목록 카드]
+
+// 요약: 건수 | 합계 | 추가
+.expense-summary { display: flex; align-items: center; gap: var(--space-5); .card();
+  > div { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
+  > div:first-child { padding-right: var(--space-5); border-right: 1px solid var(--color-border); }
+  > div > span { color: var(--color-text-muted); font-size: var(--font-size-xs); font-weight: var(--font-weight-medium); }
+  > div > b { color: var(--color-text-strong); font-size: var(--font-size-xl); font-weight: var(--font-weight-bold); letter-spacing: var(--tracking-tight); .tnum();
+    small { padding-left: 2px; color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); }
+  }
+  .compact-button { margin-left: auto; }
+}
+
+// 기록한 사람: 작은 선택 칸
+.filter-panel { display: flex; align-items: center; gap: var(--space-2);
+  label { display: flex; align-items: center; gap: var(--space-2); color: var(--color-text-muted); font-size: var(--font-size-sm); }
+  select { height: var(--control-height-sm); min-width: 120px; padding: 0 var(--space-8) 0 var(--space-3); border: 0; border-radius: var(--radius-sm); background: var(--color-surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5l3 3 3-3' fill='none' stroke='%236f7771' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center; box-shadow: var(--shadow-card); color: var(--color-text-strong); font-size: var(--font-size-input); font-weight: var(--font-weight-medium); appearance: none; -webkit-appearance: none; cursor: pointer;
+    &:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+  }
+}
+.filter-reset { height: var(--control-height-sm); padding: 0 var(--space-2); border: 0; background: transparent; color: var(--color-primary); cursor: pointer; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
+
+.expense-history { .card(); }
+
+@media @mobile {
+  .expense-summary { gap: var(--space-4);
+    > div:first-child { padding-right: var(--space-4); }
+    > div > b { font-size: var(--font-size-lg); }
+  }
+}
