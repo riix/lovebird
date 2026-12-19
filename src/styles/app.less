@@ -85,7 +85,8 @@
 @media (max-width: 760px) {
   .sidebar { display: none; }
   .main-area { margin-left: 0; padding: 0 20px 110px; }
-  .mobile-header { display: flex; height: 61px; justify-content: space-between; align-items: center; margin: 0 -20px 25px; padding: 0 20px; border-bottom: 1px solid #eae9e3; background: #fbfaf7; }
+  // 아이폰 상단(상태 표시줄)은 Safari가 흐리게 덮어요(iOS 26). 머리 배경만 그 밑까지 깔고, 로고·톱니바퀴는 그 아래에 둬요.
+  .mobile-header { display: flex; box-sizing: content-box; height: 61px; justify-content: space-between; align-items: center; margin: 0 -20px 25px; padding: env(safe-area-inset-top) 20px 0; border-bottom: 1px solid #eae9e3; background: #fbfaf7; }
   .mobile-header .brand { gap: 7px; }
   .mobile-header .brand-text b { font-size: var(--font-size-lg); }
   .mobile-header .brand-mark { width: 36px; height: 26px; }
@@ -202,7 +203,7 @@
 }
 
 /* STEP 4: Auth, household onboarding, and invite code styles */
-.entry-shell { display: grid; min-height: 100vh; min-height: 100svh; min-height: 100dvh; place-items: center; padding: 24px 16px; background: var(--color-background); }
+.entry-shell { display: grid; min-height: 100vh; min-height: 100svh; min-height: 100dvh; place-items: center; padding: calc(24px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom)); background: var(--color-background); }
 .entry-card { width: min(100%, 420px); padding: 28px 26px 26px; border: 1px solid var(--color-border); border-radius: 16px; background: var(--color-surface); box-shadow: 0 12px 36px rgba(34, 44, 37, .06); }
 .entry-brand { display: inline-flex; align-items: center; gap: 8px; color: var(--color-ink); font-size: var(--font-size-lg); font-weight: 750; letter-spacing: -.8px; }
 .entry-logo { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; img { display: block; width: 176px; height: auto; margin-left: -6px; } span { color: var(--color-muted); font-size: var(--font-size-xs); font-weight: 650; letter-spacing: -.2px; } }
