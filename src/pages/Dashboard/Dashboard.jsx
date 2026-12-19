@@ -132,8 +132,6 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
   const maxCategory = Math.max(1, ...categoryRows.map((category) => category.amount));
   const meAmount = stats.people.me || 0;
   const partnerAmount = stats.people.partner || 0;
-  const minePercent = stats.total ? Math.round((meAmount / stats.total) * 100) : 0;
-  const partnerPercent = stats.total ? 100 - minePercent : 0;
   // 나갈 예정: 다음 달 미리 보기용(plannedExpenses)과 이번 달 남은 반복일(remaining). 달력은 둘 다 흐리게 보여줘요.
   const plannedExpenses = allPlanned.filter((expense) => isFutureMonth(expense.date.slice(0, 7)));
   const remaining = allPlanned.filter((expense) => expense.date.startsWith(getCurrentMonth()));
@@ -214,12 +212,6 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
     const { date, merchant, amount } = insights.biggest;
     summaryLines.push({ key: 'biggest', node: <>가장 큰 지출은 {Number(date.slice(5, 7))}/{Number(date.slice(8))} {merchant} <em>{formatWonShort(amount)}</em>이에요</> });
   }
-  if (partner && insights.share) {
-    const { person, percent } = insights.share;
-    summaryLines.push({ key: 'share', node: person === 'both'
-      ? <>{isCurrentMonth ? '이번 달은' : periodLabel} 둘이 <em>똑같이</em> 냈어요</>
-      : <>{isCurrentMonth ? '이번 달은' : periodLabel} {person === 'me' ? '내가' : `${partner.nickname}님이`} <em>{percent}%</em> 냈어요</> });
-  }
   if (insights.topWeekday !== null) {
     summaryLines.push({ key: 'weekday', node: <><em>{insights.topWeekday === 'weekend' ? '주말' : `${weekdayNames[insights.topWeekday]}요일`}</em>에 가장 많이 {spendVerb}</> });
   }
@@ -281,15 +273,13 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
           <div className="total-split">
             <div className="total-person is-mine">
               <span className="total-person-name"><i />{myName}</span>
-              <span className="total-person-amount"><Odometer key={`${month}-me-${meAmount}`} value={meAmount} /><small>원</small><b className="total-person-percent"><Odometer key={`${month}-me-p-${minePercent}`} value={minePercent} />%</b></span>
-              <span className="total-person-bar" aria-hidden="true"><span key={`${month}-${minePercent}`} style={{ width: `${minePercent}%` }} /></span>
+              <span className="total-person-amount"><Odometer key={`${month}-me-${meAmount}`} value={meAmount} /><small>원</small></span>
               <RecordAge days={getDaysSinceLastRecord(expenses, 'me')} />
             </div>
             {partner ? (
               <div className="total-person is-partner">
                 <span className="total-person-name"><i />{partnerName}</span>
-                <span className="total-person-amount"><Odometer key={`${month}-partner-${partnerAmount}`} value={partnerAmount} /><small>원</small><b className="total-person-percent"><Odometer key={`${month}-partner-p-${partnerPercent}`} value={partnerPercent} />%</b></span>
-                <span className="total-person-bar" aria-hidden="true"><span key={`${month}-${partnerPercent}`} style={{ width: `${partnerPercent}%` }} /></span>
+                <span className="total-person-amount"><Odometer key={`${month}-partner-${partnerAmount}`} value={partnerAmount} /><small>원</small></span>
                 <RecordAge days={getDaysSinceLastRecord(expenses, 'partner')} />
               </div>
             ) : (

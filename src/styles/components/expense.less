@@ -54,10 +54,12 @@
 }
 @keyframes popover-in { from { opacity: 0; transform: translateX(-50%) scale(.9); } }
 
-// 목록 위: 왼쪽 안내, 오른쪽 정렬
-.history-toolbar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-3);
-  .planned-note { padding: 0; }
+// 목록 위 한 줄: 왼쪽 기록한 사람, 오른쪽 정렬(좁으면 정렬이 다음 줄 오른쪽으로)
+.history-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-3);
+  .sort-tabs button { max-width: 7em; .ellipsis(); }
+  .sort-tabs:last-child:not(:first-child) { margin-left: auto; }
 }
+.expense-history > .planned-note { margin: calc(-1 * var(--space-1)) 0 var(--space-3); }
 
 // 대시보드 최근 지출·지출 내역: 화면에 들어올 때 0.06초 간격 fade in + slide up (useRevealOnScroll)
 .recent-days [data-reveal], .expense-history [data-reveal] { transition: opacity .42s var(--ease-out), transform .42s var(--ease-out); transition-delay: var(--reveal-delay, 0ms);

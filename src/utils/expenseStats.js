@@ -109,15 +109,6 @@ export const getMonthInsights = (expenses, month, today = new Date()) => {
   const noSpend = elapsedDays - spentDays.size;
   if (elapsedDays >= 7 && noSpend > 0) result.noSpendDays = noSpend;
 
-  // 둘의 비중: 기록 3건 이상, 둘 다 기록이 있을 때(혼자 쓰는 가계부면 화면에서 뺌)
-  const mine = rows.filter((expense) => expense.person === 'me').reduce((sum, expense) => sum + expense.amount, 0);
-  const theirs = total - mine;
-  if (rows.length >= 3 && mine && theirs) {
-    const minePercent = Math.round((mine / total) * 100);
-    result.share = minePercent === 50 ? { person: 'both', percent: 50 }
-      : minePercent > 50 ? { person: 'me', percent: minePercent } : { person: 'partner', percent: 100 - minePercent };
-  }
-
   // 많이 쓰는 요일: 기록 5건 이상, 3가지 이상 요일에 걸쳐 있을 때. 토·일이 1·2위면 '주말'.
   const byWeekday = Array(7).fill(0);
   rows.forEach((expense) => { byWeekday[new Date(`${expense.date}T00:00:00Z`).getUTCDay()] += expense.amount; });

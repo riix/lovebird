@@ -120,6 +120,8 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
 
   const myName = me?.nickname || '나';
   const partnerName = partner?.nickname || '상대방';
+  // 기록한 사람: 목록 위 정렬과 같은 줄의 작은 탭(예전 '기록한 사람' 선택 칸 대신)
+  const personOptions = [{ value: 'all', label: '모두' }, { value: 'me', label: myName }, { value: 'partner', label: partnerName }];
 
   return (
     <AppShell household={household} me={me} partner={partner}>
@@ -132,7 +134,7 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
         </header>
 
         <div className="expense-summary">
-          <div><span>{category === 'all' ? '필터 결과' : getCategory(category).label}</span><b>{count}<small>건</small></b></div>
+          <div><span>{category === 'all' ? '건수' : getCategory(category).label}</span><b>{count}<small>건</small></b></div>
           <div><span>{isPlanned ? '나갈 예정' : '지출 합계'}</span><b>{formatCurrency(total)}<small>원</small></b></div>
           <button className="button-primary compact-button" onClick={onAddExpense}><Icon name="plus" size={17} /> 추가</button>
         </div>
@@ -148,18 +150,6 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
           ))}
         </section>
 
-        <section className="filter-panel" aria-label="지출 필터">
-          <label>
-            <span>기록한 사람</span>
-            <select value={person} onChange={(event) => setPerson(event.target.value)}>
-              <option value="all">모두</option>
-              <option value="me">{myName}</option>
-              <option value="partner">{partnerName}</option>
-            </select>
-          </label>
-          {(category !== 'all' || person !== 'all') && <button className="filter-reset" onClick={() => { setCategory('all'); setPerson('all'); }}>초기화</button>}
-        </section>
-
         <section className="calendar-section expenses-calendar" aria-label="달력">
           <MonthCalendar alwaysExpanded month={month} months={months} dateRange={getDataDateRange(expenses)} onMonthChange={changeMonth} dayTotals={dayTotals} dayPeople={dayPeople} plannedTotals={plannedTotals} dayAnniversaries={dayAnniversaries} selectedDate={selectedDate} onSelect={selectDate} />
         </section>
@@ -167,20 +157,21 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
 
         <div className="split-side">
         <section ref={historyRef} className="expense-history" aria-label="날짜별 지출 목록">
-          {hasRows && (
+          {(hasRows || person !== 'all') && (
             <div className="history-toolbar">
-              {isPlanned ? <p className="planned-note">지난 금액 기준이라 달라질 수 있어요</p> : <span />}
-              <SortTabs options={SORT_OPTIONS} value={sort} onChange={setSort} label="지출 목록 정렬" />
+              {partner ? <SortTabs options={personOptions} value={person} onChange={setPerson} label="기록한 사람" /> : <span />}
+              {hasRows && <SortTabs options={SORT_OPTIONS} value={sort} onChange={setSort} label="지출 목록 정렬" />}
             </div>
           )}
+          {isPlanned && hasRows && <p className="planned-note">지난 금액 기준이라 달라질 수 있어요</p>}
           {hasRows ? (
             <ExpenseDayList days={days} dayNotes={dayAnniversaries} flat={sort === 'amount'} showGaps={!isPlanned} onEditExpense={onEditExpense} onDeleteExpense={onDeleteExpense} onStopRecurring={onStopRecurring} />
           ) : (
             <div className="empty-state">
               <span className="empty-mark">○</span>
               <h2>조건에 맞는 지출이 없어요</h2>
-              <p>카테고리나 기록한 사람을 바꿔서 다시 살펴보세요.</p>
-              <button className="button-secondary" onClick={() => { setCategory('all'); setPerson('all'); }}>필터 초기화</button>
+              <p>카테고리나 기록한 사람을 바꿔 보세요.</p>
+              <button className="button-secondary" onClick={() => { setCategory('all'); setPerson('all'); }}>모두 보기</button>
             </div>
           )}
         </section>
