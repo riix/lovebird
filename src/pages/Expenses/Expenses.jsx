@@ -178,9 +178,19 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
           ) : (
             <div className="empty-state">
               <span className="empty-mark">○</span>
-              <h2>조건에 맞는 지출이 없어요</h2>
-              <p>카테고리나 기록한 사람을 바꿔서 다시 살펴보세요.</p>
-              <button className="button-secondary" onClick={() => { setCategory('all'); setPerson('all'); }}>필터 초기화</button>
+              {category === 'all' && person === 'all' ? (
+                <>
+                  <h2>{isPlanned ? '나갈 예정인 고정 지출이 없어요' : `${Number(month.slice(5))}월 기록이 아직 없어요`}</h2>
+                  {!isPlanned && <p>쓴 돈을 바로 적어 두면 둘이 함께 볼 수 있어요.</p>}
+                  {!isPlanned && <button className="button-secondary" onClick={onAddExpense}>지출 기록하기</button>}
+                </>
+              ) : (
+                <>
+                  <h2>조건에 맞는 지출이 없어요</h2>
+                  <p>카테고리나 기록한 사람을 바꿔 보세요.</p>
+                  <button className="button-secondary" onClick={() => { setCategory('all'); setPerson('all'); }}>모두 보기</button>
+                </>
+              )}
             </div>
           )}
         </section>

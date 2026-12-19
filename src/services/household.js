@@ -1,4 +1,5 @@
 import { requireSupabase } from '../lib/supabase.js';
+import { toAppError } from '../utils/errors.js';
 
 export const getMyHouseholdContext = async (userId) => {
   const client = requireSupabase();
@@ -77,14 +78,14 @@ export const createHousehold = async (name) => {
   const { data, error } = await client.rpc('create_household', {
     p_name: name?.trim() || '우리의 가계부',
   });
-  if (error) throw new Error(error.message);
+  if (error) throw toAppError(error);
   return data;
 };
 
 export const createHouseholdInvite = async () => {
   const client = requireSupabase();
   const { data, error } = await client.rpc('create_household_invite');
-  if (error) throw new Error(error.message);
+  if (error) throw toAppError(error);
   return data;
 };
 
@@ -93,7 +94,7 @@ export const acceptHouseholdInvite = async (code) => {
   const { data, error } = await client.rpc('accept_household_invite', {
     p_code: code.trim(),
   });
-  if (error) throw new Error(error.message);
+  if (error) throw toAppError(error);
   return data;
 };
 
@@ -104,6 +105,6 @@ export const renameHousehold = async (name) => {
     throw new Error(`가계부 이름은 1자 이상 ${HOUSEHOLD_NAME_MAX_LENGTH}자 이하로 입력해 주세요.`);
   }
   const { data, error } = await client.rpc('rename_household', { p_name: next });
-  if (error) throw new Error(error.message);
+  if (error) throw toAppError(error);
   return { id: data.id, name: data.name, created_by: data.created_by, created_at: data.created_at };
 };

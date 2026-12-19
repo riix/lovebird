@@ -20,7 +20,12 @@ const weekdayOf = (date) => new Date(toUtc(date)).getUTCDay();
 const lastDateOf = (month) => fromUtc(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 0));
 
 // 날짜 아래 합계는 그대로 쓰고(93,367), 칸을 넘는 100만 원 이상만 "123만"처럼 줄여요.
-const formatDayAmount = (amount) => (amount < 1000000 ? formatCurrency(amount) : `${Math.round(amount / 10000)}만`);
+// 칸이 좁아요: 100만 원 미만은 그대로, 1억 미만은 'N만', 1억 이상은 '1.2억'.
+const formatDayAmount = (amount) => {
+  if (amount < 1000000) return formatCurrency(amount);
+  if (amount < 100000000) return `${Math.round(amount / 10000)}만`;
+  return `${(Math.round(amount / 10000000) / 10).toString()}억`;
+};
 
 const readCollapsed = () => {
   try { return window.localStorage.getItem(EXPANDED_KEY) !== '1'; } catch { return true; }

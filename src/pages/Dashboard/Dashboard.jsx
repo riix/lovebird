@@ -88,6 +88,8 @@ const SummaryTicker = ({ lines }) => {
 };
 
 const STALE_RECORD_DAYS = 3;
+// 1억 원 이상이면 총액·각자 금액 글자를 줄이고 옆 버튼·비율은 다음 줄로 내려요.
+const LONG_AMOUNT = 100000000;
 // 각자 칸 막대 아래: 마지막 기록 후 지난 날(3일 이상이면 강조), 기록이 없으면 시작 안내.
 const RecordAge = ({ days }) => {
   if (days === null) return <span className="total-person-age">지출 기록을 시작해보세요</span>;
@@ -256,7 +258,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
           <section className="total-section is-planned" aria-labelledby="total-title">
             <div className="total-main">
               <span id="total-title" className="total-topline">{Number(month.slice(5))}월 나갈 예정</span>
-              <div className="total-amount">
+              <div className={`total-amount${stats.total >= LONG_AMOUNT ? ' is-long' : ''}`}>
                 <span className="planned-amount">{formatCurrency(plannedFixedTotal + monthExpected)}</span>
                 <span className="won-label">원</span>
               </div>
@@ -271,7 +273,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
           <div className="total-head">
             <div className="total-main">
               <span id="total-title" className="total-topline">{monthLabel} 함께 쓴 돈</span>
-              <div className="total-amount">
+              <div className={`total-amount${stats.total >= LONG_AMOUNT ? ' is-long' : ''}`}>
                 <Odometer key={`${month}-${stats.total}`} value={stats.total} />
                 <span className="won-label">원</span>
               </div>
@@ -283,14 +285,14 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
           <div className="total-split">
             <div className="total-person is-mine">
               <span className="total-person-name"><i />{myName}</span>
-              <span className="total-person-amount"><Odometer key={`${month}-me-${meAmount}`} value={meAmount} /><small>원</small><b className="total-person-percent"><Odometer key={`${month}-me-p-${minePercent}`} value={minePercent} />%</b></span>
+              <span className={`total-person-amount${meAmount >= LONG_AMOUNT ? ' is-long' : ''}`}><Odometer key={`${month}-me-${meAmount}`} value={meAmount} /><small>원</small><b className="total-person-percent"><Odometer key={`${month}-me-p-${minePercent}`} value={minePercent} />%</b></span>
               <span className="total-person-bar" aria-hidden="true"><span key={`${month}-${minePercent}`} style={{ width: `${minePercent}%` }} /></span>
               <RecordAge days={getDaysSinceLastRecord(expenses, 'me')} />
             </div>
             {partner ? (
               <div className="total-person is-partner">
                 <span className="total-person-name"><i />{partnerName}</span>
-                <span className="total-person-amount"><Odometer key={`${month}-partner-${partnerAmount}`} value={partnerAmount} /><small>원</small><b className="total-person-percent"><Odometer key={`${month}-partner-p-${partnerPercent}`} value={partnerPercent} />%</b></span>
+                <span className={`total-person-amount${partnerAmount >= LONG_AMOUNT ? ' is-long' : ''}`}><Odometer key={`${month}-partner-${partnerAmount}`} value={partnerAmount} /><small>원</small><b className="total-person-percent"><Odometer key={`${month}-partner-p-${partnerPercent}`} value={partnerPercent} />%</b></span>
                 <span className="total-person-bar" aria-hidden="true"><span key={`${month}-${partnerPercent}`} style={{ width: `${partnerPercent}%` }} /></span>
                 <RecordAge days={getDaysSinceLastRecord(expenses, 'partner')} />
               </div>

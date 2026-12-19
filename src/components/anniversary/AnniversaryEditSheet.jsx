@@ -6,6 +6,7 @@ import Icon from '../layout/Icon.jsx';
 import AnniversaryMark from './AnniversaryMark.jsx';
 import { ANNIVERSARY_KINDS, ANNIVERSARY_NAME_MAX_LENGTH, addDays, getOccurrences } from '../../utils/anniversary.js';
 import { localToday } from '../../utils/month.js';
+import { friendlyMessage } from '../../utils/errors.js';
 
 const CALENDAR_OPTIONS = [{ value: 'solar', label: '양력' }, { value: 'lunar', label: '음력' }];
 const MONTHS = Array.from({ length: 12 }, (_, index) => index + 1);
@@ -48,7 +49,7 @@ const AnniversaryEditSheet = ({ anniversary, onSave, onDelete, onClose }) => {
       await onSave({ name: trimmed, kind, month, day: safeDay, isLunar, expectedAmount });
       close();
     } catch (err) {
-      setError(err?.message || '저장에 실패했어요.');
+      setError(friendlyMessage(err?.message) || '저장하지 못했어요.');
       setSaving(false);
     }
   };

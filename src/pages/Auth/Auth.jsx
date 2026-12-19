@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { signInWithGoogle } from '../../services/auth.js';
+import { friendlyMessage } from '../../utils/errors.js';
 
 // 가입과 로그인은 소셜 로그인으로만 받습니다.
 const Auth = () => {
@@ -14,7 +15,7 @@ const Auth = () => {
       if (invite) window.sessionStorage.setItem('lovebird_pending_invite', invite);
       await signInWithGoogle();
     } catch (err) {
-      setError(err.message);
+      setError(friendlyMessage(err.message));
       setSubmitting(false);
     }
   };

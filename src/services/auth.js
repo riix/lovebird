@@ -1,4 +1,5 @@
 import { requireSupabase, supabase } from '../lib/supabase.js';
+import { toAppError } from '../utils/errors.js';
 
 const translateAuthError = (error) => {
   const message = error?.message || '';
@@ -54,6 +55,6 @@ export const updateProfileNickname = async (userId, nickname) => {
     .eq('id', userId)
     .select('id, nickname, avatar_url, created_at')
     .single();
-  if (error) throw new Error(error.message);
+  if (error) throw toAppError(error);
   return data;
 };
