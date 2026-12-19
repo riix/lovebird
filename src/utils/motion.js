@@ -76,3 +76,8 @@ export const createVelocityTracker = () => {
     },
   };
 };
+
+// 미니앱 '초기화'(DESIGN.md 3.19): 입력 칸이 살짝 흐려졌다가 다시 차올라요. 페이드라 모션 줄이기에서도 그대로 써요.
+export const fadeReset = (node) => {
+  node?.animate?.([{ opacity: 1 }, { opacity: 0.2, offset: 0.35 }, { opacity: 1 }], { duration: 380, easing: 'ease-out' });
+};

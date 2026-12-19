@@ -1,7 +1,9 @@
-import { useEffect, useReducer } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useReducer, useRef } from 'react';
 import AppShell from '../../components/layout/AppShell.jsx';
 import Icon from '../../components/layout/Icon.jsx';
+import ToolHeader from './ToolHeader.jsx';
+import RollingNumber, { rollDuration } from '../../components/common/RollingNumber.jsx';
+import { fadeReset } from '../../utils/motion.js';
 import { calcReducer, formatExpression, formatNumber, initialCalc, liveResult } from '../../utils/calculator.js';
 
 const MAX_AMOUNT = 999999999;
@@ -19,12 +21,20 @@ const keys = [
 const keyboardMap = { Enter: 'equals', '=': 'equals', Backspace: 'back', Escape: 'clear', Delete: 'clear', '%': 'percent', '+': '+', '-': '-', '*': '*', x: '*', '/': '/', '.': '.' };
 
 const Calculator = ({ household, me, partner, onRecordAmount }) => {
-  const navigate = useNavigate();
-  const [state, press] = useReducer(calcReducer, initialCalc);
+  const [state, dispatch] = useReducer(calcReducer, initialCalc);
+  // '='를 누를 때마다 결과를 새로 굴려요(오도미터 → 살짝 커졌다 돌아옴). 오류는 그때마다 흔들려요.
+  const evalCount = useRef(0);
+  const displayRef = useRef(null);
+  const press = (key) => { if (key === 'equals') evalCount.current += 1; dispatch(key); };
+  const pressRef = useRef(press);
+  pressRef.current = press;
+  const reset = () => { press('clear'); fadeReset(displayRef.current); };
+  const isDirty = state.tokens.length > 0 || state.current !== '0' || Boolean(state.error);
   const result = liveResult(state);
   const amount = result === null ? 0 : Math.round(result);
   const canRecord = !state.error && amount >= 1 && amount <= MAX_AMOUNT;
   const expression = state.tokens.length ? `${formatExpression(state.tokens)}${state.justEvaluated ? ' =' : ` ${state.current === '0' ? '' : formatNumber(state.current)}`}` : '';
+  const rolling = state.justEvaluated && !state.error && evalCount.current > 0;
   const display = state.error || (state.justEvaluated || !state.tokens.length ? formatNumber(state.current) : (result === null ? '—' : formatNumber(String(result))));
 
   useEffect(() => {
@@ -35,7 +45,7 @@ const Calculator = ({ household, me, partner, onRecordAmount }) => {
       const key = /^\d$/.test(event.key) ? event.key : keyboardMap[event.key];
       if (!key) return;
       event.preventDefault();
-      press(key);
+      pressRef.current(key);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -44,14 +54,15 @@ const Calculator = ({ household, me, partner, onRecordAmount }) => {
   return (
     <AppShell household={household} me={me} partner={partner}>
       <div className="dashboard inner-page calculator-page">
-        <header className="tool-header">
-          <button type="button" className="tool-back" onClick={() => navigate('/tools')} aria-label="미니앱으로 돌아가기"><Icon name="chevronLeft" size={22} strokeWidth={2.2} /></button>
-          <h1>계산기</h1>
-        </header>
+        <ToolHeader title="계산기" onReset={reset} canReset={isDirty} />
         <div className="calc">
-          <div className="calc-display" aria-live="polite">
+          <div className="calc-display" aria-live="polite" ref={displayRef}>
             <p className="calc-expression">{expression || '\u00a0'}</p>
-            <p className={`calc-result${state.error ? ' is-error' : ''}${state.tokens.length && !state.justEvaluated ? ' is-preview' : ''}`}>{display}</p>
+            <p key={state.error ? `e${evalCount.current}` : 'ok'} className={`calc-result${state.error ? ' is-error' : ''}${state.tokens.length && !state.justEvaluated ? ' is-preview' : ''}`}>
+              {rolling ? (
+                <span key={evalCount.current} className="calc-pop" style={{ animationDelay: `${rollDuration(display)}s` }}><RollingNumber text={display} /></span>
+              ) : display}
+            </p>
           </div>
           <div className="calc-keys">
             {keys.map(([label, value, kind]) => (

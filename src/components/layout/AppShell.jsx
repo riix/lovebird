@@ -58,14 +58,17 @@ const AppShell = ({ children, household, me, partner }) => {
       <main className="main-area">
         <header className="mobile-header">
           <NavLink className="brand" to="/" aria-label="잉꼬 홈"><BrandMark /><BrandText /></NavLink>
-          <span className="household-mini"><i>{myInitial}</i><i>{partnerInitial}</i></span>
+          <span className="mobile-header-end">
+            <span className="household-mini"><i>{myInitial}</i><i>{partnerInitial}</i></span>
+            {/* 설정은 하단 메뉴 대신 머리 오른쪽 끝 톱니바퀴(DESIGN.md 3.4) */}
+            <NavLink className={({ isActive }) => `header-settings${isActive ? ' is-active' : ''}`} to="/settings" aria-label="설정">{({ isActive }) => <Icon name="settings" size={24} filled={isActive} />}</NavLink>
+          </span>
         </header>
         {children}
       </main>
       <nav className="mobile-nav" aria-label="모바일 메뉴" ref={navRef}>
         <span className="tab-pill" ref={navPillRef} aria-hidden="true" />
-        {navItems.slice(0, 3).map((item) => <NavLink key={item.label} end={item.to === '/'} className={({ isActive }) => (isActive ? 'is-active' : undefined)} to={item.to}>{({ isActive }) => <><Icon name={item.icon} size={26} filled={isActive} /><span>{item.label}</span></>}</NavLink>)}
-        <NavLink className={({ isActive }) => (isActive ? 'is-active' : undefined)} to="/settings">{({ isActive }) => <><Icon name="settings" size={26} filled={isActive} /><span>설정</span></>}</NavLink>
+        {navItems.map((item) => <NavLink key={item.label} end={item.to === '/'} className={({ isActive }) => (isActive ? 'is-active' : undefined)} to={item.to}>{({ isActive }) => <><Icon name={item.icon} size={26} filled={isActive} /><span>{item.label}</span></>}</NavLink>)}
       </nav>
     </div>
   );
