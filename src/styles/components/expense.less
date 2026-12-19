@@ -1,46 +1,65 @@
-.category-mark svg { width: 66%; height: 66%; }
-.category-mark { display: grid; flex: 0 0 40px; width: 40px; height: 40px; place-items: center; border-radius: 12px; background: color-mix(in srgb, var(--category-color) 13%, white); color: var(--category-color); font-size: var(--font-size-sm); font-weight: 700; }
-.expense-main { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 4px; > b, .expense-title > b { overflow: hidden; color: var(--color-text-strong); font-size: var(--font-size-md); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; } > span { overflow: hidden; color: var(--color-text-muted); font-size: var(--font-size-xs); text-overflow: ellipsis; white-space: nowrap; } }
-.expense-amount { color: var(--color-text-strong); font-size: var(--font-size-md); font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -.3px; small { padding-left: 1px; font-size: var(--font-size-md); font-weight: 500; } }
+// 지출 목록(대시보드·지출 내역·카테고리 시트 공용 ExpenseDayList, DESIGN.md 3.6)
 
-// 고정 지출: 메모 옆 ↻와 말풍선
-.expense-title { display: flex; min-width: 0; align-items: center; gap: var(--spacing-xs); }
+.category-mark { display: grid; flex: 0 0 var(--icon-mark); width: var(--icon-mark); height: var(--icon-mark); place-items: center; border-radius: var(--radius-md); background: color-mix(in srgb, var(--category-color) 12%, var(--color-surface)); color: var(--category-color); font-size: var(--font-size-sm); font-weight: var(--font-weight-bold);
+  svg { width: 60%; height: 60%; }
+}
+
+// 날짜 묶음: 머리말 '12. 16(수) · 오늘' + 오른쪽 그날 합계, 묶음 사이 가는 선
+.history-day { padding: var(--space-4) 0 var(--space-2);
+  & + & { border-top: 1px solid var(--color-border); }
+  &:first-child { padding-top: 0; }
+  &:last-child { padding-bottom: 0; }
+  &.is-flat { padding-top: var(--space-1); }
+}
+.history-date { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); padding-bottom: var(--space-1);
+  h3 { color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
+  small { color: var(--color-text-muted); font-size: var(--font-size-sm); .tnum(); }
+}
+.history-rows { min-width: 0; }
+.history-row { display: flex; min-height: 64px; align-items: flex-start; gap: var(--space-3); padding: var(--space-3) 0; } // 금액은 이름 줄 높이에 맞춰요(가운데 정렬 아님)
+.history-row > .category-mark { align-self: center; }
+.expense-main { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 2px; line-height: var(--leading-normal);
+  > b, .expense-title > b { .ellipsis(); color: var(--color-text-strong); font-size: var(--font-size-md); font-weight: var(--font-weight-medium); }
+  > span { .ellipsis(); color: var(--color-text-muted); font-size: var(--font-size-sm); }
+}
+.expense-person { display: inline-flex; align-items: center; gap: var(--space-1); i { width: 6px; height: 6px; border-radius: 50%; background: var(--color-me); } }
+.history-row.is-partner .expense-person i { background: var(--color-partner); }
+.expense-side { display: flex; flex: 0 0 auto; flex-direction: column; align-items: flex-end; gap: 2px; }
+.expense-amount { color: var(--color-text-strong); font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); .tnum(); line-height: var(--leading-normal); small { padding-left: 1px; font-size: inherit; font-weight: var(--font-weight-regular); } }
+.row-actions { display: flex; gap: 2px; margin-right: calc(-1 * var(--space-2));
+  button { padding: 2px var(--space-2); border: 0; border-radius: var(--radius-xs); background: transparent; color: var(--color-text-muted); cursor: pointer; font-size: var(--font-size-xs);
+    &:hover { background: var(--color-surface-muted); color: var(--color-text-strong); }
+  }
+}
+// 지출 없는 날 구간: '...' + '12/5 ~ 12/7 지출 내역 없음'
+.history-gap { display: flex; align-items: center; flex-direction: column; justify-content: center; gap: 2px; padding: var(--space-3) 0; border-top: 1px solid var(--color-border); color: var(--color-text-faint); font-size: var(--font-size-sm);
+  b { font-weight: var(--font-weight-bold); letter-spacing: 2px; }
+  & + .history-day { border-top: 1px solid var(--color-border); }
+}
+// 나갈 예정(고정 지출): 흐린 글씨
+.history-row.is-planned {
+  .expense-main .expense-title > b, .expense-amount { color: var(--color-text-muted); }
+  .category-mark { opacity: .55; }
+}
+
+/* ── 고정 지출 ↻와 말풍선 ── */
+.expense-title { display: flex; min-width: 0; align-items: center; gap: var(--space-1); }
 .recurring-mark { position: relative; display: inline-flex; flex: 0 0 auto; }
 .recurring-button { display: grid; width: var(--recurring-hit); height: var(--recurring-hit); place-items: center; margin: calc((var(--recurring-hit) - var(--font-size-md)) / -2) 0; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--color-text-muted); cursor: pointer;
   &:hover, &[aria-expanded='true'] { background: var(--color-surface-muted); color: var(--color-primary); }
-  &:focus-visible { outline: 2px solid var(--color-primary); }
 }
-.recurring-popover { position: absolute; z-index: 5; top: calc(100% + var(--spacing-xs)); left: 50%; display: flex; align-items: center; gap: var(--spacing-sm); padding: var(--spacing-xs) var(--spacing-xs) var(--spacing-xs) var(--spacing-sm); border-radius: var(--radius-sm); background: var(--color-text-strong); box-shadow: var(--shadow-float); color: var(--color-on-strong); font-size: var(--font-size-xs); white-space: nowrap; transform: translateX(-50%); transform-origin: top center; animation: popover-in .18s cubic-bezier(.22,.7,.25,1) both;
-  button { padding: var(--spacing-xs) var(--spacing-sm); border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-on-strong); cursor: pointer; font-size: var(--font-size-xs); font-weight: 600; text-decoration: underline; &:hover { background: var(--color-popover-hover); } &:disabled { opacity: .5; } }
+.recurring-popover { position: absolute; z-index: 5; top: calc(100% + var(--space-1)); left: 50%; display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3); border-radius: var(--radius-sm); background: var(--color-text-strong); box-shadow: var(--shadow-float); color: var(--color-on-strong); font-size: var(--font-size-sm); white-space: nowrap; transform: translateX(-50%); transform-origin: top center; animation: popover-in .18s var(--ease-out) both;
+  button { padding: var(--space-1) var(--space-2); border: 0; border-radius: var(--radius-xs); background: transparent; color: var(--color-on-strong); cursor: pointer; font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); text-decoration: underline; &:hover { background: var(--color-popover-hover); } &:disabled { opacity: .5; } }
 }
-
-// 말풍선은 ↻ 버튼(위 가운데)에서 커지며 나와요.
 @keyframes popover-in { from { opacity: 0; transform: translateX(-50%) scale(.9); } }
 
-// 지출 기록 창: 매달 반복 스위치
-// 날짜 칸 바로 아래, 오른쪽 정렬(글자 + 스위치). 켰을 때 안내도 오른쪽.
-.repeat-field { margin-top: var(--spacing-sm); text-align: right; }
-.repeat-toggle { position: relative; display: flex; align-items: center; justify-content: flex-end; gap: var(--spacing-md); cursor: pointer;
-  > span { color: var(--color-text); font-size: var(--font-size-sm); font-weight: 600; }
-  input { position: absolute; opacity: 0; pointer-events: none; }
-  i { position: relative; flex: 0 0 auto; width: var(--switch-width); height: var(--switch-height); border-radius: var(--switch-height); background: var(--color-switch-off); transition: background .2s;
-    &::after { content: ''; position: absolute; top: var(--switch-pad); left: var(--switch-pad); width: calc(var(--switch-height) - var(--switch-pad) * 2); height: calc(var(--switch-height) - var(--switch-pad) * 2); border-radius: 50%; background: var(--color-on-strong); box-shadow: var(--shadow-float); transition: transform .2s; }
-  }
-  input:checked + i { background: var(--color-primary); &::after { transform: translateX(calc(var(--switch-width) - var(--switch-height))); } }
-  input:focus-visible + i { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+// 목록 위: 왼쪽 안내, 오른쪽 정렬
+.history-toolbar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-3);
+  .planned-note { padding: 0; }
 }
-.repeat-hint { margin: var(--spacing-sm) 0 0; color: var(--color-text-muted); font-size: var(--font-size-xs); line-height: 1.5; }
 
-@media (prefers-reduced-motion: reduce) { .repeat-toggle i, .repeat-toggle i::after { transition: none; } }
-
-// 지출 기록 창(DESIGN.md 3.7): 공용 아래 시트. 위는 제목·✕(끌기 가능), 가운데 입력 칸은 스크롤, 아래 '기록하기'는 늘 보여요.
-// 높이는 다른 시트와 같은 화면 80%, 키보드가 올라오면 남은 영역 안에서(BottomSheet가 시트 바깥 틀을 보이는 영역에 맞춰요).
-.month-sheet.expense-sheet {
-  input, textarea { user-select: text; -webkit-user-select: text; } // 시트는 끌기 때문에 글자 선택을 꺼 두어요: 입력 칸은 다시 켜야 iOS에서 입력돼요.
-  .month-sheet-body > .field-label:first-child { margin-top: 0; }
-  .amount-input-wrap input { color: var(--color-text-strong); font-weight: 800; }
+// 대시보드 최근 지출·지출 내역: 화면에 들어올 때 0.06초 간격 fade in + slide up (useRevealOnScroll)
+.recent-days [data-reveal], .expense-history [data-reveal] { transition: opacity .42s var(--ease-out), transform .42s var(--ease-out); transition-delay: var(--reveal-delay, 0ms);
+  &:not(.is-inview) { opacity: 0; transform: translateY(12px); }
 }
-.expense-form { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
-.expense-sheet-actions { flex: 0 0 auto; padding-top: var(--spacing-md);
-  .button-primary { width: 100%; min-height: 50px; border-radius: var(--radius-md); font-size: var(--font-size-md); }
-}
+@media (prefers-reduced-motion: reduce) { .recent-days [data-reveal], .expense-history [data-reveal] { opacity: 1; transform: none; transition: none; } }

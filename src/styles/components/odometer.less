@@ -1,0 +1,10 @@
+// 오도미터(DESIGN.md 3.4): 자리마다 9에서 위로 굴러 자기 숫자까지. 굴림 자체는 JS가 정한 transform이 목표, 애니메이션은 시작점만.
+.odometer { display: inline-flex; align-items: flex-start; font-size: var(--font-size-display); font-weight: var(--font-weight-bold); letter-spacing: 0; line-height: 1.1; .tnum(); }
+.odometer-visual { display: inline-flex; align-items: flex-start; height: 1.1em; }
+.odometer-digit-window { display: inline-block; width: .6em; height: 1.1em; overflow: hidden; vertical-align: top; animation: odometer-cell-on .18s ease-out both; }
+.odometer-separator { display: inline-block; width: .28em; height: 1.1em; line-height: 1.1em; text-align: center; animation: odometer-cell-on .18s ease-out both; &.is-wide { width: .5em; } }
+.odometer-digit-strip { display: flex; flex-direction: column; will-change: transform; animation: odometer-count-up 1.1s var(--ease-out) both; > span { display: block; height: 1.1em; line-height: 1.1em; text-align: center; } }
+@keyframes odometer-cell-on { from { opacity: 0; } }
+@keyframes odometer-count-up { from { transform: translateY(0); } }
+@keyframes total-rule-grow { from { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .odometer-digit-window, .odometer-separator, .odometer-digit-strip, .total-person-bar span { animation: none; } }
