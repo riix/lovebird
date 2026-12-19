@@ -1,8 +1,21 @@
-.profile-button, .add-expense, .text-link { border: 0; cursor: pointer; }
-.text-link { display: inline-flex; align-items: center; gap: 5px; padding: 4px 0; background: transparent; color: var(--color-primary); font-weight: 600; font-size: var(--font-size-xs); &:hover { color: #224d3d; } }
-.add-expense { display: flex; align-items: center; gap: 8px; position: fixed; right: max(34px, calc((100vw - 1370px) / 2)); bottom: 28px; z-index: 5; padding: 14px 20px; border-radius: 11px; background: var(--color-primary); box-shadow: 0 6px 18px rgba(33, 74, 56, .2); color: #fff; font-size: var(--font-size-sm); font-weight: 700; transition: transform .15s, background .15s; &:hover { transform: translateY(-2px); background: #2c5a47; } &:active { transform: translateY(0); } }
-.button-primary, .button-secondary, .button-danger { display: inline-flex; min-height: 40px; align-items: center; justify-content: center; gap: 7px; padding: 0 15px; border: 1px solid transparent; border-radius: 8px; cursor: pointer; font-size: var(--font-size-xs); font-weight: 650; transition: background .15s, border-color .15s; }
-.button-primary { background: var(--color-primary); color: #fff; &:hover { background: #2c5a47; } }
-.button-secondary { border-color: var(--color-border); background: #fffefa; color: #555d57; &:hover { border-color: #c7d2ca; background: #f7f8f5; } }
-.button-danger { background: #b94a45; color: white; &:hover { background: #a63e39; } }
-.compact-button { min-height: 36px; padding: 0 12px; }
+// 버튼(DESIGN.md 3.1): 주 버튼(초록 채움) · 보조 버튼(옅은 회색 채움) · 위험(빨강) · 글자 링크
+.button-primary, .button-secondary, .button-danger {
+  display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: var(--space-1);
+  padding: 0 var(--space-4); border: 0; border-radius: var(--radius-sm); cursor: pointer;
+  font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); line-height: 1; white-space: nowrap;
+  &:disabled { opacity: .5; cursor: default; }
+}
+.button-primary { background: var(--color-primary); color: var(--color-on-strong); &:hover:not(:disabled) { background: var(--color-primary-pressed); } }
+.button-secondary { background: var(--color-surface-muted); color: var(--color-text-strong); &:hover:not(:disabled) { background: var(--color-surface-pressed); } }
+.button-danger { background: var(--color-danger); color: var(--color-on-strong); &:hover:not(:disabled) { filter: brightness(.94); } }
+.compact-button { min-height: var(--control-height-sm); padding: 0 var(--space-3); }
+.text-link { display: inline-flex; align-items: center; gap: 2px; padding: var(--space-1) 0; border: 0; background: transparent; color: var(--color-primary); cursor: pointer; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); &:hover { color: var(--color-primary-pressed); } }
+
+// 지출 기록(떠 있는 버튼): PC는 글자 있는 알약, 모바일은 둥근 + 버튼
+.add-expense {
+  position: fixed; right: max(32px, calc((100vw - var(--sidebar-width) - var(--content-width)) / 2 - 40px)); bottom: 32px; z-index: 5;
+  display: flex; height: 52px; align-items: center; gap: var(--space-2); padding: 0 var(--space-6) 0 var(--space-5);
+  border: 0; border-radius: var(--radius-full); background: var(--color-primary); box-shadow: var(--shadow-float); color: var(--color-on-strong); cursor: pointer;
+  font-size: var(--font-size-md); font-weight: var(--font-weight-bold);
+  &:hover { background: var(--color-primary-pressed); }
+}
