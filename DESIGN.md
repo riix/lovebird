@@ -53,10 +53,10 @@
 
 ### 2.2 글꼴 크기
 
-- 12/19 사용자 결정: 모든 글자를 `--font-size-base` 16px 하나로 맞춰 다시 시작해요. 여기서부터 역할별로 한 단계씩 키워요.
+- 12/19 사용자 결정: 모든 글자를 `--font-size-base` 15px 하나로 맞춰(처음엔 16px, 같은 날 15px로 조정) 다시 시작해요. 여기서부터 역할별로 한 단계씩 키워요.
 - 단계 토큰 `--font-size-xs · sm · md · lg · xl · 2xl · display · date-weekday`는 지금 모두 base를 가리켜요.
 - 역할 토큰(키울 땐 이것부터): `--text-hero`(총액 오도미터·큰 금액), `--text-page-title`(화면 제목·월·머리 '잉꼬'·미니앱 제목), `--text-section`(섹션 제목·시트 제목), `--text-item`(목록 항목 제목·금액), `--text-meta`(목록 아래 줄·날짜 머리말).
-- 브라우저 기본 크기(h1 2em, small)는 reset에서 `inherit`로 막아요. 입력창은 `--font-size-input`(16px) 미만 금지(iOS 확대 방지).
+- 브라우저 기본 크기(h1 2em, small)는 reset에서 `inherit`로 막아요. 입력창만 예외로 `--font-size-input` 16px(iOS 확대 방지).
 - 굵기는 3단계만: `--font-weight-regular 400 · semibold 600 · bold 800`. 숫자를 직접 쓰지 않아요. `b`·`strong`·`h1~h6` 기본 굵기도 semibold.
 
 ### 2.3 재질(반투명)

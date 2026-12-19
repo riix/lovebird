@@ -84,8 +84,8 @@
   --color-ladder-line: #d6d8d3; // 사다리 세로·가로줄
   --color-ladder-gold: #d4a017; // 다섯 번째 참가자 색
   --ladder-draw: 1.4s; // 이름을 누르면 선 따라 내려가는 시간
-  // 글자 크기(12/19 사용자): 모두 16px 하나에서 다시 시작해요. 키울 땐 아래 역할 토큰부터 바꿔요(DESIGN.md 2.2).
-  --font-size-base: 16px;
+  // 글자 크기(12/19 사용자): 모두 15px 하나에서 다시 시작해요. 키울 땐 아래 역할 토큰부터 바꿔요(DESIGN.md 2.2).
+  --font-size-base: 15px;
   // 단계 토큰: 지금은 모두 base. 역할 토큰이 없는 곳은 이 단계 토큰을 써요.
   --font-size-xs: var(--font-size-base);
   --font-size-sm: var(--font-size-base);
@@ -97,7 +97,7 @@
   // 날짜 타일 영문 요일 전용(원래 10px 예외). 지금은 base.
   --font-size-date-weekday: var(--font-size-base);
   // iOS Safari는 16px 미만 입력 칸을 확대해요. 입력 칸은 이 값 아래로 내리지 않아요.
-  --font-size-input: var(--font-size-base);
+  --font-size-input: 16px; // 예외: base가 15px이어도 입력 칸은 16px
   // 역할 토큰: 화면별 같은 역할은 같은 토큰을 써요.
   --text-hero: var(--font-size-display);   // 총액 오도미터·큰 금액
   --text-page-title: var(--font-size-base); // 화면 제목, 월 '12월', 머리 '잉꼬', 미니앱 제목
