@@ -71,3 +71,9 @@ export const getExpenseDateRange = () => {
     max: lastDayOf(getCurrentMonth()),
   };
 };
+
+export const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
+// 'YYYY-MM-DD'의 요일 글자('일'~'토')
+export const weekdayOf = (date) => WEEKDAYS[new Date(`${date}T00:00:00Z`).getUTCDay()];
+// '12. 16(수)'
+export const formatDay = (date) => `${Number(date.slice(5, 7))}. ${Number(date.slice(8))}(${weekdayOf(date)})`;

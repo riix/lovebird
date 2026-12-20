@@ -2,8 +2,8 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import Icon from '../layout/Icon.jsx';
 import { animateSpring, createVelocityTracker, prefersReducedMotion, project, rubberband, SPRING } from '../../utils/motion.js';
 import { formatCurrency } from '../../utils/currency.js';
+import { WEEKDAYS } from '../../utils/month.js';
 
-const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 // 접힘(가로로 흐르는 날짜 줄)이 기본이고, 펼쳐 둔 경우만 기기에 저장해요.
 const EXPANDED_KEY = 'inko.calendarExpanded';
 const DRAG_START_PX = 10; // 이만큼 움직여야 가로·세로 방향을 정해요

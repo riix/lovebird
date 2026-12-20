@@ -4,9 +4,8 @@ import BottomSheet from '../common/BottomSheet.jsx';
 import AnniversaryMark from './AnniversaryMark.jsx';
 import { formatCurrency, formatWonApprox } from '../../utils/currency.js';
 import { formatDaysLeft, formatLunarShort, getPreviousOccurrence } from '../../utils/anniversary.js';
+import { formatDay } from '../../utils/month.js';
 
-const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
-const formatDay = (date) => `${Number(date.slice(5, 7))}. ${Number(date.slice(8))}(${WEEKDAYS[new Date(`${date}T00:00:00Z`).getUTCDay()]})`;
 
 // 기념일 한 줄: 종류 표시, 이름, '12. 20(일) · 음 11.3 · 3일 뒤', 오른쪽 예상 금액.
 // 연결한 지출이 있으면 아래에 '이번에 18만 원 썼어요 · 작년엔 32만 원'.

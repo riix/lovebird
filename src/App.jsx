@@ -41,6 +41,7 @@ import { getMyHouseholdContext } from './services/household.js';
 import {
   createExpense,
   deleteExpense as removeExpense,
+  fetchExpenseRows,
   listExpenses,
   listRecurringRules,
   runDueRecurring,
@@ -48,6 +49,7 @@ import {
   stopRecurring,
   updateRecurring,
   subscribeToHouseholdChanges,
+  toExpenses,
   updateExpense,
 } from './services/expense.js';
 import { listAnniversaries, createAnniversary, updateAnniversary, deleteAnniversary } from './services/anniversary.js';
@@ -151,20 +153,24 @@ const App = () => {
     }
     setContextError('');
     try {
-      const nextContext = await getMyHouseholdContext(userId);
+      // 가계부를 찾자마자 지출·고정 지출·기념일도 함께 받기 시작해요(가족 정보와 동시에, 서버 왕복을 줄여요).
+      // 밀린 고정 지출을 먼저 따라잡아요(매일 작업이 빠졌을 때 대비). 실패해도 화면은 열어요.
+      let dataPromise = null;
+      const nextContext = await getMyHouseholdContext(userId, {
+        onHousehold: (id) => {
+          dataPromise = runDueRecurring(id).catch(() => 0).then(() => Promise.all([
+            fetchExpenseRows(id),
+            listRecurringRules(id).catch(() => []),
+            listAnniversaries(id).catch(() => []),
+          ]));
+          // 가족 정보가 먼저 실패해도 '처리 안 된 거절' 경고가 나지 않게 해 둬요(아래에서 다시 기다려요).
+          dataPromise.catch(() => {});
+        },
+      });
       // Load expenses before showing the household, so the dashboard first renders
       // with its final layout (charts start their in-view animation in place).
-      // 밀린 고정 지출을 먼저 따라잡아요(매일 작업이 빠졌을 때 대비). 실패해도 화면은 열어요.
-      if (nextContext.household) {
-        await runDueRecurring(nextContext.household.id).catch(() => 0);
-      }
-      const [rows, rules, days] = nextContext.household
-        ? await Promise.all([
-          listExpenses(nextContext.household.id, userId, nextContext.profilesById),
-          listRecurringRules(nextContext.household.id).catch(() => []),
-          listAnniversaries(nextContext.household.id).catch(() => []),
-        ])
-        : [[], [], []];
+      const [rawRows, rules, days] = dataPromise ? await dataPromise : [[], [], []];
+      const rows = toExpenses(rawRows, userId, nextContext.profilesById);
       setExpenses(rows);
       setRecurringRules(rules);
       setAnniversaries(days);

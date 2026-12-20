@@ -6,7 +6,7 @@ import Icon from '../../components/layout/Icon.jsx';
 import { categories, getCategory } from '../../constants/categories.js';
 import { formatCurrency, formatWon, formatWonShort, formatWonApprox } from '../../utils/currency.js';
 import { getExpenseStats, getCategoryComparison, getTotalComparison, getDaysSinceLastRecord, getMonthInsights } from '../../utils/expenseStats.js';
-import { getCurrentMonth, formatShortMonth, getMonthOptions, getDataDateRange, getExpenseDateRange, getNextMonth, isFutureMonth, localToday } from '../../utils/month.js';
+import { getCurrentMonth, formatShortMonth, getMonthOptions, getDataDateRange, getExpenseDateRange, getNextMonth, isFutureMonth, localToday, WEEKDAYS } from '../../utils/month.js';
 import FixedExpenseSheet from '../../components/expense/FixedExpenseSheet.jsx';
 import CategorySheet from '../../components/expense/CategorySheet.jsx';
 import CategoryTrend from '../../components/expense/CategoryTrend.jsx';
@@ -209,7 +209,6 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
     summaryLines.push({ key: 'fixed', node: <>{isCurrentMonth ? '이번 달' : monthLabel} 고정 지출 <em>{formatWonShort(fixedTotal)}</em></> });
   }
   const periodLabel = isCurrentMonth ? '이번 달' : `${monthLabel}엔`;
-  const weekdayNames = ['일', '월', '화', '수', '목', '금', '토'];
   const spendVerb = isCurrentMonth ? '써요' : '썼어요';
   if (insights.dailyAverage) {
     summaryLines.push({ key: 'daily', node: <>하루 평균 <em>{formatWon(Math.round(insights.dailyAverage / 100) * 100)}</em> 썼어요</> });
@@ -228,7 +227,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
       : <>{isCurrentMonth ? '이번 달은' : periodLabel} {person === 'me' ? '내가' : `${partner.nickname}님이`} <em>{percent}%</em> 냈어요</> });
   }
   if (insights.topWeekday !== null) {
-    summaryLines.push({ key: 'weekday', node: <><em>{insights.topWeekday === 'weekend' ? '주말' : `${weekdayNames[insights.topWeekday]}요일`}</em>에 가장 많이 {spendVerb}</> });
+    summaryLines.push({ key: 'weekday', node: <><em>{insights.topWeekday === 'weekend' ? '주말' : `${WEEKDAYS[insights.topWeekday]}요일`}</em>에 가장 많이 {spendVerb}</> });
   }
   if (insights.noSpendDays) {
     summaryLines.push({ key: 'nospend', node: <>{periodLabel} 지출 없는 날이 <em>{insights.noSpendDays}일</em>{isCurrentMonth ? '이에요' : '이었어요'}</> });

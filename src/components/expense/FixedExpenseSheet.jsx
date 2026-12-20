@@ -3,9 +3,8 @@ import BottomSheet from '../common/BottomSheet.jsx';
 import CategoryIcon from './CategoryIcon.jsx';
 import { getCategory } from '../../constants/categories.js';
 import { formatCurrency } from '../../utils/currency.js';
+import { formatDay } from '../../utils/month.js';
 
-const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
-const formatDay = (date) => `${Number(date.slice(5, 7))}. ${Number(date.slice(8))}(${WEEKDAYS[new Date(`${date}T00:00:00Z`).getUTCDay()]})`;
 const sum = (rows) => rows.reduce((total, row) => total + row.amount, 0);
 
 // 고정 지출 한 줄(읽기 전용): 지출 목록과 같은 모양, 시간 자리에 반복일. 나갈 예정은 흐리게.
