@@ -484,6 +484,7 @@ const App = () => {
               household={household}
               me={me}
               partner={partner}
+              profilesById={householdContext.profilesById}
               onProfileUpdated={handleProfileUpdated}
               onHouseholdUpdated={handleHouseholdUpdated}
               anniversaries={anniversaries}
