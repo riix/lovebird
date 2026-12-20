@@ -68,12 +68,14 @@ select.text-input { appearance: auto; }
 @media (prefers-reduced-motion: reduce) { .repeat-toggle i, .repeat-toggle i::after { transition: none; } }
 
 // 지출 기록 창(공용 아래 시트): 위 제목·✕, 가운데 입력 칸 스크롤, 아래 '기록하기'는 늘 보여요.
-.month-sheet.expense-sheet {
+.month-sheet.expense-sheet { --sheet-bar-height: calc(var(--button-height-lg) + var(--space-4) * 2); padding-bottom: 0;
   input, textarea { user-select: text; -webkit-user-select: text; } // 시트는 끌기 때문에 글자 선택을 꺼 둬요: 입력 칸은 다시 켜야 iOS에서 입력돼요.
+  .month-sheet-body { padding-bottom: calc(var(--sheet-bar-height) + env(safe-area-inset-bottom)); }
   .month-sheet-body > .field-label:first-child { margin-top: 0; }
 }
-.expense-form { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
-.expense-sheet-actions { flex: 0 0 auto; padding-top: var(--space-4);
+.expense-form { position: relative; display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
+// 아래 버튼 줄: 스크롤 영역 밖 시트 맨 아래에 고정. 반투명 유리라 스크롤되는 칸이 뒤로 비쳐요(하단 메뉴와 같은 재질).
+.expense-sheet-actions { position: absolute; right: calc(var(--space-6) * -1); bottom: 0; left: calc(var(--space-6) * -1); z-index: 4; padding: var(--space-4) var(--space-6) calc(var(--space-4) + env(safe-area-inset-bottom)); background: var(--material-bar-bg); box-shadow: 0 -.5px 0 var(--material-bar-edge); backdrop-filter: var(--material-bar-blur); -webkit-backdrop-filter: var(--material-bar-blur);
   .button-primary { width: 100%; min-height: var(--button-height-lg); border-radius: var(--radius-md); font-size: var(--font-size-md); font-weight: var(--font-weight-bold); }
 }
 

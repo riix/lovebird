@@ -16,7 +16,10 @@
 .month-sheet { position: relative; display: flex; width: min(100%, 520px); height: 80vh; height: min(80dvh, calc(100% - var(--space-6))); flex-direction: column; padding: var(--space-2) var(--space-6) calc(var(--space-4) + env(safe-area-inset-bottom)); border-radius: var(--radius-xl) var(--radius-xl) 0 0; background: var(--color-surface); box-shadow: var(--shadow-sheet); touch-action: none; user-select: none; -webkit-user-select: none; }
 .sheet-grabber { display: block; flex: 0 0 auto; width: var(--sheet-grabber-width); height: var(--sheet-grabber-height); margin: 0 auto var(--space-4); border-radius: var(--radius-full); background: var(--color-grabber); }
 // 화면 키보드가 떠 있으면 아래 홈 표시줄 여백은 빼요(키보드가 그 자리를 덮어요).
-.sheet-backdrop.is-keyboard .month-sheet { padding-bottom: var(--space-4); }
+.sheet-backdrop.is-keyboard { .month-sheet:not(.expense-sheet) { padding-bottom: var(--space-4); }
+  .expense-sheet .month-sheet-body { padding-bottom: var(--sheet-bar-height); }
+  .expense-sheet-actions { padding-bottom: var(--space-4); }
+}
 .sheet-backdrop.is-reduced { .sheet-scrim, .month-sheet { animation: motion-fade-in .2s ease-out both; } &.is-closing { .sheet-scrim, .month-sheet { animation: motion-fade-out .2s ease-in both; } } }
 .sheet-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-5);
   h2 { color: var(--color-text-strong); font-size: var(--font-size-xl); font-weight: var(--font-weight-bold); letter-spacing: var(--tracking-tight); line-height: var(--leading-tight); }
