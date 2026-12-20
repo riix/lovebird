@@ -10,6 +10,7 @@ import MonthNav from '../../components/common/MonthNav.jsx';
 import useRevealOnScroll from '../../hooks/useRevealOnScroll.js';
 import MonthCalendar from '../../components/common/MonthCalendar.jsx';
 import SortTabs from '../../components/common/SortTabs.jsx';
+import useScrollCompact from '../../hooks/useScrollCompact.js';
 import { addDays, getOccurrences, groupByDate } from '../../utils/anniversary.js';
 
 const SORT_OPTIONS = [{ value: 'latest', label: '최신순' }, { value: 'oldest', label: '오래된순' }, { value: 'amount', label: '고액순' }];
@@ -86,6 +87,7 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
   const hasRows = days.some(([, rows]) => rows.length);
 
   const historyRef = useRevealOnScroll([filtered, sort]);
+  const fabCompact = useScrollCompact();
   // 가족 기념일: 달력 하트·목록 머리말 이름(DESIGN.md 3.18)
   const dayAnniversaries = useMemo(() => groupByDate(getOccurrences(anniversaries, addDays(`${month}-01`, -400), addDays(`${month}-01`, 400), { holidays: showHolidays })), [anniversaries, month, showHolidays]);
 
@@ -205,7 +207,7 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
         </footer>
         </div>
       </div>
-      <button className="add-expense" aria-label="지출 추가" onClick={onAddExpense}><Icon name="plus" size={22} /><span>지출 기록</span></button>
+      <button type="button" className={`add-expense${fabCompact ? ' is-compact' : ''}`} onClick={onAddExpense}><Icon name="plus" size={22} /><span>지출 기록</span></button>
     </AppShell>
   );
 };

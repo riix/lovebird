@@ -114,8 +114,14 @@
   // 지금 탭: 아이콘과 글자를 함께 감싸는 옅은 초록 캡슐(useSlidingPill이 스프링으로 옮겨요)
   .mobile-nav .tab-pill { border-radius: var(--radius-full); background: var(--color-primary-soft); }
 
-  .add-expense { right: var(--mobile-nav-inset-x); bottom: calc(var(--mobile-nav-top) + var(--space-3)); width: 56px; height: 56px; justify-content: center; padding: 0;
-    span { position: absolute; overflow: hidden; width: 1px; height: 1px; clip: rect(0, 0, 0, 0); }
+  // 위쪽에선 '+ 지출 기록' 알약(무엇을 하는 버튼인지 바로 보이게), 아래로 읽어 내려가면 56px + 동그라미로 줄어요(useScrollCompact).
+  .add-expense { right: var(--mobile-nav-inset-x); bottom: calc(var(--mobile-nav-top) + var(--space-3)); height: 56px; justify-content: center; gap: 0; padding: 0 var(--space-4);
+    transition: padding var(--fab-duration) var(--ease-out);
+    svg { flex: 0 0 auto; }
+    span { display: block; overflow: hidden; max-width: 6em; padding-left: var(--space-2); white-space: nowrap; transition: max-width var(--fab-duration) var(--ease-out), opacity var(--fab-duration) var(--ease-out), padding var(--fab-duration) var(--ease-out); }
+    &.is-compact { padding: 0 17px;
+      span { max-width: 0; padding-left: 0; opacity: 0; }
+    }
   }
   .toast { right: var(--page-pad); bottom: calc(var(--mobile-nav-top) + var(--space-3)); left: var(--page-pad); text-align: center; }
   .expenses-footer { padding-bottom: var(--space-2); }

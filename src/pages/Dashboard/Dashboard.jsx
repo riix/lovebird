@@ -14,6 +14,7 @@ import ExpenseDayList from '../../components/expense/ExpenseDayList.jsx';
 import useRevealOnScroll from '../../hooks/useRevealOnScroll.js';
 import MonthCalendar from '../../components/common/MonthCalendar.jsx';
 import useInView from '../../hooks/useInView.js';
+import useScrollCompact from '../../hooks/useScrollCompact.js';
 import AnniversaryStrip from '../../components/anniversary/AnniversaryStrip.jsx';
 import AnniversarySheet from '../../components/anniversary/AnniversarySheet.jsx';
 import { addDays, getLinkedSpending, getMonthOccurrences, getOccurrences, groupByDate } from '../../utils/anniversary.js';
@@ -193,8 +194,12 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
   const plannedTotals = {};
   allPlanned.forEach((expense) => { plannedTotals[expense.date] = (plannedTotals[expense.date] || 0) + expense.amount; });
   const plannedDays = plannedExpenses.reduce((result, expense) => { (result[expense.date] ||= []).push(expense); return result; }, {});
-  const summaryLines = [{ key: 'trend', node: <TotalTrend result={totalTrend} /> }];
-  if (topCategory) {
+  // 이번 달 기록이 아직 없으면 비교·바로가기 대신 첫 기록만 권해요(빈 화면에서 다음 할 일이 바로 보이게).
+  const isEmptyMonth = !stats.expenses.length;
+  const summaryLines = isEmptyMonth
+    ? [{ key: 'start', node: isCurrentMonth ? <>오늘 쓴 돈부터 기록해 보세요</> : <>{monthLabel}엔 기록이 없어요</> }]
+    : [{ key: 'trend', node: <TotalTrend result={totalTrend} /> }];
+  if (topCategory && !isEmptyMonth) {
     summaryLines.push({ key: 'top', node: <>{isCurrentMonth ? '이번 달' : `${monthLabel}엔`} <em style={{ color: topCategory.color }}>{topCategory.label}</em>에서 가장 많이 썼어요</> });
   }
   const insights = getMonthInsights(expenses, month);
@@ -230,6 +235,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
   if (insights.noSpendDays) {
     summaryLines.push({ key: 'nospend', node: <>{periodLabel} 지출 없는 날이 <em>{insights.noSpendDays}일</em>{isCurrentMonth ? '이에요' : '이었어요'}</> });
   }
+  if (isEmptyMonth) summaryLines.length = 1;
   const scrollToCategories = () => {
     const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     document.getElementById('category-statistics')?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
@@ -239,6 +245,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
   // 최근 지출: 지출 내역 페이지와 같이 화면에 들어올 때(처음 열 때·스크롤·날짜 고를 때) 차례로 떠올라요.
   const listedKey = `${isPlanned ? 'planned' : selectedDate || 'recent'}:${listed.map((expense) => expense.id).join(',')}`;
   const recentRef = useRevealOnScroll([listedKey]);
+  const fabCompact = useScrollCompact();
   const revealClass = (inView) => `chart-reveal${inView ? ' is-inview' : ''}`;
 
   const myName = me?.nickname || '나';
@@ -278,7 +285,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
                 <span className="won-label">원</span>
               </div>
             </div>
-            <button type="button" className="text-link category-jump" onClick={scrollToCategories}>어디에 썼을까요<Icon name="chevronDown" size={16} strokeWidth={2.2} /></button>
+            {!isEmptyMonth && <button type="button" className="text-link category-jump" onClick={scrollToCategories}>어디에 썼을까요<Icon name="chevronDown" size={16} strokeWidth={2.2} /></button>}
           </div>
           <SummaryTicker key={month} lines={summaryLines} />
           {isCurrentMonth && remaining.length > 0 && <NextFixed next={remaining[0]} count={remaining.length} onOpen={() => setFixedOpen(true)} />}
@@ -339,7 +346,12 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
                 <p>{selectedLabel} ({formatWeekday(selectedDate).slice(0, 1)}) 에는 지출이 없어요</p>
                 {canAddOnSelected && <button type="button" className="text-link" onClick={() => onAddExpense(selectedDate)}>지출 기록하기</button>}
               </div>
-            ) : <p className="dashboard-empty" data-reveal>이 달에는 아직 기록이 없어요.</p>)}
+            ) : (
+              <div className="dashboard-empty" data-reveal>
+                <p>이 달에는 아직 기록이 없어요</p>
+                {isCurrentMonth && <button type="button" className="text-link" onClick={() => onAddExpense()}>지출 기록하기</button>}
+              </div>
+            ))}
             {canAddOnSelected && listed.length > 0 && (
               <div className="recent-add" data-reveal>
                 <button type="button" className="text-link" onClick={() => onAddExpense(selectedDate)}>{selectedLabel} 지출 추가하기</button>
@@ -375,7 +387,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
       {openCategory && <CategorySheet categoryId={openCategory} month={month} expenses={expenses} onClose={() => setOpenCategory(null)} />}
       {anniversaryOpen && <AnniversarySheet title={isCurrentMonth ? '다가오는 기념일' : `${Number(month.slice(5))}월 기념일`} occurrences={sheetOccurrences} today={today} spending={spending} onClose={() => setAnniversaryOpen(false)} />}
       {fixedOpen && <FixedExpenseSheet month={getCurrentMonth()} done={fixedDone} upcoming={remaining} onClose={() => setFixedOpen(false)} />}
-      <button className="add-expense" aria-label="지출 추가" onClick={() => onAddExpense()}><Icon name="plus" size={22} /><span>지출 기록</span></button>
+      <button type="button" className={`add-expense${fabCompact ? ' is-compact' : ''}`} onClick={() => onAddExpense()}><Icon name="plus" size={22} /><span>지출 기록</span></button>
     </AppShell>
   );
 };
