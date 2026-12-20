@@ -2,14 +2,8 @@ import { requireSupabase, supabase } from '../lib/supabase.js';
 import { getCategory } from '../constants/categories.js';
 import { toAppError } from '../utils/errors.js';
 
-const formatTime = (isoString) => {
-  if (!isoString) return '';
-  return new Intl.DateTimeFormat('ko-KR', {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  }).format(new Date(isoString));
-};
+const timeFormat = new Intl.DateTimeFormat('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false });
+const formatTime = (isoString) => (isoString ? timeFormat.format(new Date(isoString)) : '');
 
 const formatExpenseRow = (row, currentUserId, profilesById = {}) => {
   const isMine = row.user_id === currentUserId;

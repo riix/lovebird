@@ -4,16 +4,11 @@ import BottomSheet from '../common/BottomSheet.jsx';
 import Icon from '../layout/Icon.jsx';
 import CategoryIcon from './CategoryIcon.jsx';
 import { createKoreanMatcher } from '../../utils/hangul.js';
-import { getExpenseDateRange } from '../../utils/month.js';
+import { getExpenseDateRange, lastDayOf, localToday } from '../../utils/month.js';
 import AnniversaryMark from '../anniversary/AnniversaryMark.jsx';
 import { getNearbyOccurrences } from '../../utils/anniversary.js';
 import { friendlyMessage } from '../../utils/errors.js';
 import { formatAmountField } from '../../utils/currency.js';
-
-const today = () => {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-};
 
 // 금액은 9자리(억 단위, 최대 999,999,999원)까지만 입력돼요.
 const MAX_AMOUNT_DIGITS = 9;
@@ -67,7 +62,7 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
     amount: expense ? formatAmountField(expense.amount) : '',
     category: expense?.category || defaultCategoryId,
     memo: expense?.memo ?? '',
-    date: expense?.date || defaultDate || today(),
+    date: expense?.date || defaultDate || localToday(),
     repeat: Boolean(expense?.recurring),
     anniversaryId: expense?.anniversaryId || null,
   }));
@@ -116,8 +111,7 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
   const dateRange = useMemo(() => {
     if (expense?.planned) {
       const month = expense.date.slice(0, 7);
-      const [year, monthNumber] = month.split('-').map(Number);
-      return { min: `${month}-01`, max: `${month}-${String(new Date(year, monthNumber, 0).getDate()).padStart(2, '0')}` };
+      return { min: `${month}-01`, max: lastDayOf(month) };
     }
     const range = getExpenseDateRange();
     const own = expense?.date;
@@ -270,7 +264,7 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
               ))}
             </div>
             <label className="field-label" htmlFor="expense-memo">메모 <span>선택</span></label>
-            <div className="memo-autocomplete">
+            <div className="memo-autocomplete" data-sheet-reveal>
               <input
                 className="text-input"
                 id="expense-memo"

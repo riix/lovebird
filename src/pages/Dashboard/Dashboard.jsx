@@ -5,7 +5,8 @@ import AppShell from '../../components/layout/AppShell.jsx';
 import Icon from '../../components/layout/Icon.jsx';
 import { categories, getCategory } from '../../constants/categories.js';
 import { formatCurrency, formatWon, formatWonShort, formatWonApprox } from '../../utils/currency.js';
-import { getExpenseStats, getCategoryComparison, getTotalComparison, getDaysSinceLastRecord, getMonthInsights } from '../../utils/expenseStats.js';
+import { byNewest, getDayTotals, groupExpensesByDate, getExpenseStats, getCategoryComparison, getTotalComparison, getDaysSinceLastRecord, getMonthInsights } from '../../utils/expenseStats.js';
+import { prefersReducedMotion } from '../../utils/motion.js';
 import { getCurrentMonth, formatShortMonth, getMonthOptions, getDataDateRange, getExpenseDateRange, getNextMonth, isFutureMonth, localToday, WEEKDAYS } from '../../utils/month.js';
 import FixedExpenseSheet from '../../components/expense/FixedExpenseSheet.jsx';
 import CategorySheet from '../../components/expense/CategorySheet.jsx';
@@ -17,7 +18,7 @@ import MonthCalendar from '../../components/common/MonthCalendar.jsx';
 import useInView from '../../hooks/useInView.js';
 import AnniversaryStrip from '../../components/anniversary/AnniversaryStrip.jsx';
 import AnniversarySheet from '../../components/anniversary/AnniversarySheet.jsx';
-import { addDays, getLinkedSpending, getMonthOccurrences, getOccurrences, groupByDate } from '../../utils/anniversary.js';
+import { addDays, daysBetween, getLinkedSpending, getMonthOccurrences, getOccurrences, groupByDate } from '../../utils/anniversary.js';
 
 const ODOMETER_STAGGER = 0.14; // seconds between columns, starting from the ones place
 
@@ -69,7 +70,7 @@ const TICKER_MS = 3200;
 const STATIC_LINES = 2;
 const SummaryTicker = ({ lines }) => {
   const [index, setIndex] = useState(0);
-  const [reduceMotion] = useState(() => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  const [reduceMotion] = useState(prefersReducedMotion);
   useEffect(() => {
     setIndex(0);
     if (reduceMotion || lines.length < 2) return undefined;
@@ -100,9 +101,8 @@ const RecordAge = ({ days }) => {
 };
 
 // 총액 아래 다음 고정 지출 한 줄: '3일 뒤 관리비 414,370원이 나가요 · 남은 2건 ›'. 누르면 이번 달 고정 지출 시트.
-const DAY_MS = 86400000;
 const formatDaysUntil = (date) => {
-  const days = Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${localToday()}T00:00:00Z`)) / DAY_MS);
+  const days = daysBetween(localToday(), date);
   if (days <= 0) return '오늘';
   if (days === 1) return '내일';
   return `${days}일 뒤`;
@@ -124,10 +124,16 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
   const [openCategory, setOpenCategory] = useState(null); // 카테고리 상세 시트
   const [anniversaryOpen, setAnniversaryOpen] = useState(false);
   const changeMonth = (value) => { setMonth(value); setSelectedDate(null); };
-  const selectDate = setSelectedDate;
-  const stats = getExpenseStats(expenses, month);
-  const comparison = getCategoryComparison(expenses, month);
-  const totalTrend = getTotalComparison(expenses, month);
+  // 오늘 날짜를 기준으로 비교·요약하니 날이 바뀌면 다시 구해요.
+  const today = localToday();
+  const stats = useMemo(() => getExpenseStats(expenses, month), [expenses, month]);
+  const comparison = useMemo(() => getCategoryComparison(expenses, month), [expenses, month, today]); // eslint-disable-line react-hooks/exhaustive-deps
+  const totalTrend = getTotalComparison(expenses, month, undefined, comparison);
+  const insights = useMemo(() => getMonthInsights(expenses, month), [expenses, month, today]); // eslint-disable-line react-hooks/exhaustive-deps
+  const recordAge = useMemo(() => ({
+    me: getDaysSinceLastRecord(expenses, 'me'),
+    partner: getDaysSinceLastRecord(expenses, 'partner'),
+  }), [expenses, today]); // eslint-disable-line react-hooks/exhaustive-deps
   const categoryRows = categories
     .map((category) => ({ ...category, amount: stats.categories[category.id] || 0 }))
     .filter((category) => category.amount)
@@ -145,24 +151,19 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
   const fixedDone = expenses
     .filter((expense) => expense.recurringId && expense.date.startsWith(getCurrentMonth()))
     .sort((a, b) => a.date.localeCompare(b.date) || b.amount - a.amount);
-  const sorted = [...stats.expenses]
-    .sort((a, b) => `${b.date} ${b.createdAt || b.time}`.localeCompare(`${a.date} ${a.createdAt || a.time}`));
-  // 날짜별 합계(달력 날짜 아래, 지출 목록 날짜 머리말)
-  // 날짜별 합계와 기록한 사람(달력은 달을 넘어 이어지므로 전체 기록으로 모아요)
-  const dayTotals = {};
-  const dayPeople = {};
-  expenses.forEach((expense) => {
-    dayTotals[expense.date] = (dayTotals[expense.date] || 0) + expense.amount;
-    (dayPeople[expense.date] ||= {})[expense.person] = true;
-  });
+  const sorted = useMemo(() => [...stats.expenses].sort(byNewest), [stats]);
+  // 날짜별 합계와 기록한 사람(달력 날짜 아래, 지출 목록 날짜 머리말). 달력은 달을 넘어 이어지므로 전체 기록으로 모아요.
+  const { dayTotals, dayPeople } = useMemo(() => getDayTotals(expenses), [expenses]);
   // 날짜를 고르면 그날 지출 전부, 아니면 최근 5건. 날짜별로 묶고 합계는 그날 전체 지출이에요.
   const listed = selectedDate ? sorted.filter((expense) => expense.date === selectedDate) : sorted.slice(0, 5);
-  const listedDays = listed.reduce((result, expense) => { (result[expense.date] ||= []).push(expense); return result; }, {});
+  const listedDays = groupExpensesByDate(listed);
   const selectedLabel = selectedDate ? `${Number(selectedDate.slice(5, 7))}월 ${Number(selectedDate.slice(8))}일` : '';
   const formatWeekday = (date) => new Intl.DateTimeFormat('ko-KR', { weekday: 'long', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`));
   // 다음 달에 고정 지출이나 가족 기념일이 있으면 다음 달까지 미리 볼 수 있어요.
   const hasNextAnniversary = useMemo(() => getMonthOccurrences(anniversaries, getNextMonth(), { holidays: showHolidays }).length > 0, [anniversaries, showHolidays]);
-  const months = getMonthOptions(expenses, { withNextMonth: plannedExpenses.length > 0 || hasNextAnniversary });
+  const hasNextMonth = plannedExpenses.length > 0 || hasNextAnniversary;
+  const months = useMemo(() => getMonthOptions(expenses, { withNextMonth: hasNextMonth }), [expenses, hasNextMonth, today]); // eslint-disable-line react-hooks/exhaustive-deps
+  const dateRange = useMemo(() => getDataDateRange(expenses), [expenses, today]); // eslint-disable-line react-hooks/exhaustive-deps
   // 지출 기록 창에서 고를 수 없는 날(두 달 전 1일보다 이른 날)은 추가 링크를 숨겨요.
   const addRange = getExpenseDateRange();
   const canAddOnSelected = selectedDate && selectedDate >= addRange.min && selectedDate <= addRange.max;
@@ -176,31 +177,29 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
   // PC 두 칸이면 왼쪽 칸이 비지 않게 달력을 늘 한 달 칸으로 펼쳐요(지출 내역 PC와 같음).
   const isSplit = useMediaQuery(SPLIT_UP);
   // 가족 기념일(DESIGN.md 3.18): 이번 달 화면은 오늘부터 30일 안, 다른 달은 그 달 기념일. 달력·목록 머리말엔 그 날 이름.
-  const today = localToday();
-  const holidayOption = { holidays: showHolidays };
-  const monthOccurrences = useMemo(() => getMonthOccurrences(anniversaries, month, holidayOption), [anniversaries, month, showHolidays]); // eslint-disable-line react-hooks/exhaustive-deps
+  const holidayOption = useMemo(() => ({ holidays: showHolidays }), [showHolidays]);
+  const monthOccurrences = useMemo(() => getMonthOccurrences(anniversaries, month, holidayOption), [anniversaries, month, holidayOption]);
   const stripOccurrences = useMemo(() => (isCurrentMonth
     ? getOccurrences(anniversaries, today, addDays(today, UPCOMING_DAYS), holidayOption)
-    : monthOccurrences), [anniversaries, isCurrentMonth, today, monthOccurrences, showHolidays]); // eslint-disable-line react-hooks/exhaustive-deps
+    : monthOccurrences), [anniversaries, isCurrentMonth, today, monthOccurrences, holidayOption]);
   const sheetOccurrences = useMemo(() => (isCurrentMonth
     ? getOccurrences(anniversaries, today, addDays(today, SHEET_DAYS), holidayOption)
-    : monthOccurrences), [anniversaries, isCurrentMonth, today, monthOccurrences, showHolidays]); // eslint-disable-line react-hooks/exhaustive-deps
+    : monthOccurrences), [anniversaries, isCurrentMonth, today, monthOccurrences, holidayOption]);
   const monthExpected = monthOccurrences.reduce((sum, item) => sum + (item.date >= today ? item.expectedAmount || 0 : 0), 0);
   const spending = useMemo(() => getLinkedSpending(expenses, anniversaries), [expenses, anniversaries]);
   // 달력은 앞뒤 달로 넘어가니 앞뒤 1년치를 모아요.
-  const dayAnniversaries = useMemo(() => groupByDate(getOccurrences(anniversaries, addDays(`${month}-01`, -400), addDays(`${month}-01`, 400), holidayOption)), [anniversaries, month, showHolidays]); // eslint-disable-line react-hooks/exhaustive-deps
+  const dayAnniversaries = useMemo(() => groupByDate(getOccurrences(anniversaries, addDays(`${month}-01`, -400), addDays(`${month}-01`, 400), holidayOption)), [anniversaries, month, holidayOption]);
   // 다음 달 미리 보기: 쓴 돈과 섞이지 않게 '나갈 예정' 고정 지출만 보여줘요(오도미터·회전 문구·각자 칸·어디에 썼을까요 숨김).
   const isPlanned = isFutureMonth(month);
   const plannedFixedTotal = plannedExpenses.reduce((sum, expense) => sum + expense.amount, 0);
   const plannedTotals = {};
   allPlanned.forEach((expense) => { plannedTotals[expense.date] = (plannedTotals[expense.date] || 0) + expense.amount; });
-  const plannedDays = plannedExpenses.reduce((result, expense) => { (result[expense.date] ||= []).push(expense); return result; }, {});
+  const plannedDays = groupExpensesByDate(plannedExpenses);
   // 지난달 기록이 없으면 비교 문구는 넣지 않아요('어디에 썼을까요' 제목 옆에 한 번만 보여요).
   const summaryLines = totalTrend.status === 'no-history' ? [] : [{ key: 'trend', node: <TotalTrend result={totalTrend} /> }];
   if (topCategory) {
     summaryLines.push({ key: 'top', node: <>{isCurrentMonth ? '이번 달' : `${monthLabel}엔`} <em style={{ color: topCategory.color }}>{topCategory.label}</em>에서 가장 많이 썼어요</> });
   }
-  const insights = getMonthInsights(expenses, month);
   // 고정 지출: 이미 기록된 자동 기록만 더해요(예정 금액은 세지 않음). 없으면 건너뛰어요.
   const fixedTotal = expenses
     .filter((expense) => expense.recurringId && expense.date.startsWith(month))
@@ -233,8 +232,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
     summaryLines.push({ key: 'nospend', node: <>{periodLabel} 지출 없는 날이 <em>{insights.noSpendDays}일</em>{isCurrentMonth ? '이에요' : '이었어요'}</> });
   }
   const scrollToCategories = () => {
-    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    document.getElementById('category-statistics')?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+    document.getElementById('category-statistics')?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
   };
 
   const [categoryRef, categoryInView] = useInView();
@@ -288,14 +286,14 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
               <span className="total-person-name"><i />{myName}</span>
               <span className={`total-person-amount${meAmount >= LONG_AMOUNT ? ' is-long' : ''}`}><Odometer key={`${month}-me-${meAmount}`} value={meAmount} /><small>원</small><b className="total-person-percent"><Odometer key={`${month}-me-p-${minePercent}`} value={minePercent} />%</b></span>
               <span className="total-person-bar" aria-hidden="true"><span key={`${month}-${minePercent}`} style={{ width: `${minePercent}%` }} /></span>
-              <RecordAge days={getDaysSinceLastRecord(expenses, 'me')} />
+              <RecordAge days={recordAge.me} />
             </div>
             {partner ? (
               <div className="total-person is-partner">
                 <span className="total-person-name"><i />{partnerName}</span>
                 <span className={`total-person-amount${partnerAmount >= LONG_AMOUNT ? ' is-long' : ''}`}><Odometer key={`${month}-partner-${partnerAmount}`} value={partnerAmount} /><small>원</small><b className="total-person-percent"><Odometer key={`${month}-partner-p-${partnerPercent}`} value={partnerPercent} />%</b></span>
                 <span className="total-person-bar" aria-hidden="true"><span key={`${month}-${partnerPercent}`} style={{ width: `${partnerPercent}%` }} /></span>
-                <RecordAge days={getDaysSinceLastRecord(expenses, 'partner')} />
+                <RecordAge days={recordAge.partner} />
               </div>
             ) : (
               <Link className="total-person is-invite" to="/settings">
@@ -310,7 +308,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
         <AnniversaryStrip occurrences={stripOccurrences} today={today} spending={spending} isEmpty={isCurrentMonth && !anniversaries.length} onOpen={() => setAnniversaryOpen(true)} />
 
         <section className="calendar-section" aria-label={`${monthLabel} 달력`}>
-          <MonthCalendar alwaysExpanded={isSplit} month={month} months={months} dateRange={getDataDateRange(expenses)} onMonthChange={changeMonth} dayTotals={dayTotals} dayPeople={dayPeople} plannedTotals={plannedTotals} dayAnniversaries={dayAnniversaries} selectedDate={selectedDate} onSelect={selectDate} />
+          <MonthCalendar alwaysExpanded={isSplit} month={month} months={months} dateRange={dateRange} onMonthChange={changeMonth} dayTotals={dayTotals} dayPeople={dayPeople} plannedTotals={plannedTotals} dayAnniversaries={dayAnniversaries} selectedDate={selectedDate} onSelect={setSelectedDate} />
         </section>
         </div>
 

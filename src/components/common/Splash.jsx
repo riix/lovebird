@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { prefersReducedMotion } from '../../utils/motion.js';
 
 // 앱 시작 스플래시: 큰 심볼 + 로딩 진행 막대.
 // 진행률은 실제 단계(stage)에 맞춰 상한까지 천천히 차오르고,
@@ -23,11 +24,10 @@ export default function Splash({ stage = 0, done = false, onFinished }) {
   useEffect(() => {
     if (!done || finishedRef.current) return undefined;
     setProgress(100);
-    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const timer = window.setTimeout(() => {
       finishedRef.current = true;
       onFinished?.();
-    }, reduceMotion ? 0 : FILL_MS + 80);
+    }, prefersReducedMotion() ? 0 : FILL_MS + 80);
     return () => window.clearTimeout(timer);
   }, [done, onFinished]);
 

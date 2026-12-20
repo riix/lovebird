@@ -3,9 +3,8 @@ export const getCurrentMonth = () => {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
 };
 
-export const formatMonth = (value) => new Intl.DateTimeFormat('ko-KR', {
-  year: 'numeric', month: 'long', timeZone: 'UTC',
-}).format(new Date(`${value}-01T00:00:00Z`));
+const monthFormat = new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: 'long', timeZone: 'UTC' });
+export const formatMonth = (value) => monthFormat.format(new Date(`${value}-01T00:00:00Z`));
 
 // 같은 해면 "12월", 다른 해면 "2025년 12월"
 export const formatShortMonth = (value) => {
@@ -57,7 +56,8 @@ export const getMonthOptions = (expenses, { withNextMonth = false } = {}) => {
   return result.reverse();
 };
 
-const lastDayOf = (monthValue) => {
+// 'YYYY-MM'의 말일 'YYYY-MM-DD'
+export const lastDayOf = (monthValue) => {
   const [year, month] = monthValue.split('-').map(Number);
   return `${monthValue}-${String(new Date(year, month, 0).getDate()).padStart(2, '0')}`;
 };

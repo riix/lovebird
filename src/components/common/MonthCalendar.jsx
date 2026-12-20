@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import Icon from '../layout/Icon.jsx';
 import { animateSpring, createVelocityTracker, prefersReducedMotion, project, rubberband, SPRING } from '../../utils/motion.js';
 import { formatCurrency } from '../../utils/currency.js';
-import { WEEKDAYS } from '../../utils/month.js';
+import { lastDayOf, localToday, WEEKDAYS } from '../../utils/month.js';
 
 // 접힘(가로로 흐르는 날짜 줄)이 기본이고, 펼쳐 둔 경우만 기기에 저장해요.
 const EXPANDED_KEY = 'inko.calendarExpanded';
@@ -13,11 +13,9 @@ const WHEEL_LOCK_MS = 450;
 const DAY_MS = 86400000;
 
 const pad = (value) => String(value).padStart(2, '0');
-const toLocalDate = (date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 const toUtc = (date) => Date.parse(`${date}T00:00:00Z`);
 const fromUtc = (time) => new Date(time).toISOString().slice(0, 10);
 const weekdayOf = (date) => new Date(toUtc(date)).getUTCDay();
-const lastDateOf = (month) => fromUtc(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 0));
 
 // 날짜 아래 합계는 그대로 쓰고(93,367), 칸을 넘는 100만 원 이상만 "123만"처럼 줄여요.
 // 칸이 좁아요: 100만 원 미만은 그대로, 1억 미만은 'N만', 1억 이상은 '1.2억'.
@@ -81,7 +79,7 @@ const DayStrip = ({ month, selectedDate, onSelect, cellProps, isOutside }) => {
   const lastDrag = useRef(0);
   const { today } = cellProps;
   const first = toUtc(`${month}-01`);
-  const last = toUtc(lastDateOf(month));
+  const last = toUtc(lastDayOf(month));
   const days = [];
   for (let time = first; time <= last; time += DAY_MS) days.push(fromUtc(time));
   const todayTime = toUtc(today);
@@ -176,7 +174,7 @@ const MonthCalendar = ({ month, months = [], dateRange, onMonthChange, dayTotals
   const monthIndex = Number(month.slice(5)) - 1;
   const lastDay = new Date(year, monthIndex + 1, 0).getDate();
   const firstWeekday = new Date(year, monthIndex, 1).getDay();
-  const today = toLocalDate(new Date());
+  const today = localToday();
   const cellProps = { today, dayTotals, dayPeople, plannedTotals, dayAnniversaries };
   const isOutside = (date) => (dateRange ? date < dateRange.min || date > dateRange.max : !months.includes(date.slice(0, 7)) && !date.startsWith(month));
 
