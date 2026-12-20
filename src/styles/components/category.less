@@ -3,7 +3,7 @@
 /* ── 어디에 썼을까요: 줄 전체가 버튼 ── */
 .category-list { display: flex; flex-direction: column; }
 // 한 줄: [● 이름 ······ 금액] [›] / [막대 ······ 지난달 대비] — .category-main을 풀어 격자로 놓아요
-.category-row { display: grid; width: calc(100% + 2 * var(--space-2)); grid-template-columns: minmax(0, 1fr) var(--category-trend-width) auto; grid-template-areas: 'label label chev' 'track trend chev'; align-items: center; column-gap: var(--space-3); row-gap: var(--space-2); margin: 0 calc(-1 * var(--space-2)); padding: var(--space-3) var(--space-2); border: 0; border-radius: var(--radius-sm); background: transparent; color: inherit; cursor: pointer; text-align: left; transition: background-color .15s ease-out;
+.category-row { display: grid; width: calc(100% + 2 * var(--space-2)); grid-template-columns: minmax(0, 1fr) var(--category-trend-width) auto; grid-template-areas: 'label label chev' 'track trend chev'; align-items: center; column-gap: var(--space-2); row-gap: var(--space-2); margin: 0 calc(-1 * var(--space-2)); padding: var(--space-4) var(--space-2); border: 0; border-radius: var(--radius-sm); background: transparent; color: inherit; cursor: pointer; text-align: left; transition: background-color .15s ease-out;
   -webkit-tap-highlight-color: transparent;
   // 손가락을 대는 순간엔 반응하지 않아요(목록을 밀 때 줄이 눌린 것처럼 보이지 않게). 시트는 분명한 탭(click)에만 열려요.
   // 회색 배경은 마우스가 있는 PC에서만: 올려놓으면·누르면.
@@ -20,7 +20,7 @@
 .category-track { grid-area: track; height: 6px; overflow: hidden; border-radius: var(--radius-full); background: var(--color-surface-muted);
   span { display: block; height: 100%; border-radius: inherit; }
 }
-.category-trend { grid-area: trend; display: flex; align-items: center; justify-content: flex-end; gap: var(--space-hair); color: var(--color-text-muted); font-size: var(--font-size-sm); white-space: nowrap; .tnum();
+.category-trend { grid-area: trend; display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); color: var(--color-text-muted); font-size: var(--font-size-sm); white-space: nowrap; .tnum();
   &.is-up { color: var(--color-trend-up); }
   &.is-down { color: var(--color-trend-down); }
   svg { flex: 0 0 auto; }
@@ -36,7 +36,7 @@
 /* ── 카테고리 상세 시트 ── */
 .month-sheet.category-sheet .sheet-heading h2 { display: flex; align-items: center; gap: var(--space-2); .category-mark { flex-basis: 32px; width: 32px; height: 32px; border-radius: var(--radius-sm); } }
 // 기간 고르기: 회색 바탕 위 흰 캡슐(스프링 이동)
-.period-tabs { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-1); margin-bottom: var(--space-4); padding: var(--space-1); border-radius: var(--radius-md); background: var(--color-surface-muted);
+.period-tabs { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); margin-bottom: var(--space-4); padding: var(--space-2); border-radius: var(--radius-md); background: var(--color-surface-muted);
   .tab-pill { border-radius: var(--radius-sm); background: var(--color-surface); box-shadow: var(--shadow-pop); }
   button { position: relative; z-index: 1; height: 36px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-text-muted); cursor: pointer; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold);
     &.is-active { color: var(--color-text-strong); }
@@ -44,12 +44,12 @@
   }
 }
 .category-sheet-total { align-items: flex-end; gap: var(--space-4);
-  > div { display: flex; min-width: 0; flex-direction: column; gap: var(--space-1); }
+  > div { display: flex; min-width: 0; flex-direction: column; gap: var(--space-2); }
   .category-trend { flex: 0 0 auto; justify-content: flex-start; }
 }
 // 최근 6개월 막대
-.category-bars { display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--space-2); margin: var(--space-4) 0; padding: var(--space-4) var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--color-surface-muted); }
-.category-bar { display: flex; min-width: 0; flex-direction: column; align-items: center; gap: var(--space-1);
+.category-bars { display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--space-2); margin: var(--space-4) 0; padding: var(--space-4) var(--space-2) var(--space-4); border-radius: var(--radius-md); background: var(--color-surface-muted); }
+.category-bar { display: flex; min-width: 0; flex-direction: column; align-items: center; gap: var(--space-2);
   small { min-height: 16px; color: var(--color-text-muted); font-size: var(--font-size-sm); white-space: nowrap; .tnum(); }
   em { color: var(--color-text-muted); font-size: var(--font-size-sm); font-style: normal; }
   .category-bar-track { display: flex; width: 100%; max-width: 28px; height: 72px; align-items: flex-end; }
@@ -60,7 +60,7 @@
 // 자주 쓴 곳
 .category-groups ul { margin: 0; padding: 0; list-style: none; }
 .category-groups li { padding: var(--space-2) 0; }
-.category-group-label { display: flex; align-items: baseline; gap: var(--space-1); color: var(--color-text); font-size: var(--font-size-sm);
+.category-group-label { display: flex; align-items: baseline; gap: var(--space-2); color: var(--color-text); font-size: var(--font-size-sm);
   b { .ellipsis(); min-width: 0; font-weight: var(--font-weight-semibold); }
   small { flex: 0 0 auto; color: var(--color-text-muted); font-size: var(--font-size-sm); }
   span { flex: 0 0 auto; margin-left: auto; .tnum(); }
@@ -71,22 +71,22 @@
   .category-bars:not(.is-shown) i, .category-groups ul:not(.is-shown) i { opacity: 0; }
 }
 .category-sheet-list .history-day:first-child { padding-top: 0; }
-.category-sheet-more { display: flex; width: 100%; align-items: center; justify-content: center; gap: var(--space-hair); margin-top: var(--space-2); padding: var(--space-4) 0; }
+.category-sheet-more { display: flex; width: 100%; align-items: center; justify-content: center; gap: var(--space-2); margin-top: var(--space-2); padding: var(--space-4) 0; }
 
 /* ── 지출 내역 카테고리 칩: 가로로 넘기는 한 줄 ── */
-.category-chips { position: relative; display: flex; gap: var(--space-2); margin: 0 calc(-1 * var(--page-pad)); padding: var(--space-hair) var(--page-pad); overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; &::-webkit-scrollbar { display: none; } }
+.category-chips { position: relative; display: flex; gap: var(--space-2); margin: 0 calc(-1 * var(--page-pad)); padding: 0 var(--page-pad); overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; &::-webkit-scrollbar { display: none; } }
 .category-chip { display: inline-flex; flex: 0 0 auto; height: var(--control-height-sm); align-items: center; gap: var(--space-2); padding: 0 var(--space-4); border: 0; border-radius: var(--radius-full); background: var(--color-surface); box-shadow: var(--shadow-card); color: var(--color-text); cursor: pointer; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); white-space: nowrap;
   i { width: 8px; height: 8px; border-radius: 50%; background: var(--category-color); }
   small { color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); .tnum(); }
   &.is-active { background: var(--color-text-strong); color: var(--color-on-strong); small { color: inherit; opacity: .7; } }
 }
-@media (min-width: 761px) { .category-chips { margin: 0; padding: var(--space-hair) 0; } }
+@media (min-width: 761px) { .category-chips { margin: 0; padding: 0 0; } }
 @media @split-up { .category-chips { flex-wrap: wrap; overflow: visible; } }
 
 /* ── 목록 정렬: 작은 글자 버튼, 고른 것만 회색 캡슐 ── */
-.sort-tabs { position: relative; display: inline-flex; flex: 0 0 auto; align-items: center; gap: var(--space-hair);
+.sort-tabs { position: relative; display: inline-flex; flex: 0 0 auto; align-items: center; gap: var(--space-2);
   .tab-pill { border-radius: var(--radius-full); background: var(--color-surface-muted); }
-  button { position: relative; z-index: 1; padding: var(--space-1) var(--space-3); border: 0; background: transparent; color: var(--color-text-muted); cursor: pointer; font-size: var(--font-size-xs); font-weight: var(--font-weight-medium);
+  button { position: relative; z-index: 1; padding: var(--space-2) var(--space-4); border: 0; background: transparent; color: var(--color-text-muted); cursor: pointer; font-size: var(--font-size-xs); font-weight: var(--font-weight-medium);
     &.is-active { color: var(--color-text-strong); font-weight: var(--font-weight-bold); }
     &:focus-visible { outline-offset: -2px; border-radius: var(--radius-full); }
   }

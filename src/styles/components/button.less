@@ -1,6 +1,6 @@
 // 버튼(DESIGN.md 3.1): 주 버튼(초록 채움) · 보조 버튼(옅은 회색 채움) · 위험(빨강) · 글자 링크
 .button-primary, .button-secondary, .button-danger {
-  display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: var(--space-1);
+  display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: var(--space-2);
   padding: 0 var(--space-4); border: 0; border-radius: var(--radius-sm); cursor: pointer;
   font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); line-height: 1; white-space: nowrap;
   &:disabled { opacity: .5; cursor: default; }
@@ -8,13 +8,13 @@
 .button-primary { background: var(--color-primary); color: var(--color-on-strong); &:hover:not(:disabled) { background: var(--color-primary-pressed); } }
 .button-secondary { background: var(--color-surface-muted); color: var(--color-text-strong); &:hover:not(:disabled) { background: var(--color-surface-pressed); } }
 .button-danger { background: var(--color-danger); color: var(--color-on-strong); &:hover:not(:disabled) { filter: brightness(.94); } }
-.compact-button { min-height: var(--control-height-sm); padding: 0 var(--space-3); }
-.text-link { display: inline-flex; align-items: center; gap: var(--space-hair); padding: var(--space-1) 0; border: 0; background: transparent; color: var(--color-primary); cursor: pointer; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); &:hover { color: var(--color-primary-pressed); } }
+.compact-button { min-height: var(--control-height-sm); padding: 0 var(--space-4); }
+.text-link { display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-2) 0; border: 0; background: transparent; color: var(--color-primary); cursor: pointer; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); &:hover { color: var(--color-primary-pressed); } }
 
 // 지출 기록(떠 있는 버튼): PC는 글자 있는 알약, 모바일은 둥근 + 버튼
 .add-expense {
-  position: fixed; right: max(var(--space-8), calc((100vw - var(--sidebar-width) - var(--content-width)) / 2 - var(--space-10))); bottom: var(--space-8); z-index: 5;
-  display: flex; height: 52px; align-items: center; gap: var(--space-2); padding: 0 var(--space-6) 0 var(--space-5);
+  position: fixed; right: max(var(--space-6), calc((100vw - var(--sidebar-width) - var(--content-width)) / 2 - var(--space-6))); bottom: var(--space-6); z-index: 5;
+  display: flex; height: 52px; align-items: center; gap: var(--space-2); padding: 0 var(--space-6) 0 var(--space-6);
   border: 0; border-radius: var(--radius-full); background: var(--color-primary); box-shadow: var(--shadow-float); color: var(--color-on-strong); cursor: pointer;
   font-size: var(--font-size-md); font-weight: var(--font-weight-bold);
   &:hover { background: var(--color-primary-pressed); }

@@ -5,12 +5,12 @@
 /* ── 총액 카드 ── */
 .total-section { position: relative; .card(); }
 .total-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-2) var(--space-4); }
-.total-main { display: flex; min-width: 0; flex-direction: column; gap: var(--space-1); }
+.total-main { display: flex; min-width: 0; flex-direction: column; gap: var(--space-2); }
 .total-topline { color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); }
-.total-amount { display: flex; align-items: baseline; gap: var(--space-1); color: var(--color-text-strong); letter-spacing: var(--tracking-tight); .tnum(); }
+.total-amount { display: flex; align-items: baseline; gap: 0; color: var(--color-text-strong); letter-spacing: var(--tracking-tight); .tnum(); }
 .won-label { color: var(--color-text-strong); font-size: var(--font-size-xl); font-weight: var(--font-weight-bold); }
 .total-amount.is-long .odometer { font-size: var(--font-size-2xl); } // 1억 원 이상
-.category-jump.text-link { flex: 0 0 auto; margin-bottom: var(--space-2); padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3); border-radius: var(--radius-full); background: var(--color-surface-muted); color: var(--color-text); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold);
+.category-jump.text-link { flex: 0 0 auto; margin-bottom: var(--space-2); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); border-radius: var(--radius-full); background: var(--color-surface-muted); color: var(--color-text); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold);
   &:hover { background: var(--color-surface-pressed); color: var(--color-text-strong); }
 }
 
@@ -18,7 +18,7 @@
 .total-summary { height: 1.5em; margin-top: var(--space-2); overflow: hidden; color: var(--color-text); font-size: var(--font-size-sm); line-height: var(--leading-normal);
   p { .ellipsis(); animation: summary-up .5s var(--ease-out) both; }
   em { font-style: normal; font-weight: var(--font-weight-bold); }
-  .total-trend { display: inline-flex; align-items: center; gap: var(--space-1); svg { flex: 0 0 auto; }
+  .total-trend { display: inline-flex; align-items: center; gap: var(--space-2); svg { flex: 0 0 auto; }
     &.is-up { svg, em { color: var(--color-trend-up); } }
     &.is-down { svg, em { color: var(--color-trend-down); } }
   }
@@ -27,21 +27,21 @@
 @keyframes summary-up { from { opacity: 0; transform: translateY(100%); } }
 
 // 이번 달 남은 고정 지출: 요약 아래 작은 한 줄
-.total-remaining { display: inline-flex; max-width: 100%; align-items: center; gap: var(--space-hair); margin-top: var(--space-1); padding: 0; border: 0; background: none; color: var(--color-text-muted); cursor: pointer; font-size: var(--font-size-sm); text-align: left;
+.total-remaining { display: inline-flex; max-width: 100%; align-items: center; gap: var(--space-2); margin-top: var(--space-2); padding: 0; border: 0; background: none; color: var(--color-text-muted); cursor: pointer; font-size: var(--font-size-sm); text-align: left;
   > span { .ellipsis(); min-width: 0; }
   em { color: var(--color-text); font-style: normal; font-weight: var(--font-weight-bold); }
   svg { flex: 0 0 auto; }
 }
 
 // 각자 칸: 옅은 회색 칸 두 개, 색은 점과 막대로만
-.total-split { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); margin-top: var(--space-5); padding-top: var(--space-5); border-top: 1px solid var(--color-border); }
-.total-person { display: flex; min-width: 0; flex-direction: column; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius-md); background: var(--color-surface-muted); color: var(--color-text); }
-.total-person-name { .ellipsis(); display: flex; align-items: center; gap: var(--space-1); color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold);
+.total-split { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); margin-top: var(--space-6); padding-top: var(--space-6); border-top: 1px solid var(--color-border); }
+.total-person { display: flex; min-width: 0; flex-direction: column; gap: var(--space-2); padding: var(--space-4); border-radius: var(--radius-md); background: var(--color-surface-muted); color: var(--color-text); }
+.total-person-name { .ellipsis(); display: flex; align-items: center; gap: var(--space-2); color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold);
   i { width: 8px; height: 8px; flex: 0 0 8px; border-radius: 50%; background: var(--color-me); }
 }
 .total-person.is-partner .total-person-name i { background: var(--color-partner); }
 .total-person.is-invite { background: var(--color-partner-soft); .total-person-name i { background: transparent; box-shadow: inset 0 0 0 1.5px var(--color-partner); } }
-.total-person-amount { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-hair); color: var(--color-text-strong);
+.total-person-amount { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0; color: var(--color-text-strong);
   .odometer { font-size: var(--font-size-lg); font-weight: var(--font-weight-bold); }
   small { color: var(--color-text-muted); font-size: var(--font-size-sm); }
   b { margin-left: auto; color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
@@ -53,26 +53,26 @@
 }
 .total-person.is-partner .total-person-bar span { background: var(--color-partner); }
 .total-person-age { align-self: flex-start; color: var(--color-text-muted); font-size: var(--font-size-sm); line-height: var(--leading-tight);
-  &.is-stale { padding: var(--space-hair) var(--space-2); border-radius: var(--radius-xs); background: var(--color-warning-soft); color: var(--color-on-warning); font-weight: var(--font-weight-semibold); }
+  &.is-stale { padding: 0 var(--space-2); border-radius: var(--radius-xs); background: var(--color-warning-soft); color: var(--color-on-warning); font-weight: var(--font-weight-semibold); }
 }
-.total-invite { display: flex; align-items: center; gap: var(--space-hair); color: var(--color-text-strong); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
+.total-invite { display: flex; align-items: center; gap: var(--space-2); color: var(--color-text-strong); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
 
 // 다음 달 미리 보기: 쓴 돈과 헷갈리지 않게 흐린 금액
 .total-section.is-planned .total-amount { color: var(--color-text-muted); .won-label { color: inherit; } }
 .planned-amount { font-size: var(--font-size-display); font-weight: var(--font-weight-bold); line-height: 1.1; .tnum(); }
-.planned-note { padding: 0 0 var(--space-1); color: var(--color-text-muted); font-size: var(--font-size-sm); }
+.planned-note { padding: 0 0 var(--space-2); color: var(--color-text-muted); font-size: var(--font-size-sm); }
 
 /* ── 달력 카드(숫자만) ── */
-.calendar-section { .card(); padding: var(--space-4) var(--space-2) var(--space-1); }
+.calendar-section { .card(); padding: var(--space-4) var(--space-2) var(--space-2); }
 .calendar-grid { overflow-x: clip; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
-.calendar-weeks { display: flex; flex-direction: column; gap: var(--space-hair); }
+.calendar-weeks { display: flex; flex-direction: column; gap: 0; }
 .calendar-weekdays, .calendar-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .calendar-weekdays span { display: block; padding-bottom: var(--space-2); color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); text-align: center;
   &:first-child { color: var(--color-sunday); }
   &:last-child { color: var(--color-saturday); }
 }
 .calendar-week { border-radius: var(--radius-md); &.is-this-week { background: var(--color-surface-muted); } }
-.calendar-day { display: flex; min-width: 0; height: 72px; flex-direction: column; align-items: center; gap: var(--space-hair); padding: var(--space-1) 0 0; border: 0; background: transparent; color: var(--color-text-faint); cursor: pointer; .tnum(); -webkit-tap-highlight-color: transparent;
+.calendar-day { display: flex; min-width: 0; height: 72px; flex-direction: column; align-items: center; gap: 0; padding: var(--space-2) 0 0; border: 0; background: transparent; color: var(--color-text-faint); cursor: pointer; .tnum(); -webkit-tap-highlight-color: transparent;
   &.is-blank { cursor: default; }
   &.is-outside { cursor: default; opacity: .4; }
   &.is-outside.is-planned { opacity: 1; }
@@ -103,11 +103,11 @@
   &.is-this-week.is-sunday { border-radius: var(--radius-md) 0 0 var(--radius-md); }
   &.is-this-week.is-saturday { border-radius: 0 var(--radius-md) var(--radius-md) 0; }
 }
-.calendar-toggle { display: grid; width: 56px; height: 28px; margin: var(--space-1) auto 0; place-items: center; padding: 0; border: 0; border-radius: var(--radius-full); background: transparent; color: var(--color-text-faint); cursor: pointer; &:hover { background: var(--color-surface-muted); color: var(--color-text-muted); } }
+.calendar-toggle { display: grid; width: 56px; height: 28px; margin: var(--space-2) auto 0; place-items: center; padding: 0; border: 0; border-radius: var(--radius-full); background: transparent; color: var(--color-text-faint); cursor: pointer; &:hover { background: var(--color-surface-muted); color: var(--color-text-muted); } }
 
 /* ── 지출·카테고리 카드 ── */
 .recent-section, .category-section { .card(); min-width: 0; }
-.recent-add { display: flex; justify-content: center; padding: var(--space-3) 0 0; }
+.recent-add { display: flex; justify-content: center; padding: var(--space-4) 0 0; }
 
 @media @mobile {
   .won-label { font-size: var(--font-size-lg); }
