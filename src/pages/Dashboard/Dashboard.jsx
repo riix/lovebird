@@ -356,7 +356,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
             </div>
             <div className="category-list">
               {categoryRows.map((category, index) => (
-                <button type="button" className="category-row" key={category.id} style={{ '--reveal-order': index }} onClick={() => setOpenCategory(category.id)} aria-haspopup="dialog">
+                <button type="button" className={`category-row${comparison.hasHistory ? '' : ' no-trend'}`} key={category.id} style={{ '--reveal-order': index }} onClick={() => setOpenCategory(category.id)} aria-haspopup="dialog">
                   <div className="category-main">
                     <div className="category-label"><span className="category-bullet" style={{ backgroundColor: category.color }} />{category.label}<b>{formatCurrency(category.amount)}원</b></div>
                     <div className="category-track"><span style={{ width: `${Math.max(8, (category.amount / maxCategory) * 100)}%`, backgroundColor: category.color }} /></div>
