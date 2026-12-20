@@ -4,7 +4,10 @@
 .category-list { display: flex; flex-direction: column; }
 // 한 줄: [● 이름 ······ 금액] [›] / [막대 ······ 지난달 대비] — .category-main을 풀어 격자로 놓아요
 .category-row { display: grid; width: calc(100% + 2 * var(--space-2)); grid-template-columns: minmax(0, 1fr) var(--category-trend-width) auto; grid-template-areas: 'label label chev' 'track trend chev'; align-items: center; column-gap: var(--space-3); row-gap: var(--space-2); margin: 0 calc(-1 * var(--space-2)); padding: var(--space-3) var(--space-2); border: 0; border-radius: var(--radius-sm); background: transparent; color: inherit; cursor: pointer; text-align: left; transition: background-color .15s ease-out;
-  &:hover, &:active { background: var(--color-surface-muted); }
+  -webkit-tap-highlight-color: transparent;
+  // 손가락을 대는 순간엔 반응하지 않아요(목록을 밀 때 줄이 눌린 것처럼 보이지 않게). 시트는 분명한 탭(click)에만 열려요.
+  // 회색 배경은 마우스가 있는 PC에서만: 올려놓으면·누르면.
+  @media (hover: hover) and (pointer: fine) { &:hover, &:active { background: var(--color-surface-muted); } }
   &:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 0; }
   // 지난달 대비 칸은 모든 줄이 같은 폭이라 막대 길이를 줄끼리 그대로 비교할 수 있어요. 비교가 없으면 막대가 끝까지.
   &.no-trend { grid-template-areas: 'label label chev' 'track track chev'; }
@@ -23,7 +26,7 @@
   svg { flex: 0 0 auto; }
 }
 .category-row-chevron { grid-area: chev; display: flex; color: var(--color-text-faint); }
-.category-row:hover .category-track { background: var(--color-surface-pressed); }
+@media (hover: hover) and (pointer: fine) { .category-row:hover .category-track { background: var(--color-surface-pressed); } }
 // 막대는 감싼 카드가 화면에 들어올 때 한 번 자라요(useInView)
 .chart-reveal {
   .category-track span { transform-origin: left center; transition: transform .8s var(--ease-out), width .6s ease; transition-delay: calc(var(--reveal-order, 0) * 70ms), 0s; }
