@@ -14,6 +14,7 @@ import { localToday } from '../../utils/month.js';
 import { friendlyMessage } from '../../utils/errors.js';
 
 const ExportSheet = lazy(() => import('../../components/settings/ExportSheet.jsx'));
+const ImportSheet = lazy(() => import('../../components/data/ImportSheet.jsx'));
 
 // 우리 가족 기념일(DESIGN.md 3.18): 두 사람 모두 등록·수정·삭제. 날짜순(1월부터), 다음에 돌아오는 날까지 남은 날.
 const AnniversarySection = ({ anniversaries, onSave, onDelete, showHolidays, onShowHolidaysChange }) => {
@@ -71,7 +72,7 @@ const AnniversarySection = ({ anniversaries, onSave, onDelete, showHolidays, onS
   );
 };
 
-const Settings = ({ userEmail, household, me, partner, profilesById = {}, onProfileUpdated, onHouseholdUpdated, onSignOut, onDeleteAccount, onNotify, anniversaries = [], onSaveAnniversary, onDeleteAnniversary, showHolidays, onShowHolidaysChange }) => {
+const Settings = ({ userEmail, household, me, partner, profilesById = {}, onProfileUpdated, onHouseholdUpdated, onSignOut, onDeleteAccount, onNotify, anniversaries = [], onSaveAnniversary, onDeleteAnniversary, showHolidays, onShowHolidaysChange, expenses = [], onImported }) => {
   // 기념일 시트의 '기념일 관리'로 오면(#anniversaries) 그 섹션으로 내려가요.
   const { hash } = useLocation();
   useEffect(() => {
@@ -90,6 +91,7 @@ const Settings = ({ userEmail, household, me, partner, profilesById = {}, onProf
   const [inviteCode, setInviteCode] = useState('');
   const [creatingInvite, setCreatingInvite] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [importing, setImporting] = useState(false);
 
   useEffect(() => {
     setNickname(me?.nickname || '');
@@ -327,6 +329,11 @@ const Settings = ({ userEmail, household, me, partner, profilesById = {}, onProf
             내 기록 내보내기
             <Icon name="chevronRight" size={16} strokeWidth={2.2} />
           </button>
+          <button type="button" className="settings-row" onClick={() => setImporting(true)}>
+            엑셀 파일에서 가져오기
+            <Icon name="chevronRight" size={16} strokeWidth={2.2} />
+          </button>
+          {importing && <Suspense fallback={null}><ImportSheet householdId={household?.id} existingExpenses={expenses} onImported={onImported} onClose={() => setImporting(false)} /></Suspense>}
           {exporting && (
             <Suspense fallback={null}>
               <ExportSheet

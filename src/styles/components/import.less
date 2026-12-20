@@ -1,0 +1,36 @@
+// 엑셀 기록 가져오기(DESIGN.md 3.23): 설정의 버튼 → 아래 시트(파일 고르기 → 미리보기 → 가져오기)
+
+.import-file { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-4); border: 0; border-radius: var(--radius-md); background: var(--color-surface-muted); color: var(--color-text-muted); cursor: pointer; text-align: left;
+  &:hover:not(:disabled) { background: var(--color-surface-pressed); }
+  &:disabled { cursor: default; opacity: .6; }
+  > span { display: flex; min-width: 0; flex-direction: column; gap: var(--space-hair); }
+  b { .ellipsis(); color: var(--color-text-strong); font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); }
+  small { color: var(--color-text-muted); font-size: var(--font-size-sm); }
+}
+.import-error { margin-top: var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius-sm); background: var(--color-danger-soft); color: var(--color-danger); font-size: var(--font-size-sm); line-height: var(--leading-normal); }
+.import-total { margin-top: var(--space-4); }
+.import-note { margin: var(--space-2) var(--space-1) 0; color: var(--color-text-muted); font-size: var(--font-size-sm); }
+.import-option { margin-top: var(--space-4); padding: 0 var(--space-1); .repeat-toggle { justify-content: space-between; } span { color: var(--color-text); font-size: var(--font-size-sm); } }
+.import-categories { margin-top: var(--space-5);
+  h3 { margin: 0 var(--space-1) var(--space-2); color: var(--color-text-strong); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
+}
+.import-category { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: center; gap: var(--space-3); padding: var(--space-1) 0;
+  > span { .ellipsis(); padding-left: var(--space-1); color: var(--color-text); font-size: var(--font-size-sm); small { color: var(--color-text-muted); font-size: var(--font-size-sm); } }
+}
+.import-tabs { margin-top: var(--space-5); }
+.import-list { margin: var(--space-2) 0 0; padding: 0; list-style: none; }
+.import-row { display: flex; min-height: 56px; align-items: flex-start; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--color-border);
+  &:last-child { border-bottom: 0; }
+  .import-row-main { display: flex; min-width: 0; flex-direction: column; gap: var(--space-hair); line-height: var(--leading-normal);
+    b { .ellipsis(); color: var(--color-text-strong); font-size: var(--font-size-md); font-weight: var(--font-weight-medium); }
+    span { color: var(--color-text-muted); font-size: var(--font-size-sm); }
+  }
+  .import-row-amount { flex: 0 0 auto; color: var(--color-text-strong); font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); line-height: var(--leading-normal); .tnum(); small { margin-left: var(--space-hair); color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); } }
+  &.is-duplicate .import-row-main b, &.is-duplicate .import-row-amount { color: var(--color-text-muted); }
+  &.is-problem .import-row-main span { color: var(--color-danger); }
+}
+.import-empty { padding: var(--space-4) 0; color: var(--color-text-muted); font-size: var(--font-size-sm); text-align: center; }
+.import-actions { flex: 0 0 auto; padding-top: var(--space-4); .button-primary { width: 100%; .tnum(); } }
+
+// 설정 '내 기록' 카드 두 줄(내보내기·가져오기) 사이
+.settings-row + .settings-row { margin-top: var(--space-2); }
