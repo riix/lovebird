@@ -95,10 +95,10 @@ const AnniversaryEditSheet = ({ anniversary, onSave, onDelete, onClose }) => {
               </div>
               <p className="repeat-hint">그 달에 미리 알려드려요. 쓴 돈 합계에는 넣지 않아요.</p>
               {error && <p className="form-error" role="alert">{error}</p>}
-            </div>
-            <div className="expense-sheet-actions anniversary-actions">
-              {anniversary && <button type="button" className="button-secondary" onClick={() => setConfirmDelete(true)} disabled={saving}>삭제</button>}
-              <button className="button-primary" type="submit" disabled={saving}>{saving ? '저장 중…' : anniversary ? '고친 내용 저장' : '등록하기'}</button>
+              <div className="expense-sheet-actions anniversary-actions">
+                {anniversary && <button type="button" className="button-secondary" onClick={() => setConfirmDelete(true)} disabled={saving}>삭제</button>}
+                <button className="button-primary" type="submit" disabled={saving}>{saving ? '저장 중…' : anniversary ? '고친 내용 저장' : '등록하기'}</button>
+              </div>
             </div>
           </form>
           {confirmDelete && (

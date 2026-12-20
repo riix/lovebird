@@ -85,10 +85,13 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
   const [activeSuggestion, setActiveSuggestion] = useState(-1);
   const dirty = amount !== initial.amount || category !== initial.category || memo !== initial.memo || date !== initial.date || repeat !== initial.repeat || anniversaryId !== initial.anniversaryId;
 
+  // 카테고리를 직접 골랐으면(또는 수정 중이면) 그 카테고리에서 썼던 메모만 자동완성에 보여요. 고르기 전엔 전체.
+  const [categoryPicked, setCategoryPicked] = useState(Boolean(expense));
   const memoHistory = useMemo(() => {
     const seen = new Set();
     return [...history]
       .filter((item) => item.userId === currentUserId)
+      .filter((item) => !categoryPicked || item.category === category)
       .sort((a, b) => `${b.date} ${b.time || ''}`.localeCompare(`${a.date} ${a.time || ''}`))
       .flatMap((item) => {
         const value = (item.memo || '').trim();
@@ -97,7 +100,7 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
         seen.add(key);
         return [{ value, category: item.category }];
       });
-  }, [history, currentUserId]);
+  }, [history, currentUserId, categoryPicked, category]);
 
   const suggestions = useMemo(() => {
     const matches = createKoreanMatcher(memo);
@@ -258,7 +261,7 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
                   key={item.id}
                   type="button"
                   aria-pressed={category === item.id}
-                  onClick={() => setCategory(item.id)}
+                  onClick={() => { setCategory(item.id); setCategoryPicked(true); }}
                   style={{ '--category-color': item.color }}
                 >
                   <span className="category-choice-icon"><CategoryIcon name={item.icon} /></span>
@@ -342,8 +345,8 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
             </div>
           </>
           {error && <p className="form-error" role="alert">{error}</p>}
+          <div className="expense-sheet-actions"><button className="button-primary" type="submit" disabled={saving}>{saving ? '저장 중…' : expense ? '고친 내용 저장' : '기록하기'}</button></div>
         </div>
-        <div className="expense-sheet-actions"><button className="button-primary" type="submit" disabled={saving}>{saving ? '저장 중…' : expense ? '고친 내용 저장' : '기록하기'}</button></div>
       </form>
     </>}
   </BottomSheet>;
