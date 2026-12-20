@@ -112,9 +112,6 @@ const BottomSheet = ({ className = '', labelledBy, dismissible = true, closeRef,
     const fit = () => {
       root.style.top = `${viewport.offsetTop}px`;
       root.style.height = `${viewport.height}px`;
-      // 키보드가 떠 있으면 아래 홈 표시줄 여백(safe-area)은 필요 없어요.
-      const layoutHeight = document.documentElement.clientHeight;
-      root.classList.toggle('is-keyboard', layoutHeight - viewport.height * viewport.scale > 120);
     };
     // iOS는 키보드가 올라오는 동안 스스로도 스크롤을 고쳐서, 다 올라온 뒤에 한 번 더 확인해요.
     const settle = () => {
