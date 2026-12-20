@@ -32,18 +32,13 @@
   b { .ellipsis(); color: var(--color-text-strong); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
   small { .ellipsis(); color: var(--color-text-muted); font-size: var(--font-size-sm); }
 }
-.switch-caret { display: none; }
 .side-nav { margin-top: var(--space-6); }
-.nav-caption { margin: 0 0 var(--space-2) var(--space-3); color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
-.nav-caption-spaced { margin-top: var(--space-6); }
+.nav-item-spaced { margin-top: var(--space-6); } // 설정은 기록 메뉴와 조금 떨어뜨려요(묶음 제목 없이)
 .nav-item { position: relative; display: flex; height: 44px; align-items: center; gap: var(--space-3); margin: var(--space-hair) 0; padding: 0 var(--space-3); border-radius: var(--radius-sm); color: var(--color-text-muted); font-size: var(--font-size-md); font-weight: var(--font-weight-medium);
   &:hover { background: var(--color-surface-muted); color: var(--color-text-strong); }
   &.is-active { background: var(--color-primary-soft); color: var(--color-primary); font-weight: var(--font-weight-semibold); }
 }
-.nav-dot { display: none; }
 .sidebar-bottom { margin-top: auto; }
-.privacy-note { display: flex; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-3); padding: var(--space-3); border-radius: var(--radius-md); background: var(--color-surface-muted); color: var(--color-text-muted); font-size: var(--font-size-sm); line-height: var(--leading-normal); }
-.privacy-lock { display: grid; width: 24px; height: 24px; flex: 0 0 24px; place-items: center; border-radius: 50%; background: var(--color-primary-soft); color: var(--color-primary); font-size: var(--font-size-xs); font-weight: var(--font-weight-bold); }
 .profile-button { display: flex; width: 100%; align-items: center; gap: var(--space-3); padding: var(--space-2); border: 0; border-radius: var(--radius-md); background: transparent; cursor: pointer; text-align: left;
   &:hover { background: var(--color-surface-muted); }
   > span:nth-child(2) { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: var(--space-hair); }
@@ -71,7 +66,6 @@
 .expenses-footer { padding-bottom: var(--space-8); .footer-icon { display: inline-flex; vertical-align: -1px; } }
 
 .empty-state { display: flex; min-height: 240px; align-items: center; justify-content: center; flex-direction: column; text-align: center;
-  .empty-mark { display: grid; width: 48px; height: 48px; place-items: center; border-radius: 50%; background: var(--color-surface-muted); color: var(--color-text-faint); font-size: var(--font-size-xl); }
   h2 { margin: var(--space-4) 0 var(--space-1); color: var(--color-text-strong); font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); }
   p { margin-bottom: var(--space-4); color: var(--color-text-muted); font-size: var(--font-size-sm); }
 }

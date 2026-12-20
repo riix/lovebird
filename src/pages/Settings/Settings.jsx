@@ -255,9 +255,12 @@ const Settings = ({ userEmail, household, me, partner, onProfileUpdated, onHouse
               </form>
             ) : (
               <div className="household-card-side">
-                <span className={`connected-status${partner ? '' : ' is-waiting'}`}>
-                  <i /> {partner ? '연결됨' : '대기 중'}
-                </span>
+                {/* 둘이 연결된 건 위 '함께 쓰는 사람 2명'으로 보여요. 상태 표시는 기다리는 중일 때만. */}
+                {!partner && (
+                  <span className="connected-status is-waiting">
+                    <i /> 대기 중
+                  </span>
+                )}
                 <button className="button-secondary" onClick={() => { setHouseholdName(savedHouseholdName); setEditingHousehold(true); }}>
                   이름 수정
                 </button>
@@ -304,7 +307,7 @@ const Settings = ({ userEmail, household, me, partner, onProfileUpdated, onHouse
             <p>{userEmail ? `${userEmail} 계정으로 로그인되어 있어요.` : '현재 계정을 관리해요.'}</p>
           </div>
           <button type="button" className="logout-button" onClick={() => setConfirmSignOut(true)}>
-            로그아웃 <span>→</span>
+            로그아웃
           </button>
           {confirmSignOut && (
             <ConfirmDialog
