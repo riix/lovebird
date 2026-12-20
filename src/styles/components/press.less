@@ -1,7 +1,7 @@
 // 누르는 순간 반응(DESIGN.md 3.15): 손을 뗄 때가 아니라 닿는 순간 살짝 작아져요.
 // transform 대신 scale 속성을 써서 다른 transform과 겹치지 않아요.
-@press-large: ~".add-expense, .button-primary, .button-secondary, .button-danger, .category-choice, .month-title, .total-remaining, .text-link, .month-sheet-year button, .entry-tabs button, .memo-suggestion, .nav-item, .logout-button, .filter-reset, .row-actions button, .recurring-popover button, .category-chip, .period-tabs button, .sort-tabs button, .anniversary-strip, .anniversary-item, .anniversary-add, .anniversary-kind, .anniversary-pick, .anniversary-invite, .tool-tile, .calc-key, .calc-record, .split-chip, .split-add";
-@press-small: ~".month-step, .sheet-close, .recurring-button, .calendar-toggle, .amount-clear, .header-settings, .tool-reset";
+@press-large: ~".add-expense, .button-primary, .button-secondary, .button-danger, .category-choice, .month-title, .total-remaining, .text-link, .month-sheet-year button, .entry-tabs button, .memo-suggestion, .nav-item, .logout-button, .filter-reset, .row-actions button, .recurring-popover button, .category-chip, .period-tabs button, .sort-tabs button, .anniversary-strip, .anniversary-item, .anniversary-add, .anniversary-kind, .anniversary-pick, .anniversary-invite, .tool-tile, .calc-key, .calc-record, .split-chip, .split-add, .search-close";
+@press-small: ~".month-step, .sheet-close, .recurring-button, .calendar-toggle, .amount-clear, .header-settings, .tool-reset, .search-toggle";
 
 @{press-large}, @{press-small}, .calendar-date, .mobile-nav svg {
   transition-property: scale, background, background-color, border-color, color, transform;
