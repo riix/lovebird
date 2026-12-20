@@ -1,6 +1,7 @@
 import Icon from './Icon.jsx';
-import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import BrandMark from '../common/BrandMark.jsx';
+import BrandText from '../common/BrandText.jsx';
 import useSlidingPill from '../../hooks/useSlidingPill.js';
 
 const navItems = [
@@ -10,13 +11,11 @@ const navItems = [
 ];
 
 // 로고 옆 제목: 위 작은 설명, 아래 큰 '잉꼬'
-const BrandText = () => <span className="brand-text"><small>초간단 커플 공유 가계부</small><b>잉꼬</b></span>;
 
 // 하단 메뉴 캡슐: 페이지마다 메뉴를 새로 그리니 직전 위치를 여기 기억해 두고, 거기서 새 탭으로 미끄러져 가요.
 const navPillMemory = {};
 
 const AppShell = ({ children, household, me, partner, onAddExpense }) => {
-  const navigate = useNavigate();
   const { pathname } = useLocation();
   const { containerRef: navRef, pillRef: navPillRef } = useSlidingPill({ target: 'a.is-active svg, a.is-active span', padX: 16, padY: 4, memory: navPillMemory, deps: [pathname] });
   const myName = me?.nickname || '나';
@@ -44,13 +43,6 @@ const AppShell = ({ children, household, me, partner, onAddExpense }) => {
           ))}
           <NavLink className={({ isActive }) => `nav-item nav-item-spaced${isActive ? ' is-active' : ''}`} to="/settings"><Icon name="settings" /><span>설정</span></NavLink>
         </nav>
-        <div className="sidebar-bottom">
-          <button type="button" className="profile-button" onClick={() => navigate('/settings')}>
-            <span className="avatar avatar-me">{myInitial}</span>
-            <span><b>{myName}</b><small>개인 설정</small></span>
-            <Icon name="dots" size={18} />
-          </button>
-        </div>
       </aside>
       <main className="main-area">
         <header className="mobile-header">

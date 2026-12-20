@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { HOUSEHOLD_NAME_MAX_LENGTH, acceptHouseholdInvite, createHousehold } from '../../services/household.js';
 import { signOut } from '../../services/auth.js';
 import BrandMark from '../../components/common/BrandMark.jsx';
+import BrandText from '../../components/common/BrandText.jsx';
 import { friendlyMessage } from '../../utils/errors.js';
 
 const PENDING_INVITE_KEY = 'lovebird_pending_invite';
@@ -77,7 +78,7 @@ const HouseholdSetup = ({ profile, initialError = '', onConnected, onNotify }) =
       <main className="entry-card" aria-labelledby="setup-title">
         <div className="entry-brand">
           <BrandMark />
-          <span>커플 가계부 잉꼬</span>
+          <BrandText />
         </div>
         <div className="entry-header">
           <h1 id="setup-title">{profile?.nickname || '사용자'}님, 가계부를 연결할까요?</h1>

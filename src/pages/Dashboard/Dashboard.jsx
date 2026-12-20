@@ -53,7 +53,6 @@ const Odometer = ({ value }) => {
 };
 
 const TotalTrend = ({ result }) => {
-  if (result.status === 'no-history') return <>지난달 기록이 없어 비교할 수 없어요</>;
   if (result.status === 'same') return <>지난달과 같아요</>;
   const isUp = result.status === 'up';
   return (
@@ -196,7 +195,8 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
   const plannedTotals = {};
   allPlanned.forEach((expense) => { plannedTotals[expense.date] = (plannedTotals[expense.date] || 0) + expense.amount; });
   const plannedDays = plannedExpenses.reduce((result, expense) => { (result[expense.date] ||= []).push(expense); return result; }, {});
-  const summaryLines = [{ key: 'trend', node: <TotalTrend result={totalTrend} /> }];
+  // 지난달 기록이 없으면 비교 문구는 넣지 않아요('어디에 썼을까요' 제목 옆에 한 번만 보여요).
+  const summaryLines = totalTrend.status === 'no-history' ? [] : [{ key: 'trend', node: <TotalTrend result={totalTrend} /> }];
   if (topCategory) {
     summaryLines.push({ key: 'top', node: <>{isCurrentMonth ? '이번 달' : `${monthLabel}엔`} <em style={{ color: topCategory.color }}>{topCategory.label}</em>에서 가장 많이 썼어요</> });
   }
@@ -254,7 +254,6 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
         <div className="split-main">
         <header className="page-header dashboard-header">
           <MonthNav months={months} value={month} onChange={changeMonth} />
-          <span className="dashboard-household">{household?.name || '우리의 생활비'}</span>
         </header>
 
         {isPlanned ? (

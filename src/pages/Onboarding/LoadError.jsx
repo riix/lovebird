@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import BrandMark from '../../components/common/BrandMark.jsx';
+import BrandText from '../../components/common/BrandText.jsx';
 import { signOut } from '../../services/auth.js';
 
 // 가계부를 불러오다 실패했을 때(네트워크 등). 연결 화면을 보여주면 가계부가 사라진 줄 알고
@@ -15,7 +16,7 @@ const LoadError = ({ message, onRetry }) => {
       <main className="entry-card" aria-labelledby="load-error-title">
         <div className="entry-brand">
           <BrandMark />
-          <span>커플 가계부 잉꼬</span>
+          <BrandText />
         </div>
         <div className="entry-header">
           <h1 id="load-error-title">가계부를 불러오지 못했어요</h1>

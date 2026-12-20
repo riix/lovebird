@@ -53,6 +53,7 @@ import {
 import { listAnniversaries, createAnniversary, updateAnniversary, deleteAnniversary } from './services/anniversary.js';
 import { readShowHolidays, writeShowHolidays } from './utils/anniversary.js';
 import BrandMark from './components/common/BrandMark.jsx';
+import BrandText from './components/common/BrandText.jsx';
 import ScrollToTop from './components/common/ScrollToTop.jsx';
 import Splash from './components/common/Splash.jsx';
 import { getPlannedExpenses } from './utils/recurring.js';
@@ -371,7 +372,7 @@ const App = () => {
     return (
       <div className="entry-shell">
         <main className="entry-card">
-          <div className="entry-brand"><BrandMark /><span>커플 가계부 잉꼬</span></div>
+          <div className="entry-brand"><BrandMark /><BrandText /></div>
           <div className="entry-header">
             <h1>Supabase 설정이 필요해요</h1>
             <p>프로젝트 루트의 <code>.env</code> 파일에 <code>VITE_SUPABASE_URL</code>과 <code>VITE_SUPABASE_PUBLISHABLE_KEY</code>를 입력해 주세요.</p>
