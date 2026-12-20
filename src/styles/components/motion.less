@@ -1,9 +1,9 @@
 // 모션 줄이기(DESIGN.md 3.9): 미끄러짐·굴림·튕김은 모두 끄되, 창·시트·알림처럼 '나타나고 사라짐'을 알려야 하는 것은
 // 없애지 않고 짧은 페이드(.2s)로 바꿔요.
-@reduced-fade: ~".sheet-scrim, .month-sheet, .dialog-backdrop, .confirm-dialog, .toast, .recurring-popover";
+@reduced-fade: ~".sheet-scrim, .month-sheet, .dialog-backdrop, .confirm-dialog, .toast, .recurring-popover, .expense-search";
 @media (prefers-reduced-motion: reduce) {
   *:not(@{reduced-fade}), *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
-  .dialog-backdrop, .confirm-dialog, .toast, .recurring-popover { animation: motion-fade-in .2s ease-out both !important; }
+  .dialog-backdrop, .confirm-dialog, .toast, .recurring-popover, .expense-search { animation: motion-fade-in .2s ease-out both !important; }
   .toast.is-leaving { animation: motion-fade-out .2s ease-in both !important; }
   .ladder-result.is-open, .ladder-line.is-rail, .ladder-line.is-rung, .split-rise { animation: motion-fade-in .2s ease-out both !important; stroke-dashoffset: 0 !important; }
   .tool-tile { animation: motion-fade-in .2s ease-out backwards !important; }

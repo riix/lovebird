@@ -28,3 +28,37 @@
     > div > b { font-size: var(--font-size-lg); }
   }
 }
+
+// 메모 검색(DESIGN.md 3.21): 머리말 돋보기 → 아래로 펼쳐지는 검색 칸
+.page-header-end { display: flex; flex: 0 0 auto; align-items: center; gap: var(--space-1); }
+.month-nav-slot { display: flex; transition: opacity .2s ease-out;
+  &.is-hidden { visibility: hidden; opacity: 0; transition: opacity .15s ease-in, visibility 0s .15s; }
+}
+.search-toggle { display: grid; width: 40px; height: 40px; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--color-text-strong); cursor: pointer; -webkit-tap-highlight-color: transparent;
+  &:hover { background: var(--color-surface-pressed); }
+  &.is-hidden { visibility: hidden; }
+}
+.expense-search { display: flex; align-items: center; gap: var(--space-2); animation: search-open .24s cubic-bezier(.2, .8, .2, 1) both; }
+.search-field { display: flex; min-width: 0; height: var(--control-height); flex: 1 1 auto; align-items: center; gap: var(--space-2); padding: 0 var(--space-4); border-radius: var(--radius-md); background: var(--color-surface); box-shadow: var(--shadow-card); color: var(--color-text-muted); cursor: text;
+  &:focus-within { outline: 2px solid var(--color-primary); outline-offset: -2px; }
+  svg { flex: 0 0 auto; }
+  input { min-width: 0; height: 100%; flex: 1 1 auto; padding: 0; border: 0; outline: 0; background: transparent; color: var(--color-text-strong); font-size: var(--font-size-input); font-weight: var(--font-weight-medium); appearance: none; -webkit-appearance: none;
+    &::placeholder { color: var(--color-text-muted); font-weight: var(--font-weight-regular); }
+    &::-webkit-search-cancel-button { display: none; }
+  }
+  .amount-clear { margin: 0 calc(-1 * var(--space-2)) 0 0; }
+}
+.search-close { flex: 0 0 auto; height: var(--control-height); padding: 0 var(--space-2); border: 0; background: transparent; color: var(--color-text); cursor: pointer; font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); }
+@keyframes search-open { from { opacity: 0; transform: translateY(-8px); } }
+
+// 찾은 결과: 맨 위 한 줄 합계 + 달 머리말(그 달 건수·합계)
+.history-toolbar.is-search { flex-wrap: wrap; .sort-tabs { margin-left: auto; } }
+.search-summary { min-width: 0; color: var(--color-text); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); .tnum();
+  b { color: var(--color-text-strong); font-weight: var(--font-weight-bold); overflow-wrap: anywhere; }
+}
+.search-month { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); padding: var(--space-4) 0 var(--space-1);
+  & ~ & { margin-top: var(--space-2); border-top: 1px solid var(--color-border); }
+  h3 { color: var(--color-text-strong); font-size: var(--font-size-md); font-weight: var(--font-weight-bold); letter-spacing: var(--tracking-tight); }
+  small { color: var(--color-text-muted); font-size: var(--font-size-sm); .tnum(); }
+  + .history-day { padding-top: var(--space-2); }
+}
