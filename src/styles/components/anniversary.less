@@ -53,7 +53,7 @@
 }
 .anniversary-item-main { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: var(--space-hair);
   b { .ellipsis(); color: var(--color-text-strong); font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); }
-  > span { color: var(--color-text-muted); font-size: var(--font-size-sm); }
+  > span { color: var(--color-text-muted); font-size: var(--font-size-sm); > span { white-space: nowrap; } } // 줄은 · 사이에서만 바꿈
 }
 .anniversary-add { justify-content: center; gap: var(--space-1); color: var(--color-primary); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
 .anniversary-holidays { margin-top: var(--space-3); padding: 0 var(--space-1); .repeat-toggle { justify-content: space-between; } } // 글자는 섹션 제목 줄, 스위치는 카드 오른쪽 끝
