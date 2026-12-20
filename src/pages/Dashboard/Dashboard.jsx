@@ -14,6 +14,7 @@ import ExpenseDayList from '../../components/expense/ExpenseDayList.jsx';
 import useRevealOnScroll from '../../hooks/useRevealOnScroll.js';
 import MonthCalendar from '../../components/common/MonthCalendar.jsx';
 import useInView from '../../hooks/useInView.js';
+import useMediaQuery, { SPLIT_UP } from '../../hooks/useMediaQuery.js';
 import AnniversaryStrip from '../../components/anniversary/AnniversaryStrip.jsx';
 import AnniversarySheet from '../../components/anniversary/AnniversarySheet.jsx';
 import { addDays, getLinkedSpending, getMonthOccurrences, getOccurrences, groupByDate } from '../../utils/anniversary.js';
@@ -239,6 +240,8 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
   // 최근 지출: 지출 내역 페이지와 같이 화면에 들어올 때(처음 열 때·스크롤·날짜 고를 때) 차례로 떠올라요.
   const listedKey = `${isPlanned ? 'planned' : selectedDate || 'recent'}:${listed.map((expense) => expense.id).join(',')}`;
   const recentRef = useRevealOnScroll([listedKey]);
+  // PC 두 칸이면 왼쪽 칸이 비지 않게 달력을 늘 한 달 칸으로 펼쳐요(지출 내역 PC와 같음).
+  const isSplit = useMediaQuery(SPLIT_UP);
   const revealClass = (inView) => `chart-reveal${inView ? ' is-inview' : ''}`;
 
   const myName = me?.nickname || '나';
@@ -309,7 +312,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
         <AnniversaryStrip occurrences={stripOccurrences} today={today} spending={spending} isEmpty={isCurrentMonth && !anniversaries.length} onOpen={() => setAnniversaryOpen(true)} />
 
         <section className="calendar-section" aria-label={`${monthLabel} 달력`}>
-          <MonthCalendar month={month} months={months} dateRange={getDataDateRange(expenses)} onMonthChange={changeMonth} dayTotals={dayTotals} dayPeople={dayPeople} plannedTotals={plannedTotals} dayAnniversaries={dayAnniversaries} selectedDate={selectedDate} onSelect={selectDate} />
+          <MonthCalendar alwaysExpanded={isSplit} month={month} months={months} dateRange={getDataDateRange(expenses)} onMonthChange={changeMonth} dayTotals={dayTotals} dayPeople={dayPeople} plannedTotals={plannedTotals} dayAnniversaries={dayAnniversaries} selectedDate={selectedDate} onSelect={selectDate} />
         </section>
         </div>
 
