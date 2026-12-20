@@ -35,33 +35,29 @@ const formatExpenseRow = (row, currentUserId, profilesById = {}) => {
   };
 };
 
-const BASE_COLUMNS = 'id, household_id, user_id, amount, category, memo, expense_date, created_at, updated_at, recurring_id';
-// 기념일 연결(anniversary_id)은 마이그레이션 20261218125235 뒤에 생겨요. 아직 없으면 연결 없이 동작해요.
-let hasAnniversaryColumn = true;
-const columns = () => (hasAnniversaryColumn ? `${BASE_COLUMNS}, anniversary_id` : BASE_COLUMNS);
-const isMissingColumn = (error) => error?.code === '42703' || /anniversary_id/.test(error?.message || '');
+const COLUMNS = 'id, household_id, user_id, amount, category, memo, expense_date, created_at, updated_at, recurring_id, anniversary_id';
 
-export const listExpenses = async (householdId, currentUserId, profilesById) => {
-  const client = requireSupabase();
-  const query = () => client
+// 가계부의 지출을 최신순으로 받아요(이름 붙이기 전 원본 행). 앱을 열 때 가족 정보와 동시에 받으려고 나눠 두었어요.
+export const fetchExpenseRows = async (householdId) => {
+  const { data, error } = await requireSupabase()
     .from('expenses')
-    .select(columns())
+    .select(COLUMNS)
     .eq('household_id', householdId)
     .order('expense_date', { ascending: false })
     .order('created_at', { ascending: false });
-  let { data, error } = await query();
-  if (error && hasAnniversaryColumn && isMissingColumn(error)) {
-    hasAnniversaryColumn = false;
-    ({ data, error } = await query());
-  }
-
   if (error) throw toAppError(error);
-  return (data || []).map((row) => formatExpenseRow(row, currentUserId, profilesById));
+  return data || [];
 };
+
+export const toExpenses = (rows, currentUserId, profilesById) => rows.map((row) => formatExpenseRow(row, currentUserId, profilesById));
+
+export const listExpenses = async (householdId, currentUserId, profilesById) => (
+  toExpenses(await fetchExpenseRows(householdId), currentUserId, profilesById)
+);
 
 // anniversaryId: undefined면 건드리지 않고, null이면 연결을 풀어요.
 const withAnniversary = (values, anniversaryId) => (
-  hasAnniversaryColumn && anniversaryId !== undefined ? { ...values, anniversary_id: anniversaryId } : values
+  anniversaryId !== undefined ? { ...values, anniversary_id: anniversaryId } : values
 );
 
 export const createExpense = async ({ householdId, userId, amount, category, memo, date, anniversaryId }, profilesById) => {
@@ -76,7 +72,7 @@ export const createExpense = async ({ householdId, userId, amount, category, mem
       memo: (memo || '').trim(),
       expense_date: date,
     }, anniversaryId || undefined))
-    .select(columns())
+    .select(COLUMNS)
     .single();
 
   if (error) throw toAppError(error);
@@ -94,7 +90,7 @@ export const updateExpense = async (id, { amount, category, memo, date, annivers
       expense_date: date,
     }, anniversaryId))
     .eq('id', id)
-    .select(columns())
+    .select(COLUMNS)
     .single();
 
   if (error) throw toAppError(error);

@@ -5,14 +5,13 @@ import ConfirmDialog from '../common/ConfirmDialog.jsx';
 import Icon from '../layout/Icon.jsx';
 import AnniversaryMark from './AnniversaryMark.jsx';
 import { ANNIVERSARY_KINDS, ANNIVERSARY_NAME_MAX_LENGTH, addDays, getOccurrences } from '../../utils/anniversary.js';
-import { localToday } from '../../utils/month.js';
+import { localToday, weekdayOf } from '../../utils/month.js';
 import { friendlyMessage } from '../../utils/errors.js';
+import { formatAmountField } from '../../utils/currency.js';
 
 const CALENDAR_OPTIONS = [{ value: 'solar', label: '양력' }, { value: 'lunar', label: '음력' }];
 const MONTHS = Array.from({ length: 12 }, (_, index) => index + 1);
 const MAX_AMOUNT = 999999999;
-const formatAmount = (value) => (value ? Number(value).toLocaleString('ko-KR') : '');
-const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 
 // 기념일 등록·수정 창(설정). 이름·종류·양력/음력·월일·예상 금액(선택). 수정이면 아래에 삭제.
 const AnniversaryEditSheet = ({ anniversary, onSave, onDelete, onClose }) => {
@@ -21,7 +20,7 @@ const AnniversaryEditSheet = ({ anniversary, onSave, onDelete, onClose }) => {
   const [isLunar, setIsLunar] = useState(Boolean(anniversary?.isLunar));
   const [month, setMonth] = useState(anniversary?.month || Number(localToday().slice(5, 7)));
   const [day, setDay] = useState(anniversary?.day || Number(localToday().slice(8)));
-  const [amount, setAmount] = useState(formatAmount(anniversary?.expectedAmount));
+  const [amount, setAmount] = useState(formatAmountField(anniversary?.expectedAmount));
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -85,13 +84,13 @@ const AnniversaryEditSheet = ({ anniversary, onSave, onDelete, onClose }) => {
               </div>
               {next && (
                 <p className="repeat-hint">
-                  다음은 {next.slice(0, 4) !== localToday().slice(0, 4) && `${next.slice(0, 4)}년 `}{Number(next.slice(5, 7))}월 {Number(next.slice(8))}일({WEEKDAYS[new Date(`${next}T00:00:00Z`).getUTCDay()]})이에요
+                  다음은 {next.slice(0, 4) !== localToday().slice(0, 4) && `${next.slice(0, 4)}년 `}{Number(next.slice(5, 7))}월 {Number(next.slice(8))}일({weekdayOf(next)})이에요
                   {isLunar && ' · 윤달은 평달 기준'}
                 </p>
               )}
               <label className="field-label" htmlFor="anniversary-amount">예상 지출 <span>선택</span></label>
               <div className="amount-input-wrap anniversary-amount">
-                <input id="anniversary-amount" inputMode="numeric" autoComplete="off" placeholder="0" value={amount} onChange={(event) => setAmount(formatAmount(event.target.value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 9)))} />
+                <input id="anniversary-amount" inputMode="numeric" autoComplete="off" placeholder="0" value={amount} onChange={(event) => setAmount(formatAmountField(event.target.value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 9)))} />
                 <span>원</span>
               </div>
               <p className="repeat-hint">그 달에 미리 알려드려요. 쓴 돈 합계에는 넣지 않아요.</p>

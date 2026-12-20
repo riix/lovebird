@@ -4,6 +4,7 @@ import ConfirmDialog from '../common/ConfirmDialog.jsx';
 import CategoryIcon from './CategoryIcon.jsx';
 import { getCategory } from '../../constants/categories.js';
 import { formatCurrency } from '../../utils/currency.js';
+import { weekdayOf } from '../../utils/month.js';
 import { collapseOut, flashHighlight, prefersReducedMotion } from '../../utils/motion.js';
 import { isUsingKeyboard } from '../../hooks/useFocusReturn.js';
 
@@ -13,7 +14,6 @@ const formatMonthDay = (time) => {
   const day = new Date(time);
   return `${day.getUTCMonth() + 1}/${day.getUTCDate()}`;
 };
-const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 const pad = (value) => String(value).padStart(2, '0');
 const localDate = (offset = 0) => {
   const day = new Date();
@@ -22,7 +22,7 @@ const localDate = (offset = 0) => {
 };
 // 날짜 머리말: '12. 16(수)', 오늘·어제는 ' · 오늘' / ' · 어제'를 붙여요.
 const formatDayHeading = (date) => {
-  const weekday = WEEKDAYS[new Date(`${date}T00:00:00Z`).getUTCDay()];
+  const weekday = weekdayOf(date);
   const relative = date === localDate() ? '오늘' : date === localDate(-1) ? '어제' : '';
   return { label: `${Number(date.slice(5, 7))}. ${Number(date.slice(8))}(${weekday})`, relative };
 };

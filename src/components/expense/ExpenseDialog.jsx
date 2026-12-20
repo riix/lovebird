@@ -8,6 +8,7 @@ import { getExpenseDateRange } from '../../utils/month.js';
 import AnniversaryMark from '../anniversary/AnniversaryMark.jsx';
 import { getNearbyOccurrences } from '../../utils/anniversary.js';
 import { friendlyMessage } from '../../utils/errors.js';
+import { formatAmountField } from '../../utils/currency.js';
 
 const today = () => {
   const now = new Date();
@@ -18,9 +19,8 @@ const today = () => {
 const MAX_AMOUNT_DIGITS = 9;
 const MAX_AMOUNT = 10 ** MAX_AMOUNT_DIGITS - 1;
 
-const formatAmount = (value) => (value ? Number(value).toLocaleString('ko-KR') : '');
 // 금액 입력: 숫자만 남기고 세 자리마다 쉼표(12000 → 12,000). 저장할 땐 쉼표를 빼요.
-const formatAmountInput = (value) => formatAmount(String(value).replace(/\D/g, '').replace(/^0+/, '').slice(0, MAX_AMOUNT_DIGITS));
+const formatAmountInput = (value) => formatAmountField(String(value).replace(/\D/g, '').replace(/^0+/, '').slice(0, MAX_AMOUNT_DIGITS));
 const parseAmount = (value) => Number(value.replaceAll(',', ''));
 
 const formatDateLabel = (value) => `${Number(value.slice(5, 7))}월 ${Number(value.slice(8))}일`;
@@ -64,7 +64,7 @@ const ExpenseDialog = ({ open, expense, defaultDate, defaultAmount = null, defau
 const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, history, anniversaries, showHolidays, currentUserId, dismissedMemos, setDismissedMemos, closeRef, onClose, onSave }) => {
   // 처음 값: 이것과 달라졌으면(입력한 게 있으면) 바깥을 눌러도 닫히지 않아요.
   const [initial] = useState(() => ({
-    amount: expense ? formatAmount(expense.amount) : '',
+    amount: expense ? formatAmountField(expense.amount) : '',
     category: expense?.category || defaultCategoryId,
     memo: expense?.memo ?? '',
     date: expense?.date || defaultDate || today(),
@@ -72,7 +72,7 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
     anniversaryId: expense?.anniversaryId || null,
   }));
   // 미니앱에서 넘어온 금액·메모는 미리 채워 두되 '입력한 것'으로 쳐서, 바깥을 눌러도 바로 닫히지 않아요.
-  const [amount, setAmount] = useState(() => initial.amount || formatAmount(defaultAmount));
+  const [amount, setAmount] = useState(() => initial.amount || formatAmountField(defaultAmount));
   const amountInputRef = useRef(null);
   const [category, setCategory] = useState(initial.category);
   const [memo, setMemo] = useState(() => initial.memo || defaultMemo || '');
@@ -128,7 +128,7 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
     event.preventDefault();
     const value = parseAmount(amount);
     if (!Number.isSafeInteger(value) || value < 1) { setError('금액을 입력해 주세요.'); return; }
-    if (value > MAX_AMOUNT) { setError(`${formatAmount(MAX_AMOUNT)}원까지 입력할 수 있어요.`); return; }
+    if (value > MAX_AMOUNT) { setError(`${formatAmountField(MAX_AMOUNT)}원까지 입력할 수 있어요.`); return; }
     if (!date) { setError('날짜를 골라 주세요.'); return; }
     if (date < dateRange.min || date > dateRange.max) {
       setError(`${formatDateLabel(dateRange.min)}부터 ${formatDateLabel(dateRange.max)}까지 고를 수 있어요.`);

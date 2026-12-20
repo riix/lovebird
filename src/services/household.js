@@ -1,7 +1,8 @@
 import { requireSupabase } from '../lib/supabase.js';
 import { toAppError } from '../utils/errors.js';
 
-export const getMyHouseholdContext = async (userId) => {
+// onHousehold(householdId): 가계부를 찾자마자 불러 줘요. 지출 같은 다른 데이터를 가족 정보와 동시에 받기 시작할 수 있어요.
+export const getMyHouseholdContext = async (userId, { onHousehold } = {}) => {
   const client = requireSupabase();
 
   const { data: membership, error: memberError } = await client
@@ -21,6 +22,8 @@ export const getMyHouseholdContext = async (userId) => {
     if (profileError) throw new Error(profileError.message);
     return { household: null, members: [], profilesById: myProfile ? { [myProfile.id]: myProfile } : {}, me: myProfile, partner: null };
   }
+
+  onHousehold?.(membership.household_id);
 
   const [{ data: household, error: householdError }, { data: members, error: membersError }] = await Promise.all([
     client

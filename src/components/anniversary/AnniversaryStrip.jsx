@@ -3,10 +3,9 @@ import Icon from '../layout/Icon.jsx';
 import AnniversaryMark from './AnniversaryMark.jsx';
 import { formatWonApprox } from '../../utils/currency.js';
 import { formatDaysLeft, formatLunarShort } from '../../utils/anniversary.js';
+import { formatDay } from '../../utils/month.js';
 import { sumExpected, sumSpent } from './AnniversarySheet.jsx';
 
-const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
-const formatDay = (date) => `${Number(date.slice(5, 7))}. ${Number(date.slice(8))}(${WEEKDAYS[new Date(`${date}T00:00:00Z`).getUTCDay()]})`;
 
 // 대시보드 기념일 줄(DESIGN.md 3.18): 총액 영역과 분리해 그 밑(달력 위)에 둬요.
 // 가장 가까운 기념일 하나 + '외 N개', 오른쪽 예상 금액. 누르면 기념일 시트.

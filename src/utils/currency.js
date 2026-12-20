@@ -1,6 +1,9 @@
 export const formatCurrency = (amount) =>
   new Intl.NumberFormat('ko-KR').format(amount);
 
+// 금액 입력 칸 값: 0이나 빈 값은 빈칸, 나머지는 '12,000'
+export const formatAmountField = (value) => (value ? formatCurrency(Number(value)) : '');
+
 export const formatWon = (amount) => `${formatCurrency(amount)}원`;
 
 // 문장 속 금액: 1만 원 이상이면 '8만 원', '8만 2천 원', '8만 2,500원'처럼 읽기 쉽게.

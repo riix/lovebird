@@ -9,7 +9,6 @@ export const ANNIVERSARY_KINDS = [
   { id: 'memorial', label: '제사' },
   { id: 'other', label: '기타' },
 ];
-export const getAnniversaryKind = (id) => ANNIVERSARY_KINDS.find((kind) => kind.id === id) || ANNIVERSARY_KINDS[3];
 export const ANNIVERSARY_NAME_MAX_LENGTH = 12;
 
 const HOLIDAYS = [
