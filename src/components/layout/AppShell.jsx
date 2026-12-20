@@ -32,22 +32,17 @@ const AppShell = ({ children, household, me, partner }) => {
         <div className="household-switch">
           <span className="household-avatars"><i>{myInitial}</i><i>{partnerInitial}</i></span>
           <span><b>{householdName}</b><small>{householdSubtitle}</small></span>
-          <span className="switch-caret">⌄</span>
         </div>
         <nav className="side-nav" aria-label="주 메뉴">
-          <p className="nav-caption">가계부</p>
           {navItems.map((item) => (
             <NavLink key={item.label} end={item.to === '/'} className={({ isActive }) => `nav-item${isActive ? ' is-active' : ''}`} to={item.to}>
               <Icon name={item.icon} />
               <span>{item.label}</span>
-              {item.to === '/' && <span className="nav-dot" />}
             </NavLink>
           ))}
-          <p className="nav-caption nav-caption-spaced">관리</p>
-          <NavLink className={({ isActive }) => `nav-item${isActive ? ' is-active' : ''}`} to="/settings"><Icon name="settings" /><span>설정</span></NavLink>
+          <NavLink className={({ isActive }) => `nav-item nav-item-spaced${isActive ? ' is-active' : ''}`} to="/settings"><Icon name="settings" /><span>설정</span></NavLink>
         </nav>
         <div className="sidebar-bottom">
-          <div className="privacy-note"><span className="privacy-lock">✓</span><span>함께 적고<br />함께 봐요</span></div>
           <button type="button" className="profile-button" onClick={() => navigate('/settings')}>
             <span className="avatar avatar-me">{myInitial}</span>
             <span><b>{myName}</b><small>개인 설정</small></span>

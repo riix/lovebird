@@ -177,7 +177,6 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
             <ExpenseDayList days={days} dayNotes={dayAnniversaries} flat={sort === 'amount'} showGaps={!isPlanned} onEditExpense={onEditExpense} onDeleteExpense={onDeleteExpense} onStopRecurring={onStopRecurring} />
           ) : (
             <div className="empty-state">
-              <span className="empty-mark">○</span>
               {category === 'all' && person === 'all' ? (
                 <>
                   <h2>{isPlanned ? '나갈 예정인 고정 지출이 없어요' : `${Number(month.slice(5))}월 기록이 아직 없어요`}</h2>
