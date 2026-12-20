@@ -15,9 +15,37 @@ export const getExpenseStats = (expenses, month) => {
 
 const pad = (value) => String(value).padStart(2, '0');
 const daysInMonth = (month) => new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 0)).getUTCDate();
-const previousMonthOf = (month) => {
-  const date = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)) - 2, 1));
+// 'YYYY-MM'에서 n달 옮긴 달(n이 음수면 앞 달)
+const shiftMonth = (month, n) => {
+  const date = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)) - 1 + n, 1));
   return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}`;
+};
+
+// 최신순(같은 날이면 기록한 시각이 늦은 것 먼저)
+export const byNewest = (a, b) => `${b.date} ${b.createdAt || b.time}`.localeCompare(`${a.date} ${a.createdAt || a.time}`);
+
+// 날짜별 묶음 { 'YYYY-MM-DD': [지출, ...] } (넣은 순서 유지)
+export const groupExpensesByDate = (list) => list.reduce((result, expense) => {
+  (result[expense.date] ||= []).push(expense);
+  return result;
+}, {});
+
+// 날짜별 합계와 그날 기록한 사람(달력 날짜 아래 금액·사람 점)
+export const getDayTotals = (list) => {
+  const dayTotals = {};
+  const dayPeople = {};
+  list.forEach((expense) => {
+    dayTotals[expense.date] = (dayTotals[expense.date] || 0) + expense.amount;
+    (dayPeople[expense.date] ||= {})[expense.person] = true;
+  });
+  return { dayTotals, dayPeople };
+};
+
+// 변화율 상태: 지난 값이 없으면 비교 불가
+const trendOf = (now, before) => {
+  const percent = Math.round(((now - before) / before) * 100);
+  if (percent === 0) return { status: 'same', percent: 0 };
+  return { status: percent > 0 ? 'up' : 'down', percent: Math.abs(percent) };
 };
 const sumByCategory = (expenses, from, to) => expenses
   .filter((expense) => expense.date >= from && expense.date <= to)
@@ -33,7 +61,7 @@ export const getCategoryComparison = (expenses, month, today = new Date()) => {
   const todayMonth = `${today.getFullYear()}-${pad(today.getMonth() + 1)}`;
   const isCurrent = month === todayMonth;
   const endDay = isCurrent ? today.getDate() : daysInMonth(month);
-  const prevMonth = previousMonthOf(month);
+  const prevMonth = shiftMonth(month, -1);
   const prevEndDay = Math.min(endDay, daysInMonth(prevMonth));
   const current = sumByCategory(expenses, `${month}-01`, `${month}-${pad(endDay)}`);
   const previous = sumByCategory(expenses, `${prevMonth}-01`, `${prevMonth}-${pad(prevEndDay)}`);
@@ -43,23 +71,21 @@ export const getCategoryComparison = (expenses, month, today = new Date()) => {
     const before = previous[categoryId] || 0;
     const now = current[categoryId] || 0;
     if (!before) return { status: 'new' };
-    const percent = Math.round(((now - before) / before) * 100);
-    if (percent === 0) return { status: 'same', percent: 0 };
-    return { status: percent > 0 ? 'up' : 'down', percent: Math.abs(percent) };
+    return trendOf(now, before);
   };
 
-  return { compare, hasHistory: previous.$total > 0, isCurrent, endDay, prevMonth, prevEndDay };
+  return {
+    compare, hasHistory: previous.$total > 0, isCurrent, endDay, prevMonth, prevEndDay,
+    currentTotal: current.$total, previousTotal: previous.$total,
+  };
 };
 
 // 총액 추이: 비교 구간은 카테고리 비교와 같아요(이번 달이면 1일~오늘 vs 지난달 1일~같은 날).
-export const getTotalComparison = (expenses, month, today = new Date()) => {
-  const { endDay, prevMonth, prevEndDay } = getCategoryComparison(expenses, month, today);
-  const now = sumByCategory(expenses, `${month}-01`, `${month}-${pad(endDay)}`).$total;
-  const before = sumByCategory(expenses, `${prevMonth}-01`, `${prevMonth}-${pad(prevEndDay)}`).$total;
+// 이미 구한 getCategoryComparison 결과를 넘기면 다시 계산하지 않아요.
+export const getTotalComparison = (expenses, month, today = new Date(), comparison = getCategoryComparison(expenses, month, today)) => {
+  const { currentTotal: now, previousTotal: before } = comparison;
   if (!before) return { status: 'no-history' };
-  const percent = Math.round(((now - before) / before) * 100);
-  if (percent === 0) return { status: 'same', percent: 0 };
-  return { status: percent > 0 ? 'up' : 'down', percent: Math.abs(percent) };
+  return trendOf(now, before);
 };
 
 // 사람별 마지막 기록 후 지난 날 수(오늘 기록했으면 0). 기록한 시각(createdAt) 기준이고, 없으면 지출 날짜로 봐요.
@@ -130,18 +156,12 @@ export const getMonthInsights = (expenses, month, today = new Date()) => {
   return result;
 };
 
-// 'YYYY-MM'에서 n달 옮긴 달(n이 음수면 앞 달)
-const shiftMonth = (month, n) => {
-  const date = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)) - 1 + n, 1));
-  return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}`;
-};
-
 // 카테고리 상세 시트: month까지 span달(1·3·6) 동안 한 카테고리의 합계·건수·달별 합계(막대용 6달)·메모별 묶음.
 export const getCategoryDetail = (expenses, categoryId, month, span = 1, label = '') => {
   const from = shiftMonth(month, -(span - 1));
   const rows = expenses
     .filter((expense) => expense.category === categoryId && expense.date.slice(0, 7) >= from && expense.date.slice(0, 7) <= month)
-    .sort((a, b) => `${b.date} ${b.createdAt || b.time}`.localeCompare(`${a.date} ${a.createdAt || a.time}`));
+    .sort(byNewest);
   const total = rows.reduce((sum, expense) => sum + expense.amount, 0);
   const bars = Array.from({ length: 6 }, (_, index) => {
     const value = shiftMonth(month, index - 5);

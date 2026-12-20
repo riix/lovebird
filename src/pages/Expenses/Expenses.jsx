@@ -6,7 +6,9 @@ import Icon from '../../components/layout/Icon.jsx';
 import { categories, getCategory } from '../../constants/categories.js';
 import ExpenseDayList from '../../components/expense/ExpenseDayList.jsx';
 import { formatCurrency, formatWonApprox } from '../../utils/currency.js';
-import { getCurrentMonth, getMonthOptions, getDataDateRange, isFutureMonth } from '../../utils/month.js';
+import { getCurrentMonth, formatShortMonth, getMonthOptions, getDataDateRange, isFutureMonth, localToday } from '../../utils/month.js';
+import { byNewest, getDayTotals, groupExpensesByDate } from '../../utils/expenseStats.js';
+import { prefersReducedMotion } from '../../utils/motion.js';
 import MonthNav from '../../components/common/MonthNav.jsx';
 import useRevealOnScroll from '../../hooks/useRevealOnScroll.js';
 import MonthCalendar from '../../components/common/MonthCalendar.jsx';
@@ -58,16 +60,24 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
   // 이번 달에 아직 반복일이 오지 않은 고정 지출도 그 날짜 자리에 흐리게 끼워요(합계에는 넣지 않아요).
   const monthPlanned = allPlanned.filter((expense) => expense.date.startsWith(month));
   const filtered = useMemo(() => (searching
-    ? searchMatches.filter(matchesFilter).sort((a, b) => `${b.date} ${b.createdAt || b.time}`.localeCompare(`${a.date} ${a.createdAt || a.time}`))
+    ? searchMatches.filter(matchesFilter).sort(byNewest)
     : isPlanned
     ? monthPlanned.filter(matchesFilter)
     : [...expenses.filter((expense) => expense.date.startsWith(month)), ...monthPlanned]
       .filter(matchesFilter)
-      .sort((a, b) => `${b.date} ${b.createdAt || b.time}`.localeCompare(`${a.date} ${a.createdAt || a.time}`))), [expenses, allPlanned, isPlanned, category, person, month, searching, searchMatches]); // eslint-disable-line react-hooks/exhaustive-deps
+      .sort(byNewest)), [expenses, allPlanned, isPlanned, category, person, month, searching, searchMatches]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const total = filtered.reduce((sum, expense) => sum + (isPlanned || !expense.planned ? expense.amount : 0), 0);
-  const count = isPlanned ? filtered.length : filtered.filter((expense) => !expense.planned).length;
-  const months = getMonthOptions(expenses, { withNextMonth: allPlanned.some((expense) => isFutureMonth(expense.date.slice(0, 7))) });
+  const resetFilters = () => { setCategory('all'); setPerson('all'); };
+
+  const { total, count } = useMemo(() => {
+    const counted = isPlanned ? filtered : filtered.filter((expense) => !expense.planned);
+    return { total: counted.reduce((sum, expense) => sum + expense.amount, 0), count: counted.length };
+  }, [filtered, isPlanned]);
+  const hasNextMonth = allPlanned.some((expense) => isFutureMonth(expense.date.slice(0, 7)));
+  // 오늘 날짜가 범위에 들어가니 날이 바뀌면 다시 구해요.
+  const today = localToday();
+  const months = useMemo(() => getMonthOptions(expenses, { withNextMonth: hasNextMonth }), [expenses, hasNextMonth, today]); // eslint-disable-line react-hooks/exhaustive-deps
+  const dateRange = useMemo(() => getDataDateRange(expenses), [expenses, today]); // eslint-disable-line react-hooks/exhaustive-deps
   // 고정 지출을 모두 끄면 다음 달은 목록에서 빠지니 이번 달로 돌아와요.
   useEffect(() => {
     if (!months.includes(month)) changeMonth(getCurrentMonth());
@@ -96,20 +106,18 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
     const active = box?.querySelector('.category-chip.is-active');
     if (!active || box.scrollWidth <= box.clientWidth) return;
     const left = Math.min(box.scrollWidth - box.clientWidth, Math.max(0, active.offsetLeft - box.clientWidth / 2 + active.offsetWidth / 2));
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    box.scrollTo({ left, behavior: reduce ? 'auto' : 'smooth' });
+    box.scrollTo({ left, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
   }, [category, chipRows.length]);
   const pickCategory = (id) => setCategory((current) => (current === id ? 'all' : id));
-  const grouped = filtered.reduce((result, expense) => { (result[expense.date] ||= []).push(expense); return result; }, {});
 
   // 정렬: 오래된순은 날짜와 그날 항목을 뒤집고, 고액순은 묶음 없이 금액 큰 순(이번 달 '나갈 예정'은 아직 안 쓴 돈이라 빼요).
   const days = useMemo(() => {
     if (sort === 'amount') {
       return [['', filtered.filter((expense) => isPlanned || !expense.planned).sort((a, b) => b.amount - a.amount)]];
     }
-    const entries = Object.entries(grouped);
+    const entries = Object.entries(groupExpensesByDate(filtered));
     return sort === 'oldest' ? entries.reverse().map(([date, rows]) => [date, [...rows].reverse()]) : entries;
-  }, [filtered, sort, isPlanned]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [filtered, sort, isPlanned]);
   const hasRows = days.some(([, rows]) => rows.length);
   // 검색 결과는 달별로 묶어요: [[month, days, 합계, 건수], ...]. 고액순은 달 구분 없이 한 줄씩.
   const monthGroups = useMemo(() => {
@@ -124,25 +132,13 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
     });
     return groups;
   }, [days, searching, sort]);
-  const thisYear = getCurrentMonth().slice(0, 4);
-  const formatGroupMonth = (key) => (key.startsWith(thisYear) ? `${Number(key.slice(5))}월` : `${key.slice(0, 4)}년 ${Number(key.slice(5))}월`);
 
   const historyRef = useRevealOnScroll([filtered, sort, searching]);
   // 가족 기념일: 달력 하트·목록 머리말 이름(DESIGN.md 3.18)
   const dayAnniversaries = useMemo(() => groupByDate(getOccurrences(anniversaries, addDays(`${month}-01`, -400), addDays(`${month}-01`, 400), { holidays: showHolidays })), [anniversaries, month, showHolidays]);
 
   // PC 왼쪽 달력: 카테고리·사람 필터를 따른 날짜별 합계와 기록한 사람
-  const { dayTotals, dayPeople } = useMemo(() => {
-    const totals = {};
-    const people = {};
-    expenses
-      .filter((expense) => (category === 'all' || expense.category === category) && (person === 'all' || expense.person === person))
-      .forEach((expense) => {
-        totals[expense.date] = (totals[expense.date] || 0) + expense.amount;
-        (people[expense.date] ||= {})[expense.person] = true;
-      });
-    return { dayTotals: totals, dayPeople: people };
-  }, [expenses, category, person]);
+  const { dayTotals, dayPeople } = useMemo(() => getDayTotals(expenses.filter(matchesFilter)), [expenses, category, person]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 달력에서 날짜를 고르면 오른쪽 목록을 그날(없으면 그 전 가장 가까운 날)로 옮겨요.
   const selectDate = (date) => {
@@ -156,8 +152,7 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
     const ordered = sort === 'oldest' ? nodes.reverse() : nodes;
     const target = ordered.find((node) => node.dataset.date <= selectedDate) || ordered[ordered.length - 1];
     if (!target) return;
-    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+    target.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
   }, [selectedDate, month, sort]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const myName = me?.nickname || '나';
@@ -230,12 +225,12 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
               <option value="partner">{partnerName}</option>
             </select>
           </label>
-          {(category !== 'all' || person !== 'all') && <button className="filter-reset" onClick={() => { setCategory('all'); setPerson('all'); }}>초기화</button>}
+          {(category !== 'all' || person !== 'all') && <button className="filter-reset" onClick={resetFilters}>초기화</button>}
         </section>
 
         {!searching && (
         <section className="calendar-section expenses-calendar" aria-label="달력">
-          <MonthCalendar alwaysExpanded month={month} months={months} dateRange={getDataDateRange(expenses)} onMonthChange={changeMonth} dayTotals={dayTotals} dayPeople={dayPeople} plannedTotals={plannedTotals} dayAnniversaries={dayAnniversaries} selectedDate={selectedDate} onSelect={selectDate} />
+          <MonthCalendar alwaysExpanded month={month} months={months} dateRange={dateRange} onMonthChange={changeMonth} dayTotals={dayTotals} dayPeople={dayPeople} plannedTotals={plannedTotals} dayAnniversaries={dayAnniversaries} selectedDate={selectedDate} onSelect={selectDate} />
         </section>
         )}
         </div>
@@ -253,7 +248,7 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
           {hasRows && monthGroups.length > 0 ? monthGroups.map(([key, monthDays, monthTotal, monthCount]) => (
             <Fragment key={key}>
               <div className="search-month" data-reveal>
-                <h3>{formatGroupMonth(key)}</h3>
+                <h3>{formatShortMonth(key)}</h3>
                 <small>{monthCount}건 · {formatCurrency(monthTotal)}원</small>
               </div>
               <ExpenseDayList highlightId={highlightId} days={monthDays} dayNotes={dayAnniversaries} onEditExpense={onEditExpense} onDeleteExpense={onDeleteExpense} onStopRecurring={onStopRecurring} />
@@ -266,7 +261,7 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
                 <>
                   <h2>&apos;{deferredQuery}&apos; 기록이 없어요</h2>
                   <p>{category === 'all' && person === 'all' ? '다른 말로 찾아보세요.' : '카테고리나 기록한 사람을 바꿔 보세요.'}</p>
-                  {(category !== 'all' || person !== 'all') && <button className="button-secondary" onClick={() => { setCategory('all'); setPerson('all'); }}>모두 보기</button>}
+                  {(category !== 'all' || person !== 'all') && <button className="button-secondary" onClick={resetFilters}>모두 보기</button>}
                 </>
               ) : category === 'all' && person === 'all' ? (
                 <>
@@ -278,7 +273,7 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
                 <>
                   <h2>조건에 맞는 지출이 없어요</h2>
                   <p>카테고리나 기록한 사람을 바꿔 보세요.</p>
-                  <button className="button-secondary" onClick={() => { setCategory('all'); setPerson('all'); }}>모두 보기</button>
+                  <button className="button-secondary" onClick={resetFilters}>모두 보기</button>
                 </>
               )}
             </div>

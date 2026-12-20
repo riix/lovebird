@@ -1,4 +1,5 @@
 import KoreanLunarCalendar from 'korean-lunar-calendar';
+import { lastDayOf } from './month.js';
 
 // 가족 기념일(DESIGN.md 3.18). 매년 반복되고, 음력이면 해마다 양력으로 바꿔요(윤달은 평달 기준).
 // 설날·추석은 등록하지 않아도 보여줘요(설정에서 끌 수 있음, 기기마다 저장).
@@ -91,11 +92,7 @@ export const getOccurrences = (anniversaries, from, to, { holidays = true } = {}
   return result.sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name, 'ko'));
 };
 
-const lastDateOf = (month) => {
-  const [year, monthNumber] = month.split('-').map(Number);
-  return `${month}-${pad(new Date(Date.UTC(year, monthNumber, 0)).getUTCDate())}`;
-};
-export const getMonthOccurrences = (anniversaries, month, options) => getOccurrences(anniversaries, `${month}-01`, lastDateOf(month), options);
+export const getMonthOccurrences = (anniversaries, month, options) => getOccurrences(anniversaries, `${month}-01`, lastDayOf(month), options);
 
 // 날짜별 기념일 이름 묶음 { '2026-12-20': ['엄마 생신'] } (달력 표시·목록 머리말)
 export const groupByDate = (occurrences) => occurrences.reduce((result, item) => {

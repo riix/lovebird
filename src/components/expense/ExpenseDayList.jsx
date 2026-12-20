@@ -4,7 +4,8 @@ import ConfirmDialog from '../common/ConfirmDialog.jsx';
 import CategoryIcon from './CategoryIcon.jsx';
 import { getCategory } from '../../constants/categories.js';
 import { formatCurrency } from '../../utils/currency.js';
-import { weekdayOf } from '../../utils/month.js';
+import { formatDay, localToday } from '../../utils/month.js';
+import { addDays } from '../../utils/anniversary.js';
 import { collapseOut, flashHighlight, prefersReducedMotion } from '../../utils/motion.js';
 import { isUsingKeyboard } from '../../hooks/useFocusReturn.js';
 
@@ -14,17 +15,11 @@ const formatMonthDay = (time) => {
   const day = new Date(time);
   return `${day.getUTCMonth() + 1}/${day.getUTCDate()}`;
 };
-const pad = (value) => String(value).padStart(2, '0');
-const localDate = (offset = 0) => {
-  const day = new Date();
-  day.setDate(day.getDate() + offset);
-  return `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`;
-};
 // 날짜 머리말: '12. 16(수)', 오늘·어제는 ' · 오늘' / ' · 어제'를 붙여요.
 const formatDayHeading = (date) => {
-  const weekday = weekdayOf(date);
-  const relative = date === localDate() ? '오늘' : date === localDate(-1) ? '어제' : '';
-  return { label: `${Number(date.slice(5, 7))}. ${Number(date.slice(8))}(${weekday})`, relative };
+  const today = localToday();
+  const relative = date === today ? '오늘' : date === addDays(today, -1) ? '어제' : '';
+  return { label: formatDay(date), relative };
 };
 
 // Label for the empty days between a newer and an older date group, or null when the days are consecutive.

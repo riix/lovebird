@@ -82,10 +82,6 @@ const Settings = ({ userEmail, household, me, partner, onProfileUpdated, onHouse
   const savedNickname = me?.nickname || '사용자';
   const savedHouseholdName = household?.name || '우리의 가계부';
 
-  useEffect(() => {
-    if (!editingHousehold) setHouseholdName(household?.name || '');
-  }, [household?.name, editingHousehold]);
-
   const saveHouseholdName = async (event) => {
     event.preventDefault();
     const next = householdName.trim();

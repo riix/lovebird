@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { getRevealRootMargin } from './revealRootMargin.js';
+import { prefersReducedMotion } from '../utils/motion.js';
 
 // 목록 안의 [data-reveal] 요소가 화면(하단 툴바가 있으면 툴바 위)에 들어오면 is-inview 클래스를 붙여 한 번만 떠오르게 해요.
 // 같은 순간 함께 들어온 요소는 0.06초 간격으로 차례로 나타나요.
@@ -11,8 +12,7 @@ const useRevealOnScroll = (deps = []) => {
     const root = ref.current;
     if (!root) return undefined;
     const pending = [...root.querySelectorAll('[data-reveal]:not(.is-inview)')];
-    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (reduceMotion || typeof IntersectionObserver === 'undefined') {
+    if (prefersReducedMotion() || typeof IntersectionObserver === 'undefined') {
       pending.forEach((node) => node.classList.add('is-inview'));
       return undefined;
     }

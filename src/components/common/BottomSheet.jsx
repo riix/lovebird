@@ -102,8 +102,8 @@ const BottomSheet = ({ className = '', labelledBy, dismissible = true, closeRef,
       const gap = 16;
       const box = body.getBoundingClientRect();
       const rect = field.getBoundingClientRect();
-      // 메모 자동완성처럼 칸 바로 아래 붙은 목록이 있으면 같이 보이게(넘치면 칸을 맨 위로).
-      const group = field.closest('.memo-autocomplete')?.getBoundingClientRect() || rect;
+      // 칸 바로 아래 붙은 목록(메모 자동완성 등)은 감싼 요소에 data-sheet-reveal을 달면 같이 보이게(넘치면 칸을 맨 위로).
+      const group = field.closest('[data-sheet-reveal]')?.getBoundingClientRect() || rect;
       let delta = 0;
       if (group.bottom > box.bottom - gap) delta = Math.min(group.bottom - (box.bottom - gap), rect.top - (box.top + gap));
       else if (rect.top < box.top + gap) delta = rect.top - (box.top + gap);

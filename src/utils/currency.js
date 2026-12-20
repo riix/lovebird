@@ -1,5 +1,5 @@
-export const formatCurrency = (amount) =>
-  new Intl.NumberFormat('ko-KR').format(amount);
+const wonFormat = new Intl.NumberFormat('ko-KR');
+export const formatCurrency = (amount) => wonFormat.format(amount);
 
 // 금액 입력 칸 값: 0이나 빈 값은 빈칸, 나머지는 '12,000'
 export const formatAmountField = (value) => (value ? formatCurrency(Number(value)) : '');

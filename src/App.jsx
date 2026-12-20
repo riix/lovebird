@@ -158,11 +158,14 @@ const App = () => {
       let dataPromise = null;
       const nextContext = await getMyHouseholdContext(userId, {
         onHousehold: (id) => {
-          dataPromise = runDueRecurring(id).catch(() => 0).then(() => Promise.all([
-            fetchExpenseRows(id),
-            listRecurringRules(id).catch(() => []),
+          // 기념일은 고정 지출 따라잡기와 상관없어 바로 받아요.
+          dataPromise = Promise.all([
+            runDueRecurring(id).catch(() => 0).then(() => Promise.all([
+              fetchExpenseRows(id),
+              listRecurringRules(id).catch(() => []),
+            ])),
             listAnniversaries(id).catch(() => []),
-          ]));
+          ]).then(([[rows, rules], days]) => [rows, rules, days]);
           // 가족 정보가 먼저 실패해도 '처리 안 된 거절' 경고가 나지 않게 해 둬요(아래에서 다시 기다려요).
           dataPromise.catch(() => {});
         },
@@ -178,7 +181,7 @@ const App = () => {
     } catch (err) {
       setContextError(friendlyMessage(err.message));
     }
-  }, [userId, notify]);
+  }, [userId]);
 
   useEffect(() => {
     loadWorkspace();
@@ -261,6 +264,8 @@ const App = () => {
     setRecurringRules(rules);
   };
 
+  const dropRule = (ruleId) => setRecurringRules((current) => current.filter((rule) => rule.id !== ruleId));
+
   // date(YYYY-MM-DD)를 주면 그 날짜로 새 지출 창을 열어요. 버튼 클릭 이벤트가 넘어와도 무시해요.
   const [dialogPrefill, setDialogPrefill] = useState(null);
   // 미니앱에서 열면 금액(계산기)이나 메모(사다리타기)·금액과 메모(회비 계산기)를 미리 채워요.
@@ -276,7 +281,7 @@ const App = () => {
       const ruleId = dialogExpense.recurring.id;
       if (!repeat) {
         await stopRecurring(ruleId);
-        setRecurringRules((current) => current.filter((rule) => rule.id !== ruleId));
+        dropRule(ruleId);
         notify('다음 기록부터 자동 기록하지 않아요.');
       } else {
         caughtUp = await updateRecurring(ruleId, {
@@ -314,7 +319,7 @@ const App = () => {
   const stopRecurringRule = async (ruleId) => {
     try {
       await stopRecurring(ruleId);
-      setRecurringRules((current) => current.filter((rule) => rule.id !== ruleId));
+      dropRule(ruleId);
       notify('다음 달부터 자동 기록하지 않아요.');
     } catch (err) {
       notify(friendlyMessage(err.message));
@@ -347,7 +352,7 @@ const App = () => {
       const target = expenses.find((expense) => expense.id === id);
       if (alsoStopRecurring && target?.recurring) {
         await stopRecurring(target.recurring.id);
-        setRecurringRules((current) => current.filter((rule) => rule.id !== target.recurring.id));
+        dropRule(target.recurring.id);
       }
       await removeExpense(id);
       await beforeRemove?.();
@@ -442,6 +447,12 @@ const App = () => {
   }
 
   const { household, me, partner } = householdContext;
+  // 대시보드와 지출 내역이 함께 받는 값
+  const listPageProps = {
+    expenses, plannedExpenses, anniversaries, showHolidays, household, me, partner,
+    onAddExpense: openNewExpense, onEditExpense: openEditExpense, onDeleteExpense: deleteExpense,
+    highlightId: freshExpenseId, onStopRecurring: stopRecurringRule,
+  };
 
   return (
     <>
@@ -452,39 +463,13 @@ const App = () => {
         <Route
           path="/"
           element={(
-            <Dashboard
-              expenses={expenses}
-              plannedExpenses={plannedExpenses}
-              anniversaries={anniversaries}
-              showHolidays={showHolidays}
-              household={household}
-              me={me}
-              partner={partner}
-              onAddExpense={openNewExpense}
-              onEditExpense={openEditExpense}
-              onDeleteExpense={deleteExpense}
-              highlightId={freshExpenseId}
-              onStopRecurring={stopRecurringRule}
-            />
+            <Dashboard {...listPageProps} />
           )}
         />
         <Route
           path="/expenses"
           element={(
-            <Expenses
-              expenses={expenses}
-              plannedExpenses={plannedExpenses}
-              anniversaries={anniversaries}
-              showHolidays={showHolidays}
-              household={household}
-              me={me}
-              partner={partner}
-              onAddExpense={openNewExpense}
-              onEditExpense={openEditExpense}
-              onDeleteExpense={deleteExpense}
-              highlightId={freshExpenseId}
-              onStopRecurring={stopRecurringRule}
-            />
+            <Expenses {...listPageProps} />
           )}
         />
         <Route path="/tools" element={<Tools household={household} me={me} partner={partner} />} />
@@ -514,20 +499,7 @@ const App = () => {
         <Route
           path="*"
           element={(
-            <Dashboard
-              expenses={expenses}
-              plannedExpenses={plannedExpenses}
-              anniversaries={anniversaries}
-              showHolidays={showHolidays}
-              household={household}
-              me={me}
-              partner={partner}
-              onAddExpense={openNewExpense}
-              onEditExpense={openEditExpense}
-              onDeleteExpense={deleteExpense}
-              highlightId={freshExpenseId}
-              onStopRecurring={stopRecurringRule}
-            />
+            <Dashboard {...listPageProps} />
           )}
         />
       </Routes>
