@@ -6,9 +6,9 @@
   &:focus-visible { outline-offset: 4px; border-radius: var(--radius-sm); }
   &:disabled { cursor: default; .tool-mark { opacity: .45; } b { color: var(--color-text-muted); } }
 }
-// 들어올 때 아이콘이 왼쪽부터 하나씩(.06초 간격) 아래에서 떠오르며 살짝 커졌다 자리 잡아요. 모션 줄이기는 한 번에 .2초 페이드(motion.less). 끝난 뒤엔 붙잡지 않아야(backwards) 누를 때 작아지는 효과(press.less)가 살아요.
-.tool-tile { animation: tool-tile-in .52s cubic-bezier(.3, 1.4, .55, 1) backwards; animation-delay: calc(var(--tile-order, 0) * 60ms); }
-@keyframes tool-tile-in { from { opacity: 0; transform: translateY(14px) scale(.86); } 45% { opacity: 1; } }
+// 들어올 때 아이콘이 왼쪽부터 하나씩(.06초 간격) 아래에서 페이드인+슬라이드업(크기 변화 없음, 12/20 사용자). 모션 줄이기는 한 번에 .2초 페이드(motion.less). 끝난 뒤엔 붙잡지 않아야(backwards) 누를 때 작아지는 효과(press.less)가 살아요.
+.tool-tile { animation: tool-tile-in .42s var(--ease-out) backwards; animation-delay: calc(var(--tile-order, 0) * 60ms); }
+@keyframes tool-tile-in { from { opacity: 0; transform: translateY(12px); } }
 .tool-mark { display: grid; width: 100%; max-width: var(--tool-mark-size); aspect-ratio: 1 / 1; place-items: center; border-radius: var(--tool-mark-radius); background: var(--tool-color); color: var(--color-on-strong); }
 .tool-tile.is-calculator { --tool-color: var(--color-primary); }
 .tool-tile.is-split { --tool-color: var(--color-partner); }
