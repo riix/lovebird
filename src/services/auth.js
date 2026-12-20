@@ -3,7 +3,7 @@ import { toAppError } from '../utils/errors.js';
 
 const translateAuthError = (error) => {
   const message = error?.message || '';
-  return message || '인증 처리 중 문제가 발생했습니다.';
+  return message || '로그인하다가 문제가 생겼어요. 다시 시도해 주세요.';
 };
 
 export const getSession = async () => {
@@ -47,7 +47,7 @@ export const updateProfileNickname = async (userId, nickname) => {
   const client = requireSupabase();
   const next = nickname.trim();
   if (!next || nicknameLength(next) > NICKNAME_MAX_LENGTH) {
-    throw new Error(`닉네임은 1자 이상 ${NICKNAME_MAX_LENGTH}자 이하로 입력해 주세요.`);
+    throw new Error(`이름은 1~${NICKNAME_MAX_LENGTH}자로 입력해 주세요.`);
   }
   const { data, error } = await client
     .from('profiles')

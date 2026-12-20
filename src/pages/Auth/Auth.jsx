@@ -29,7 +29,7 @@ const Auth = () => {
         </div>
         <div className="entry-header">
           <h1 id="auth-title">우리의 가계부에 들어가기</h1>
-          <p>각자 지출을 기록하고 한곳에서 차분히 살펴봐요.</p>
+          <p>둘이 쓴 돈을 함께 적고 함께 봐요.</p>
         </div>
 
         <button

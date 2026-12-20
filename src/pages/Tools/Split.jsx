@@ -170,13 +170,13 @@ const Split = ({ household, me, partner, onRecordAmount }) => {
           </section>
 
           <section className="split-section">
-            <div className="split-section-head"><h2>지출처</h2>{total > 0 && <span>총 {won(total)}</span>}</div>
+            <div className="split-section-head"><h2>쓴 곳</h2>{total > 0 && <span>총 {won(total)}</span>}</div>
             {places.map((place, i) => {
               const memberCount = people.filter((person) => !place.excluded.includes(person.id)).length;
               return (
                 <Collapse className="split-place" key={place.id} appear={ready} leaving={leaving.includes(place.id)} onLeft={() => { removePlace(place.id); left(place.id); }}>
                   <div className="split-place-head">
-                    <input className="text-input split-place-name" value={place.name} placeholder={`${i + 1}차`} aria-label={`${i + 1}번째 지출처 이름`} onChange={(event) => editPlace(place.id, { name: Array.from(event.target.value).slice(0, PLACE_MAX).join('') })} />
+                    <input className="text-input split-place-name" value={place.name} placeholder={`${i + 1}차`} aria-label={`${i + 1}번째 쓴 곳 이름`} onChange={(event) => editPlace(place.id, { name: Array.from(event.target.value).slice(0, PLACE_MAX).join('') })} />
                     {places.length - leavingPlaces > 1 && !leaving.includes(place.id) && <button type="button" className="split-remove" onClick={() => leave(place.id)} aria-label={`${placeName(place, i)} 지우기`}><Icon name="close" size={16} strokeWidth={2.2} /></button>}
                   </div>
                   <label className="split-amount">
@@ -190,7 +190,7 @@ const Split = ({ household, me, partner, onRecordAmount }) => {
                 </Collapse>
               );
             })}
-            <button type="button" className="split-add" onClick={addPlace}><Icon name="plus" size={16} strokeWidth={2.4} />지출처 추가</button>
+            <button type="button" className="split-add" onClick={addPlace}><Icon name="plus" size={16} strokeWidth={2.4} />쓴 곳 추가</button>
           </section>
 
           {total > 0 && (
@@ -235,7 +235,7 @@ const Split = ({ household, me, partner, onRecordAmount }) => {
           <p className="split-note">입력한 내용은 이 기기에만 저장돼요. 1인 몫은 10원 단위로 맞추고, 남는 차이는 낸 사람 몫에 더해요.</p>
         </div>
       </div>
-      {confirmReset && <ConfirmDialog title="초기화할까요?" message="입력한 사람과 지출처가 모두 지워지고, 이 기기에 저장된 내용도 함께 지워져요." confirmLabel="초기화" onCancel={() => setConfirmReset(false)} onConfirm={reset} />}
+      {confirmReset && <ConfirmDialog title="초기화할까요?" message="입력한 사람과 쓴 곳이 모두 지워지고, 이 기기에 저장된 내용도 함께 지워져요." confirmLabel="초기화" onCancel={() => setConfirmReset(false)} onConfirm={reset} />}
     </AppShell>
   );
 };

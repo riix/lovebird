@@ -55,7 +55,7 @@ const HouseholdSetup = ({ profile, initialError = '', onConnected, onNotify }) =
       if (window.location.search) {
         window.history.replaceState({}, '', window.location.pathname);
       }
-      onNotify?.('가계부에 참여했어요.');
+      onNotify?.('가계부에 들어왔어요.');
       await onConnected();
     } catch (err) {
       setError(friendlyMessage(err.message));
@@ -81,7 +81,7 @@ const HouseholdSetup = ({ profile, initialError = '', onConnected, onNotify }) =
         </div>
         <div className="entry-header">
           <h1 id="setup-title">{profile?.nickname || '사용자'}님, 가계부를 연결할까요?</h1>
-          <p>새 가계부를 시작하거나 상대방의 초대 코드로 함께할 수 있어요.</p>
+          <p>새 가계부를 만들거나, 상대방에게 받은 초대 코드로 들어갈 수 있어요.</p>
         </div>
 
         <div className="entry-tabs" role="tablist" aria-label="가계부 연결 방식">
@@ -135,7 +135,7 @@ const HouseholdSetup = ({ profile, initialError = '', onConnected, onNotify }) =
             />
             {error && <p className="form-error" role="alert">{error}</p>}
             <button className="button-primary entry-submit" type="submit" disabled={submitting}>
-              {submitting ? '연결 중…' : '초대 코드로 참여하기'}
+              {submitting ? '연결 중…' : '초대 코드로 들어가기'}
             </button>
           </form>
         )}

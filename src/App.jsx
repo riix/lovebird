@@ -280,7 +280,7 @@ const App = () => {
       setExpenses((current) => current.map((expense) => (expense.id === dialogExpense.id ? updated : expense)));
       if (repeat && !wasRecurring) caughtUp = await startRecurring(dialogExpense.id);
       if (!repeat && wasRecurring) await stopRecurring(dialogExpense.recurring.id);
-      notify(caughtUp ? `지출을 수정하고, 지난 반복일 ${caughtUp}건도 기록했어요.` : '지출 내역을 수정했어요.');
+      notify(caughtUp ? `지출을 고치고, 지난 반복일 ${caughtUp}건도 기록했어요.` : '지출을 고쳤어요.');
     } else {
       const created = await createExpense(
         { householdId: householdContext.household.id, userId, ...values },
@@ -334,7 +334,7 @@ const App = () => {
       }
       await removeExpense(id);
       setExpenses((current) => current.filter((expense) => expense.id !== id));
-      notify('지출 내역을 삭제했어요.');
+      notify('지출을 삭제했어요.');
     } catch (err) {
       notify(friendlyMessage(err.message));
     }
