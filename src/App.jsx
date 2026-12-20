@@ -11,15 +11,28 @@ const pageLoaders = {
   ladder: () => import('./pages/Tools/Ladder.jsx'),
   split: () => import('./pages/Tools/Split.jsx'),
 };
-const Expenses = lazy(pageLoaders.expenses);
-const Settings = lazy(pageLoaders.settings);
-const Tools = lazy(pageLoaders.tools);
-const Calculator = lazy(pageLoaders.calculator);
-const Ladder = lazy(pageLoaders.ladder);
-const Split = lazy(pageLoaders.split);
+// 새로 배포되면 예전 화면 코드 파일이 사라져 열어 둔 앱에서 받기가 실패할 수 있어요. 그럴 땐 한 번만 새로고침해요.
+const RELOAD_KEY = 'inko.chunkReload';
+const lazyPage = (load) => lazy(() => load().then((module) => {
+  try { window.sessionStorage.removeItem(RELOAD_KEY); } catch { /* 무시 */ }
+  return module;
+}).catch((error) => {
+  let reloaded = false;
+  try { reloaded = window.sessionStorage.getItem(RELOAD_KEY) === '1'; window.sessionStorage.setItem(RELOAD_KEY, '1'); } catch { /* 무시 */ }
+  if (!reloaded) { window.location.reload(); return new Promise(() => {}); }
+  throw error;
+}));
+const Expenses = lazyPage(pageLoaders.expenses);
+const Settings = lazyPage(pageLoaders.settings);
+const Tools = lazyPage(pageLoaders.tools);
+const Calculator = lazyPage(pageLoaders.calculator);
+const Ladder = lazyPage(pageLoaders.ladder);
+const Split = lazyPage(pageLoaders.split);
 const prefetchPages = () => Object.values(pageLoaders).forEach((load) => load().catch(() => {}));
 import Auth from './pages/Auth/Auth.jsx';
 import HouseholdSetup from './pages/Onboarding/HouseholdSetup.jsx';
+import LoadError from './pages/Onboarding/LoadError.jsx';
+import PageErrorBoundary from './components/common/PageErrorBoundary.jsx';
 import ExpenseDialog from './components/expense/ExpenseDialog.jsx';
 import Toast from './components/common/Toast.jsx';
 import { isSupabaseConfigured } from './lib/supabase.js';
@@ -44,6 +57,7 @@ import ScrollToTop from './components/common/ScrollToTop.jsx';
 import Splash from './components/common/Splash.jsx';
 import { getPlannedExpenses } from './utils/recurring.js';
 import { getCurrentMonth, getNextMonth, localToday } from './utils/month.js';
+import { friendlyMessage } from './utils/errors.js';
 
 const App = () => {
   const [session, setSession] = useState(null);
@@ -93,7 +107,7 @@ const App = () => {
         if (mounted) setSession(initialSession);
       })
       .catch((err) => {
-        if (mounted) notify(err.message);
+        if (mounted) notify(friendlyMessage(err.message));
       })
       .finally(() => {
         if (mounted) setAuthLoading(false);
@@ -147,8 +161,7 @@ const App = () => {
       setAnniversaries(days);
       setHouseholdContext(nextContext);
     } catch (err) {
-      setContextError(err.message);
-      notify(err.message);
+      setContextError(friendlyMessage(err.message));
     }
   }, [userId, notify]);
 
@@ -288,7 +301,7 @@ const App = () => {
       setRecurringRules((current) => current.filter((rule) => rule.id !== ruleId));
       notify('다음 달부터 자동 기록하지 않아요.');
     } catch (err) {
-      notify(err.message);
+      notify(friendlyMessage(err.message));
     }
   };
 
@@ -307,7 +320,7 @@ const App = () => {
       setExpenses((current) => current.map((expense) => (expense.anniversaryId === id ? { ...expense, anniversaryId: null } : expense)));
       notify('기념일을 지웠어요.');
     } catch (err) {
-      notify(err.message);
+      notify(friendlyMessage(err.message));
     }
   };
 
@@ -323,7 +336,7 @@ const App = () => {
       setExpenses((current) => current.filter((expense) => expense.id !== id));
       notify('지출 내역을 삭제했어요.');
     } catch (err) {
-      notify(err.message);
+      notify(friendlyMessage(err.message));
     }
   };
 
@@ -350,7 +363,7 @@ const App = () => {
       setDialogOpen(false);
       notify('로그아웃했어요.');
     } catch (err) {
-      notify(err.message);
+      notify(friendlyMessage(err.message));
     }
   };
 
@@ -386,6 +399,16 @@ const App = () => {
     );
   }
 
+  // 처음 불러오기가 실패했으면(네트워크 등) 연결 화면 대신 '다시 시도'를 보여줘요.
+  if (!householdContext && contextError) {
+    return (
+      <>
+        <LoadError message={contextError} onRetry={loadWorkspace} />
+        <Toast message={toast} />
+      </>
+    );
+  }
+
   if (!householdContext?.household) {
     return (
       <>
@@ -405,6 +428,7 @@ const App = () => {
   return (
     <>
       <ScrollToTop />
+      <PageErrorBoundary>
       <Suspense fallback={null}>
       <Routes>
         <Route
@@ -487,6 +511,7 @@ const App = () => {
         />
       </Routes>
       </Suspense>
+      </PageErrorBoundary>
       <ExpenseDialog
         open={dialogOpen}
         expense={dialogExpense}

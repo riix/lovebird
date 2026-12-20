@@ -10,6 +10,7 @@ import AnniversaryEditSheet from '../../components/anniversary/AnniversaryEditSh
 import { formatAnniversaryDate, formatDaysLeft, getOccurrences, addDays } from '../../utils/anniversary.js';
 import { formatWonApprox } from '../../utils/currency.js';
 import { localToday } from '../../utils/month.js';
+import { friendlyMessage } from '../../utils/errors.js';
 
 // 우리 가족 기념일(DESIGN.md 3.18): 두 사람 모두 등록·수정·삭제. 날짜순(1월부터), 다음에 돌아오는 날까지 남은 날.
 const AnniversarySection = ({ anniversaries, onSave, onDelete, showHolidays, onShowHolidaysChange }) => {
@@ -103,7 +104,7 @@ const Settings = ({ userEmail, household, me, partner, onProfileUpdated, onHouse
       setEditingHousehold(false);
       onNotify('가계부 이름을 바꿨어요.');
     } catch (err) {
-      onNotify(err.message);
+      onNotify(friendlyMessage(err.message));
     } finally {
       setSavingHousehold(false);
     }
@@ -123,7 +124,7 @@ const Settings = ({ userEmail, household, me, partner, onProfileUpdated, onHouse
       setEditing(false);
       onNotify('프로필을 저장했어요.');
     } catch (err) {
-      onNotify(err.message);
+      onNotify(friendlyMessage(err.message));
     } finally {
       setSavingProfile(false);
     }
@@ -136,7 +137,7 @@ const Settings = ({ userEmail, household, me, partner, onProfileUpdated, onHouse
       setInviteCode(code);
       onNotify('7일간 유효한 초대 코드를 만들었어요.');
     } catch (err) {
-      onNotify(err.message);
+      onNotify(friendlyMessage(err.message));
     } finally {
       setCreatingInvite(false);
     }

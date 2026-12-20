@@ -1,4 +1,5 @@
 import { requireSupabase } from '../lib/supabase.js';
+import { toAppError } from '../utils/errors.js';
 
 // 가족 기념일(가계부별, 부부 둘 다 등록·수정·삭제). DESIGN.md 3.18
 const COLUMNS = 'id, household_id, created_by, name, kind, month, day, is_lunar, expected_amount, created_at';
@@ -31,7 +32,7 @@ export const listAnniversaries = async (householdId) => {
     .eq('household_id', householdId)
     .order('month')
     .order('day');
-  if (error) throw new Error(error.message);
+  if (error) throw toAppError(error);
   return (data || []).map(toAnniversary);
 };
 
@@ -41,7 +42,7 @@ export const createAnniversary = async (householdId, values) => {
     .insert({ household_id: householdId, ...toRow(values) })
     .select(COLUMNS)
     .single();
-  if (error) throw new Error(error.message);
+  if (error) throw toAppError(error);
   return toAnniversary(data);
 };
 
@@ -52,11 +53,11 @@ export const updateAnniversary = async (id, values) => {
     .eq('id', id)
     .select(COLUMNS)
     .single();
-  if (error) throw new Error(error.message);
+  if (error) throw toAppError(error);
   return toAnniversary(data);
 };
 
 export const deleteAnniversary = async (id) => {
   const { error } = await requireSupabase().from('anniversaries').delete().eq('id', id);
-  if (error) throw new Error(error.message);
+  if (error) throw toAppError(error);
 };

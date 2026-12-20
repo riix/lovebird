@@ -7,6 +7,7 @@ import { createKoreanMatcher } from '../../utils/hangul.js';
 import { getExpenseDateRange } from '../../utils/month.js';
 import AnniversaryMark from '../anniversary/AnniversaryMark.jsx';
 import { getNearbyOccurrences } from '../../utils/anniversary.js';
+import { friendlyMessage } from '../../utils/errors.js';
 
 const today = () => {
   const now = new Date();
@@ -140,7 +141,7 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
     try {
       await onSave({ amount: value, category, memo: memo.trim(), date, repeat, anniversaryId });
     } catch (err) {
-      setError(err?.message || '저장에 실패했습니다.');
+      setError(friendlyMessage(err?.message) || '저장하지 못했어요.');
     } finally {
       setSaving(false);
     }

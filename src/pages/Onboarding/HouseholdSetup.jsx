@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { HOUSEHOLD_NAME_MAX_LENGTH, acceptHouseholdInvite, createHousehold } from '../../services/household.js';
 import { signOut } from '../../services/auth.js';
 import BrandMark from '../../components/common/BrandMark.jsx';
+import { friendlyMessage } from '../../utils/errors.js';
 
 const PENDING_INVITE_KEY = 'lovebird_pending_invite';
 
@@ -33,7 +34,7 @@ const HouseholdSetup = ({ profile, initialError = '', onConnected, onNotify }) =
       onNotify?.('새 가계부를 만들었어요.');
       await onConnected();
     } catch (err) {
-      setError(err.message);
+      setError(friendlyMessage(err.message));
     } finally {
       setSubmitting(false);
     }
@@ -57,7 +58,7 @@ const HouseholdSetup = ({ profile, initialError = '', onConnected, onNotify }) =
       onNotify?.('가계부에 참여했어요.');
       await onConnected();
     } catch (err) {
-      setError(err.message);
+      setError(friendlyMessage(err.message));
     } finally {
       setSubmitting(false);
     }
@@ -67,7 +68,7 @@ const HouseholdSetup = ({ profile, initialError = '', onConnected, onNotify }) =
     try {
       await signOut();
     } catch (err) {
-      setError(err.message);
+      setError(friendlyMessage(err.message));
     }
   };
 

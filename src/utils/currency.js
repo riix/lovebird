@@ -16,4 +16,9 @@ export const formatWonShort = (amount) => {
 };
 
 // 대략 금액: '98만 원'처럼 만 원 단위로 반올림(1만 원 미만은 그대로).
-export const formatWonApprox = (amount) => (amount < 10000 ? formatWon(Math.round(amount)) : `${formatCurrency(Math.round(amount / 10000))}만 원`);
+// 1억 원 이상은 '1.2억 원'.
+export const formatWonApprox = (amount) => {
+  if (amount < 10000) return formatWon(Math.round(amount));
+  if (amount < 100000000) return `${formatCurrency(Math.round(amount / 10000))}만 원`;
+  return `${Math.round(amount / 10000000) / 10}억 원`;
+};

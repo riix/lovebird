@@ -1,5 +1,6 @@
 import { requireSupabase, supabase } from '../lib/supabase.js';
 import { getCategory } from '../constants/categories.js';
+import { toAppError } from '../utils/errors.js';
 
 const formatTime = (isoString) => {
   if (!isoString) return '';
@@ -54,7 +55,7 @@ export const listExpenses = async (householdId, currentUserId, profilesById) => 
     ({ data, error } = await query());
   }
 
-  if (error) throw new Error(error.message);
+  if (error) throw toAppError(error);
   return (data || []).map((row) => formatExpenseRow(row, currentUserId, profilesById));
 };
 
@@ -78,7 +79,7 @@ export const createExpense = async ({ householdId, userId, amount, category, mem
     .select(columns())
     .single();
 
-  if (error) throw new Error(error.message);
+  if (error) throw toAppError(error);
   return formatExpenseRow(data, userId, profilesById);
 };
 
@@ -96,14 +97,14 @@ export const updateExpense = async (id, { amount, category, memo, date, annivers
     .select(columns())
     .single();
 
-  if (error) throw new Error(error.message);
+  if (error) throw toAppError(error);
   return formatExpenseRow(data, currentUserId, profilesById);
 };
 
 export const deleteExpense = async (id) => {
   const client = requireSupabase();
   const { error } = await client.from('expenses').delete().eq('id', id);
-  if (error) throw new Error(error.message);
+  if (error) throw toAppError(error);
 };
 
 // 고정 지출(매달 반복) 규칙. 켜진 것만 가져와요.
@@ -114,7 +115,7 @@ export const listRecurringRules = async (householdId) => {
     .select('id, user_id, amount, category, memo, day_of_month, last_month, active')
     .eq('household_id', householdId)
     .eq('active', true);
-  if (error) throw new Error(error.message);
+  if (error) throw toAppError(error);
   return (data || []).map((row) => ({
     id: row.id,
     userId: row.user_id,
@@ -129,7 +130,7 @@ export const listRecurringRules = async (householdId) => {
 // 내 지출을 매달 반복으로 켜요. 지난 반복일이 이미 지났으면 서버가 바로 기록하고 그 건수를 돌려줘요.
 export const startRecurring = async (expenseId) => {
   const { data, error } = await requireSupabase().rpc('start_recurring_expense', { p_expense_id: expenseId });
-  if (error) throw new Error(error.message);
+  if (error) throw toAppError(error);
   return data || 0;
 };
 
@@ -139,20 +140,20 @@ export const updateRecurring = async (ruleId, { amount, category, memo, day }) =
   const { data, error } = await requireSupabase().rpc('update_recurring_expense', {
     p_rule_id: ruleId, p_amount: amount, p_category: category, p_memo: (memo || '').trim(), p_day: day,
   });
-  if (error) throw new Error(error.message);
+  if (error) throw toAppError(error);
   return data || 0;
 };
 
 // 반복 끄기(부부 둘 다 가능). 이미 기록된 지출은 남아요.
 export const stopRecurring = async (ruleId) => {
   const { error } = await requireSupabase().rpc('stop_recurring_expense', { p_rule_id: ruleId });
-  if (error) throw new Error(error.message);
+  if (error) throw toAppError(error);
 };
 
 // 앱을 열 때 밀린 반복을 따라잡아요. 기록한 건수를 돌려줘요.
 export const runDueRecurring = async (householdId) => {
   const { data, error } = await requireSupabase().rpc('run_household_recurring_expenses', { p_household_id: householdId });
-  if (error) throw new Error(error.message);
+  if (error) throw toAppError(error);
   return data || 0;
 };
 
