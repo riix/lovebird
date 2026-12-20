@@ -199,14 +199,19 @@ const App = () => {
 
   useEffect(() => {
     if (!householdId || !userId) return undefined;
-    return subscribeToHouseholdChanges(householdId, {
-      onExpenseChange: async () => {
-        try {
-          const rows = await listExpenses(householdId, userId, profilesById);
-          setExpenses(rows);
-        } catch {
-          // Ignore transient realtime refresh errors
-        }
+    // 가져오기처럼 기록이 한꺼번에 많이 들어오면 알림이 건마다 와요. 알림이 잠깐 멈춘 뒤 한 번만 다시 받아요.
+    let expenseTimer = 0;
+    const unsubscribe = subscribeToHouseholdChanges(householdId, {
+      onExpenseChange: () => {
+        window.clearTimeout(expenseTimer);
+        expenseTimer = window.setTimeout(async () => {
+          try {
+            const rows = await listExpenses(householdId, userId, profilesById);
+            setExpenses(rows);
+          } catch {
+            // Ignore transient realtime refresh errors
+          }
+        }, 400);
       },
       onRecurringChange: async () => {
         try {
@@ -229,6 +234,7 @@ const App = () => {
         if (next?.name) handleHouseholdUpdated(next);
       },
     });
+    return () => { window.clearTimeout(expenseTimer); unsubscribe(); };
   }, [householdId, userId, profilesById, loadWorkspace, handleHouseholdUpdated]);
 
   // 지출마다 켜진 반복 규칙을 붙여요. isLatest: 그 반복의 가장 최근 항목(고치면 다음 달 값도 바뀜).
@@ -380,6 +386,12 @@ const App = () => {
     )));
   };
 
+  // 엑셀 기록 가져오기가 끝나면(중간에 멈췄어도 넣은 만큼) 목록을 다시 받아요.
+  const handleImported = (count, { partial = false } = {}) => {
+    refreshExpenses().catch(() => {});
+    if (!partial) notify(`${count.toLocaleString('ko-KR')}건을 가져왔어요.`);
+  };
+
   const handleSignOut = async () => {
     try {
       await signOut();
@@ -493,6 +505,8 @@ const App = () => {
               onShowHolidaysChange={setShowHolidays}
               onSignOut={handleSignOut}
               onNotify={notify}
+              expenses={expenseRows}
+              onImported={handleImported}
             />
           )}
         />

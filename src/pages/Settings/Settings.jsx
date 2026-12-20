@@ -7,6 +7,7 @@ import { HOUSEHOLD_NAME_MAX_LENGTH, createHouseholdInvite, renameHousehold } fro
 import Icon from '../../components/layout/Icon.jsx';
 import AnniversaryMark from '../../components/anniversary/AnniversaryMark.jsx';
 import AnniversaryEditSheet from '../../components/anniversary/AnniversaryEditSheet.jsx';
+import ImportSheet from '../../components/data/ImportSheet.jsx';
 import { formatAnniversaryDate, formatDaysLeft, getOccurrences, addDays } from '../../utils/anniversary.js';
 import { formatWonApprox } from '../../utils/currency.js';
 import { localToday } from '../../utils/month.js';
@@ -57,7 +58,25 @@ const AnniversarySection = ({ anniversaries, onSave, onDelete, showHolidays, onS
   );
 };
 
-const Settings = ({ userEmail, household, me, partner, onProfileUpdated, onHouseholdUpdated, onSignOut, onNotify, anniversaries = [], onSaveAnniversary, onDeleteAnniversary, showHolidays, onShowHolidaysChange }) => {
+// 엑셀 기록 가져오기(DESIGN.md 3.23): 흰 카드 한 줄 버튼 → 아래 시트.
+const ImportSection = ({ householdId, expenses, onImported }) => {
+  const [open, setOpen] = useState(false);
+  return (
+    <section className="settings-section" id="import">
+      <div className="settings-title">
+        <h2>기록 가져오기</h2>
+        <p>잉꼬에서 내보낸 엑셀 파일을 다시 올릴 수 있어요.</p>
+      </div>
+      <button type="button" className="settings-import-button" onClick={() => setOpen(true)}>
+        엑셀 파일에서 가져오기
+        <Icon name="chevronRight" size={16} strokeWidth={2.2} />
+      </button>
+      {open && <ImportSheet householdId={householdId} existingExpenses={expenses} onImported={onImported} onClose={() => setOpen(false)} />}
+    </section>
+  );
+};
+
+const Settings = ({ userEmail, household, me, partner, onProfileUpdated, onHouseholdUpdated, onSignOut, onNotify, anniversaries = [], onSaveAnniversary, onDeleteAnniversary, showHolidays, onShowHolidaysChange, expenses = [], onImported }) => {
   // 기념일 시트의 '기념일 관리'로 오면(#anniversaries) 그 섹션으로 내려가요.
   const { hash } = useLocation();
   useEffect(() => {
@@ -295,6 +314,8 @@ const Settings = ({ userEmail, household, me, partner, onProfileUpdated, onHouse
         </section>
 
         <AnniversarySection anniversaries={anniversaries} onSave={onSaveAnniversary} onDelete={onDeleteAnniversary} showHolidays={showHolidays} onShowHolidaysChange={onShowHolidaysChange} />
+
+        <ImportSection householdId={household?.id} expenses={expenses} onImported={onImported} />
 
         <section className="settings-section settings-account">
           <div className="settings-title">

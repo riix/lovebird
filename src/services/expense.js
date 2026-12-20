@@ -32,15 +32,23 @@ const formatExpenseRow = (row, currentUserId, profilesById = {}) => {
 const COLUMNS = 'id, household_id, user_id, amount, category, memo, expense_date, created_at, updated_at, recurring_id, anniversary_id';
 
 // 가계부의 지출을 최신순으로 받아요(이름 붙이기 전 원본 행). 앱을 열 때 가족 정보와 동시에 받으려고 나눠 두었어요.
+// 서버는 한 번에 1,000줄까지만 돌려줘요. 가져오기로 기록이 많아져도 빠짐없이 받도록 1,000줄씩 이어 받아요.
+const PAGE_SIZE = 1000;
 export const fetchExpenseRows = async (householdId) => {
-  const { data, error } = await requireSupabase()
-    .from('expenses')
-    .select(COLUMNS)
-    .eq('household_id', householdId)
-    .order('expense_date', { ascending: false })
-    .order('created_at', { ascending: false });
-  if (error) throw toAppError(error);
-  return data || [];
+  const rows = [];
+  for (let from = 0; ; from += PAGE_SIZE) {
+    const { data, error } = await requireSupabase()
+      .from('expenses')
+      .select(COLUMNS)
+      .eq('household_id', householdId)
+      .order('expense_date', { ascending: false })
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
+      .range(from, from + PAGE_SIZE - 1);
+    if (error) throw toAppError(error);
+    rows.push(...(data || []));
+    if (!data || data.length < PAGE_SIZE) return rows;
+  }
 };
 
 export const toExpenses = (rows, currentUserId, profilesById) => rows.map((row) => formatExpenseRow(row, currentUserId, profilesById));
@@ -95,6 +103,31 @@ export const deleteExpense = async (id) => {
   const client = requireSupabase();
   const { error } = await client.from('expenses').delete().eq('id', id);
   if (error) throw toAppError(error);
+};
+
+// 엑셀 기록 가져오기(DESIGN.md 3.23). 먼저 서버에 가져오기를 시작하고(연속 가져오기 제한을 서버가 세요),
+// 500건씩 나눠 보내요. 가계부와 기록한 사람은 서버가 '나'로 정해요.
+// 묶음 하나가 인터넷 문제로 실패하면 한 번 더 보내 봐요(서버가 같은 묶음은 두 번 넣지 않아요). 그래도 실패하면 그때까지 넣은 건수를 붙여 알려요.
+export const importExpenses = async (householdId, rows, { batchSize = 500, onProgress } = {}) => {
+  const client = requireSupabase();
+  const { data: importId, error: beginError } = await client.rpc('begin_expense_import', { p_household_id: householdId, p_count: rows.length });
+  if (beginError) throw toAppError(beginError);
+  let done = 0;
+  for (let from = 0; from < rows.length; from += batchSize) {
+    const batch = rows.slice(from, from + batchSize).map(({ date, amount, category, memo }) => ({ date, amount, category, memo }));
+    let result = await client.rpc('import_expense_batch', { p_import_id: importId, p_offset: from, p_rows: batch });
+    if (result.error && !/[가-힣]/.test(result.error.message || '')) {
+      result = await client.rpc('import_expense_batch', { p_import_id: importId, p_offset: from, p_rows: batch });
+    }
+    if (result.error) {
+      const error = toAppError(result.error);
+      error.imported = done;
+      throw error;
+    }
+    done += result.data || batch.length;
+    onProgress?.(done);
+  }
+  return done;
 };
 
 // 고정 지출(매달 반복) 규칙. 켜진 것만 가져와요.
