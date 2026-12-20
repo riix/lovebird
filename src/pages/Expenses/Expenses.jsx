@@ -171,15 +171,14 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
         <header className="page-header">
           <h1>지출 내역</h1>
           <div className="page-header-end">
-            {!searchOpen && (
-              <button ref={searchToggleRef} type="button" className="search-toggle" aria-label="메모로 찾기" onClick={openSearch}>
-                <Icon name="search" size={22} strokeWidth={2} />
-              </button>
-            )}
             {/* 찾는 중엔 모든 달에서 찾으니 월 이동은 자리만 두고 감춰요(머리말 높이가 흔들리지 않게). */}
             <div className={`month-nav-slot${searching ? ' is-hidden' : ''}`} aria-hidden={searching || undefined}>
               <MonthNav months={months} value={month} onChange={changeMonth} />
             </div>
+            {/* 검색 칸이 열려 있으면 돋보기는 자리만 남겨요(월 이동이 옆으로 밀리지 않게). */}
+            <button ref={searchToggleRef} type="button" className={`search-toggle${searchOpen ? ' is-hidden' : ''}`} aria-label="메모로 찾기" aria-hidden={searchOpen || undefined} tabIndex={searchOpen ? -1 : undefined} onClick={openSearch}>
+              <Icon name="search" size={22} strokeWidth={2} />
+            </button>
           </div>
         </header>
 
