@@ -64,3 +64,14 @@
   &:not(.is-inview) { opacity: 0; transform: translateY(12px); }
 }
 @media (prefers-reduced-motion: reduce) { .recent-days [data-reveal], .expense-history [data-reveal] { opacity: 1; transform: none; transition: none; } }
+
+// 좁은 휴대폰(380px 이하): 내 항목의 수정·삭제 버튼이 금액 칸을 넓혀 메모가 4~5자에서 잘렸어요.
+// 버튼을 메모·금액 아래 한 줄로 내려 메모가 금액 바로 앞까지 쓰게 해요.
+@media @narrow {
+  .history-row { display: grid; grid-template-columns: var(--icon-mark) minmax(0, 1fr) auto; column-gap: var(--space-3); row-gap: 0; }
+  .history-row > .category-mark { grid-row: 1 / span 2; }
+  .history-row .expense-main { grid-column: 2; grid-row: 1; }
+  .history-row .expense-side { display: contents; }
+  .history-row .expense-amount { grid-column: 3; grid-row: 1; align-self: start; }
+  .history-row .row-actions { grid-column: 2 / 4; grid-row: 2; justify-self: end; }
+}
