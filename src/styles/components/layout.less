@@ -33,6 +33,9 @@
   small { .ellipsis(); color: var(--color-text-muted); font-size: var(--font-size-sm); }
 }
 .side-nav { margin-top: var(--space-6); }
+// PC·태블릿 지출 기록 버튼: 사이드바 가계부 칸 아래 꽉 찬 초록 버튼(떠 있는 버튼은 숨김)
+.sidebar-add { width: 100%; min-height: var(--control-height); margin-top: var(--space-4); font-size: var(--font-size-md); }
+@media (min-width: 761px) { .add-expense { display: none; } }
 .nav-item-spaced { margin-top: var(--space-6); } // 설정은 기록 메뉴와 조금 떨어뜨려요(묶음 제목 없이)
 .nav-item { position: relative; display: flex; height: 44px; align-items: center; gap: var(--space-3); margin: var(--space-hair) 0; padding: 0 var(--space-3); border-radius: var(--radius-sm); color: var(--color-text-muted); font-size: var(--font-size-md); font-weight: var(--font-weight-medium);
   &:hover { background: var(--color-surface-muted); color: var(--color-text-strong); }

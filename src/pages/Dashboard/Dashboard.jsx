@@ -248,7 +248,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
   const partnerName = partner?.nickname || '상대방';
 
   return (
-    <AppShell household={household} me={me} partner={partner}>
+    <AppShell household={household} me={me} partner={partner} onAddExpense={onAddExpense}>
       <div className="dashboard is-split">
         {/* PC(넓은 화면)에서만 두 칸: 왼쪽 머리말·총액·달력, 오른쪽 지출 목록·어디에 썼을까요 */}
         <div className="split-main">

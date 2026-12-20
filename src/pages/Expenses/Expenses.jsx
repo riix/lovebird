@@ -122,7 +122,7 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
   const partnerName = partner?.nickname || '상대방';
 
   return (
-    <AppShell household={household} me={me} partner={partner}>
+    <AppShell household={household} me={me} partner={partner} onAddExpense={onAddExpense}>
       <div className="dashboard inner-page expenses-page is-split">
         {/* PC(넓은 화면)에서만 두 칸: 왼쪽(스크롤해도 붙어 있음) 월 이동·요약·필터·달력, 오른쪽 날짜별 목록 */}
         <div className="split-main">

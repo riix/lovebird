@@ -15,7 +15,7 @@ const BrandText = () => <span className="brand-text"><small>초간단 커플 공
 // 하단 메뉴 캡슐: 페이지마다 메뉴를 새로 그리니 직전 위치를 여기 기억해 두고, 거기서 새 탭으로 미끄러져 가요.
 const navPillMemory = {};
 
-const AppShell = ({ children, household, me, partner }) => {
+const AppShell = ({ children, household, me, partner, onAddExpense }) => {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const { containerRef: navRef, pillRef: navPillRef } = useSlidingPill({ target: 'a.is-active svg, a.is-active span', padX: 16, padY: 4, memory: navPillMemory, deps: [pathname] });
@@ -33,6 +33,8 @@ const AppShell = ({ children, household, me, partner }) => {
           <span className="household-avatars"><i>{myInitial}</i><i>{partnerInitial}</i></span>
           <span><b>{householdName}</b><small>{householdSubtitle}</small></span>
         </div>
+        {/* PC·태블릿: 지출 기록은 떠 있는 버튼 대신 사이드바 맨 위(본문 내용을 가리지 않게). 모바일은 떠 있는 버튼 그대로. */}
+        {onAddExpense && <button type="button" className="button-primary sidebar-add" onClick={() => onAddExpense()}><Icon name="plus" size={18} />지출 기록</button>}
         <nav className="side-nav" aria-label="주 메뉴">
           {navItems.map((item) => (
             <NavLink key={item.label} end={item.to === '/'} className={({ isActive }) => `nav-item${isActive ? ' is-active' : ''}`} to={item.to}>
