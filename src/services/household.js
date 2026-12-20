@@ -65,6 +65,7 @@ export const getMyHouseholdContext = async (userId, { onHousehold } = {}) => {
     profilesById,
     me,
     partner,
+    myJoinedAt: membership.joined_at,
   };
 };
 
@@ -110,4 +111,27 @@ export const renameHousehold = async (name) => {
   const { data, error } = await client.rpc('rename_household', { p_name: next });
   if (error) throw toAppError(error);
   return { id: data.id, name: data.name, created_by: data.created_by, created_at: data.created_at };
+};
+
+// 상대방이 탈퇴했다는 알림 중 아직 안 본 것(내가 들어온 뒤의 것만). 실패해도 화면은 열어요.
+export const listUnseenDepartures = async (householdId, sinceIso) => {
+  let query = requireSupabase()
+    .from('household_departures')
+    .select('id, nickname, kept_records, left_at')
+    .eq('household_id', householdId)
+    .is('seen_at', null)
+    .order('left_at', { ascending: false });
+  if (sinceIso) query = query.gt('left_at', sinceIso);
+  const { data, error } = await query;
+  if (error) throw toAppError(error);
+  return data || [];
+};
+
+export const markDeparturesSeen = async (ids) => {
+  if (!ids.length) return;
+  const { error } = await requireSupabase()
+    .from('household_departures')
+    .update({ seen_at: new Date().toISOString() })
+    .in('id', ids);
+  if (error) throw toAppError(error);
 };

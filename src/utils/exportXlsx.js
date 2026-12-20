@@ -41,7 +41,7 @@ export const buildExportRows = (rows, { names = {}, anniversaryNames = {} } = {}
   ...rows.map((row) => [
     { value: toExcelDate(row.expense_date), type: Date, format: 'yyyy-mm-dd' },
     text(formatTime(row.created_at)),
-    text(names[row.user_id] || '알 수 없음'),
+    text(row.user_id == null ? '탈퇴한 사람' : names[row.user_id] || '알 수 없음'),
     text(getCategory(row.category).label),
     text(row.memo),
     { value: Number(row.amount), type: Number, format: '#,##0' },

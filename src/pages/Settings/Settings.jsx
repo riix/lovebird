@@ -2,6 +2,7 @@ import { Fragment, lazy, Suspense, useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import AppShell from '../../components/layout/AppShell.jsx';
 import ConfirmDialog from '../../components/common/ConfirmDialog.jsx';
+import DeleteAccountDialog from '../../components/common/DeleteAccountDialog.jsx';
 import { NICKNAME_MAX_LENGTH, updateProfileNickname } from '../../services/auth.js';
 import { HOUSEHOLD_NAME_MAX_LENGTH, createHouseholdInvite, renameHousehold } from '../../services/household.js';
 import Icon from '../../components/layout/Icon.jsx';
@@ -70,7 +71,7 @@ const AnniversarySection = ({ anniversaries, onSave, onDelete, showHolidays, onS
   );
 };
 
-const Settings = ({ userEmail, household, me, partner, profilesById = {}, onProfileUpdated, onHouseholdUpdated, onSignOut, onNotify, anniversaries = [], onSaveAnniversary, onDeleteAnniversary, showHolidays, onShowHolidaysChange }) => {
+const Settings = ({ userEmail, household, me, partner, profilesById = {}, onProfileUpdated, onHouseholdUpdated, onSignOut, onDeleteAccount, onNotify, anniversaries = [], onSaveAnniversary, onDeleteAnniversary, showHolidays, onShowHolidaysChange }) => {
   // 기념일 시트의 '기념일 관리'로 오면(#anniversaries) 그 섹션으로 내려가요.
   const { hash } = useLocation();
   useEffect(() => {
@@ -80,6 +81,7 @@ const Settings = ({ userEmail, household, me, partner, profilesById = {}, onProf
   }, [hash]);
   const [nickname, setNickname] = useState(me?.nickname || '');
   const [confirmSignOut, setConfirmSignOut] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [editing, setEditing] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
   const [householdName, setHouseholdName] = useState(household?.name || '');
@@ -338,13 +340,11 @@ const Settings = ({ userEmail, household, me, partner, profilesById = {}, onProf
           )}
         </section>
 
-        <section className="settings-section settings-account">
-          <div className="settings-title">
-            <h2>계정</h2>
-          </div>
-          <button type="button" className="logout-button" onClick={() => setConfirmSignOut(true)}>
-            로그아웃
-          </button>
+        {/* 계정: 눈에 덜 띄게 작은 글자 링크 두 개(DESIGN.md 3.23) */}
+        <section className="settings-account" aria-label="계정">
+          <button type="button" className="account-link" onClick={() => setConfirmSignOut(true)}>로그아웃</button>
+          <span className="account-link-divider" aria-hidden="true" />
+          <button type="button" className="account-link" onClick={() => setConfirmDelete(true)}>탈퇴하기</button>
           {confirmSignOut && (
             <ConfirmDialog
               title="로그아웃할까요?"
@@ -352,6 +352,13 @@ const Settings = ({ userEmail, household, me, partner, profilesById = {}, onProf
               confirmLabel="로그아웃"
               onCancel={() => setConfirmSignOut(false)}
               onConfirm={() => { setConfirmSignOut(false); onSignOut(); }}
+            />
+          )}
+          {confirmDelete && (
+            <DeleteAccountDialog
+              partnerName={partner?.nickname || ''}
+              onCancel={() => setConfirmDelete(false)}
+              onConfirm={onDeleteAccount}
             />
           )}
         </section>
