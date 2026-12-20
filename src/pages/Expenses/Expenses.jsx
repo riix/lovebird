@@ -134,7 +134,7 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
         </header>
 
         <div className="expense-summary">
-          <div><span>{category === 'all' ? '필터 결과' : getCategory(category).label}</span><b>{count}<small>건</small></b></div>
+          <div><span>{category === 'all' ? '건수' : getCategory(category).label}</span><b>{count}<small>건</small></b></div>
           <div><span>{isPlanned ? '나갈 예정' : '지출 합계'}</span><b>{formatCurrency(total)}<small>원</small></b></div>
           <button className="button-primary compact-button" onClick={onAddExpense}><Icon name="plus" size={17} /> 추가</button>
         </div>
@@ -179,7 +179,6 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
             <ExpenseDayList days={days} dayNotes={dayAnniversaries} flat={sort === 'amount'} showGaps={!isPlanned} onEditExpense={onEditExpense} onDeleteExpense={onDeleteExpense} onStopRecurring={onStopRecurring} />
           ) : (
             <div className="empty-state">
-              <span className="empty-mark">○</span>
               {category === 'all' && person === 'all' ? (
                 <>
                   <h2>{isPlanned ? '나갈 예정인 고정 지출이 없어요' : `${Number(month.slice(5))}월 기록이 아직 없어요`}</h2>

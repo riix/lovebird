@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { animateSpring, createVelocityTracker, prefersReducedMotion, project, rubberband, SPRING } from '../../utils/motion.js';
 import { useBodyScrollLock } from '../../utils/scrollLock.js';
+import useFocusReturn from '../../hooks/useFocusReturn.js';
 
 const DRAG_START_PX = 6; // 이만큼 움직여야 끌기로 봐요(그 전엔 누르기)
 const FADE_MS = 200; // 모션 줄이기일 때 열고 닫는 페이드
@@ -73,6 +74,7 @@ const BottomSheet = ({ className = '', labelledBy, dismissible = true, closeRef,
   closeLatest.current = close;
 
   useBodyScrollLock();
+  useFocusReturn();
 
   useEffect(() => {
     // 처음 열릴 때만: 안에서 이미 포커스를 가져간 칸(예: 금액)이 없으면 닫기 버튼에.

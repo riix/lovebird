@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import useMediaQuery, { SPLIT_UP } from '../../hooks/useMediaQuery.js';
 import { Link } from 'react-router-dom';
 import AppShell from '../../components/layout/AppShell.jsx';
 import Icon from '../../components/layout/Icon.jsx';
@@ -174,6 +175,8 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
   }, [months.join(), month]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const isCurrentMonth = month === getCurrentMonth();
+  // PC 두 칸이면 왼쪽 칸이 비지 않게 달력을 늘 한 달 칸으로 펼쳐요(지출 내역 PC와 같음).
+  const isSplit = useMediaQuery(SPLIT_UP);
   // 가족 기념일(DESIGN.md 3.18): 이번 달 화면은 오늘부터 30일 안, 다른 달은 그 달 기념일. 달력·목록 머리말엔 그 날 이름.
   const today = localToday();
   const holidayOption = { holidays: showHolidays };
@@ -306,7 +309,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
             ) : (
               <Link className="total-person is-invite" to="/settings">
                 <span className="total-person-name"><i />상대방</span>
-                <span className="total-invite">초대하기 <Icon name="arrow" size={14} /></span>
+                <span className="total-invite">초대하기</span>
               </Link>
             )}
           </div>
@@ -316,7 +319,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
         <AnniversaryStrip occurrences={stripOccurrences} today={today} spending={spending} isEmpty={isCurrentMonth && !anniversaries.length} onOpen={() => setAnniversaryOpen(true)} />
 
         <section className="calendar-section" aria-label={`${monthLabel} 달력`}>
-          <MonthCalendar month={month} months={months} dateRange={getDataDateRange(expenses)} onMonthChange={changeMonth} dayTotals={dayTotals} dayPeople={dayPeople} plannedTotals={plannedTotals} dayAnniversaries={dayAnniversaries} selectedDate={selectedDate} onSelect={selectDate} />
+          <MonthCalendar alwaysExpanded={isSplit} month={month} months={months} dateRange={getDataDateRange(expenses)} onMonthChange={changeMonth} dayTotals={dayTotals} dayPeople={dayPeople} plannedTotals={plannedTotals} dayAnniversaries={dayAnniversaries} selectedDate={selectedDate} onSelect={selectDate} />
         </section>
         </div>
 
@@ -336,7 +339,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
         <section className="recent-section">
           <div className="section-heading">
             <h2>{selectedDate ? `${selectedLabel} 지출` : '최근 지출'}{selectedDate && dayAnniversaries[selectedDate] && <span className="section-anniversary"> · {dayAnniversaries[selectedDate].join(', ')}</span>}</h2>
-            <Link className="text-link" to="/expenses">전체 보기 <Icon name="arrow" size={16} /></Link>
+            <Link className="text-link" to="/expenses">전체 보기</Link>
           </div>
           {/* 날짜를 바꾸면 목록을 새로 그려 항목이 다시 차례로 떠오르게 해요. */}
           <div className="recent-days" key={selectedDate || 'recent'} ref={recentRef}>
@@ -368,7 +371,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
             </div>
             <div className="category-list">
               {categoryRows.map((category, index) => (
-                <button type="button" className="category-row" key={category.id} style={{ '--reveal-order': index }} onClick={() => setOpenCategory(category.id)} aria-haspopup="dialog">
+                <button type="button" className={`category-row${comparison.hasHistory ? '' : ' no-trend'}`} key={category.id} style={{ '--reveal-order': index }} onClick={() => setOpenCategory(category.id)} aria-haspopup="dialog">
                   <div className="category-main">
                     <div className="category-label"><span className="category-bullet" style={{ backgroundColor: category.color }} />{category.label}<b>{formatCurrency(category.amount)}원</b></div>
                     <div className="category-track"><span style={{ width: `${Math.max(8, (category.amount / maxCategory) * 100)}%`, backgroundColor: category.color }} /></div>
