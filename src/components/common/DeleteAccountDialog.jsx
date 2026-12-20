@@ -4,7 +4,7 @@ import useFocusReturn from '../../hooks/useFocusReturn.js';
 
 const CONFIRM_WORD = '탈퇴';
 
-// 회원 탈퇴 확인 창(DESIGN.md 3.22). '탈퇴'를 직접 입력해야 버튼이 눌려요.
+// 회원 탈퇴 확인 창(DESIGN.md 3.23). '탈퇴'를 직접 입력해야 버튼이 눌려요.
 // 함께 쓰는 가계부면 내 기록을 남길지(기본) 지울지 골라요. 혼자 쓰던 가계부는 가계부째 지워진다고 알려요.
 const DeleteAccountDialog = ({ partnerName, onCancel, onConfirm }) => {
   useBodyScrollLock();
