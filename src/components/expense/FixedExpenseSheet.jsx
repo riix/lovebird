@@ -12,7 +12,7 @@ const Row = ({ expense }) => {
   const item = getCategory(expense.category);
   const hasMemo = expense.merchant && expense.merchant !== item.label;
   return (
-    <article className={`history-row${expense.person === 'partner' ? ' is-partner' : ''}${expense.planned ? ' is-planned' : ''}`}>
+    <article className={`history-row${expense.person === 'partner' ? ' is-partner' : expense.person === 'gone' ? ' is-gone' : ''}${expense.planned ? ' is-planned' : ''}`}>
       <span className="category-mark" style={{ '--category-color': item.color }} title={item.label}><CategoryIcon name={item.icon} size={19} /></span>
       <div className="expense-main">
         <div className="expense-title"><b>{expense.merchant || item.label}</b></div>

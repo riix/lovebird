@@ -1,17 +1,20 @@
-import { useEffect, useState } from 'react';
+import { Fragment, lazy, Suspense, useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import AppShell from '../../components/layout/AppShell.jsx';
 import ConfirmDialog from '../../components/common/ConfirmDialog.jsx';
+import DeleteAccountDialog from '../../components/common/DeleteAccountDialog.jsx';
 import { NICKNAME_MAX_LENGTH, updateProfileNickname } from '../../services/auth.js';
 import { HOUSEHOLD_NAME_MAX_LENGTH, createHouseholdInvite, renameHousehold } from '../../services/household.js';
 import Icon from '../../components/layout/Icon.jsx';
 import AnniversaryMark from '../../components/anniversary/AnniversaryMark.jsx';
 import AnniversaryEditSheet from '../../components/anniversary/AnniversaryEditSheet.jsx';
-import ImportSheet from '../../components/data/ImportSheet.jsx';
-import { formatAnniversaryDate, formatDaysLeft, getOccurrences, addDays } from '../../utils/anniversary.js';
+import { formatAnniversaryDate, formatMonthDay, formatDaysLeft, getOccurrences, addDays } from '../../utils/anniversary.js';
 import { formatWonApprox } from '../../utils/currency.js';
 import { localToday } from '../../utils/month.js';
 import { friendlyMessage } from '../../utils/errors.js';
+
+const ExportSheet = lazy(() => import('../../components/settings/ExportSheet.jsx'));
+const ImportSheet = lazy(() => import('../../components/data/ImportSheet.jsx'));
 
 // 우리 가족 기념일(DESIGN.md 3.18): 두 사람 모두 등록·수정·삭제. 날짜순(1월부터), 다음에 돌아오는 날까지 남은 날.
 const AnniversarySection = ({ anniversaries, onSave, onDelete, showHolidays, onShowHolidaysChange }) => {
@@ -19,6 +22,10 @@ const AnniversarySection = ({ anniversaries, onSave, onDelete, showHolidays, onS
   const today = localToday();
   const nextDates = Object.fromEntries(getOccurrences(anniversaries, today, addDays(today, 400), { holidays: false })
     .reverse().map((item) => [item.id, item.date]));
+  // 음력 기념일은 올해 양력 날짜도 함께(지났어도 올해 날짜). 음 11·12월은 한 해에 두 번 올 수 있어서 늦은 쪽(올해 음력의 날).
+  const year = today.slice(0, 4);
+  const thisYearDates = Object.fromEntries(getOccurrences(anniversaries.filter((item) => item.isLunar), `${year}-01-01`, `${year}-12-31`, { holidays: false })
+    .map((item) => [item.id, item.date]));
   return (
     <section className="settings-section" id="anniversaries">
       <div className="settings-title">
@@ -31,7 +38,14 @@ const AnniversarySection = ({ anniversaries, onSave, onDelete, showHolidays, onS
             <AnniversaryMark kind={item.kind} size={36} />
             <span className="anniversary-item-main">
               <b>{item.name}</b>
-              <span>{formatAnniversaryDate(item)}{nextDates[item.id] && ` · ${formatDaysLeft(nextDates[item.id], today)}`}</span>
+              <span>
+                {/* 좁은 화면에선 날짜 중간이 아니라 ' · ' 사이에서만 줄을 바꿔요. */}
+                {[
+                  formatAnniversaryDate(item),
+                  thisYearDates[item.id] && `올해 ${formatMonthDay(thisYearDates[item.id])}`,
+                  nextDates[item.id] && formatDaysLeft(nextDates[item.id], today),
+                ].filter(Boolean).map((text, index) => <Fragment key={index}>{index > 0 && ' · '}<span>{text}</span></Fragment>)}
+              </span>
             </span>
             {item.expectedAmount > 0 && <small>예상 {formatWonApprox(item.expectedAmount)}</small>}
             <Icon name="chevronRight" size={16} strokeWidth={2.2} />
@@ -58,25 +72,7 @@ const AnniversarySection = ({ anniversaries, onSave, onDelete, showHolidays, onS
   );
 };
 
-// 엑셀 기록 가져오기(DESIGN.md 3.23): 흰 카드 한 줄 버튼 → 아래 시트.
-const ImportSection = ({ householdId, expenses, onImported }) => {
-  const [open, setOpen] = useState(false);
-  return (
-    <section className="settings-section" id="import">
-      <div className="settings-title">
-        <h2>기록 가져오기</h2>
-        <p>잉꼬에서 내보낸 엑셀 파일을 다시 올릴 수 있어요.</p>
-      </div>
-      <button type="button" className="settings-import-button" onClick={() => setOpen(true)}>
-        엑셀 파일에서 가져오기
-        <Icon name="chevronRight" size={16} strokeWidth={2.2} />
-      </button>
-      {open && <ImportSheet householdId={householdId} existingExpenses={expenses} onImported={onImported} onClose={() => setOpen(false)} />}
-    </section>
-  );
-};
-
-const Settings = ({ userEmail, household, me, partner, onProfileUpdated, onHouseholdUpdated, onSignOut, onNotify, anniversaries = [], onSaveAnniversary, onDeleteAnniversary, showHolidays, onShowHolidaysChange, expenses = [], onImported }) => {
+const Settings = ({ userEmail, household, me, partner, profilesById = {}, onProfileUpdated, onHouseholdUpdated, onSignOut, onDeleteAccount, onNotify, anniversaries = [], onSaveAnniversary, onDeleteAnniversary, showHolidays, onShowHolidaysChange, expenses = [], onImported }) => {
   // 기념일 시트의 '기념일 관리'로 오면(#anniversaries) 그 섹션으로 내려가요.
   const { hash } = useLocation();
   useEffect(() => {
@@ -86,6 +82,7 @@ const Settings = ({ userEmail, household, me, partner, onProfileUpdated, onHouse
   }, [hash]);
   const [nickname, setNickname] = useState(me?.nickname || '');
   const [confirmSignOut, setConfirmSignOut] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [editing, setEditing] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
   const [householdName, setHouseholdName] = useState(household?.name || '');
@@ -93,6 +90,8 @@ const Settings = ({ userEmail, household, me, partner, onProfileUpdated, onHouse
   const [savingHousehold, setSavingHousehold] = useState(false);
   const [inviteCode, setInviteCode] = useState('');
   const [creatingInvite, setCreatingInvite] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [importing, setImporting] = useState(false);
 
   useEffect(() => {
     setNickname(me?.nickname || '');
@@ -166,6 +165,13 @@ const Settings = ({ userEmail, household, me, partner, onProfileUpdated, onHouse
       onNotify('복사하지 못했어요. 길게 눌러 직접 복사해 주세요.');
     }
   };
+
+  // 파일의 '기록한 사람' 이름. 가계부를 떠난 사람도 프로필이 남아 있으면 그 이름으로.
+  const exportNames = Object.fromEntries([
+    ...Object.entries(profilesById).map(([id, profile]) => [id, profile?.nickname]),
+    ...(me?.id ? [[me.id, savedNickname]] : []),
+    ...(partner?.id ? [[partner.id, partner.nickname]] : []),
+  ].filter(([, name]) => name));
 
   const inviteUrl = inviteCode ? `${window.location.origin}/?invite=${inviteCode}` : '';
 
@@ -315,15 +321,37 @@ const Settings = ({ userEmail, household, me, partner, onProfileUpdated, onHouse
 
         <AnniversarySection anniversaries={anniversaries} onSave={onSaveAnniversary} onDelete={onDeleteAnniversary} showHolidays={showHolidays} onShowHolidaysChange={onShowHolidaysChange} />
 
-        <ImportSection householdId={household?.id} expenses={expenses} onImported={onImported} />
-
-        <section className="settings-section settings-account">
+        <section className="settings-section">
           <div className="settings-title">
-            <h2>계정</h2>
+            <h2>내 기록</h2>
           </div>
-          <button type="button" className="logout-button" onClick={() => setConfirmSignOut(true)}>
-            로그아웃
+          <button type="button" className="settings-row" onClick={() => setExporting(true)}>
+            내 기록 내보내기
+            <Icon name="chevronRight" size={16} strokeWidth={2.2} />
           </button>
+          <button type="button" className="settings-row" onClick={() => setImporting(true)}>
+            엑셀 파일에서 가져오기
+            <Icon name="chevronRight" size={16} strokeWidth={2.2} />
+          </button>
+          {importing && <Suspense fallback={null}><ImportSheet householdId={household?.id} existingExpenses={expenses} onImported={onImported} onClose={() => setImporting(false)} /></Suspense>}
+          {exporting && (
+            <Suspense fallback={null}>
+              <ExportSheet
+                householdId={household?.id}
+                names={exportNames}
+                anniversaryNames={Object.fromEntries(anniversaries.map((item) => [item.id, item.name]))}
+                onNotify={onNotify}
+                onClose={() => setExporting(false)}
+              />
+            </Suspense>
+          )}
+        </section>
+
+        {/* 계정: 눈에 덜 띄게 작은 글자 링크 두 개(DESIGN.md 3.23) */}
+        <section className="settings-account" aria-label="계정">
+          <button type="button" className="account-link" onClick={() => setConfirmSignOut(true)}>로그아웃</button>
+          <span className="account-link-divider" aria-hidden="true" />
+          <button type="button" className="account-link" onClick={() => setConfirmDelete(true)}>탈퇴하기</button>
           {confirmSignOut && (
             <ConfirmDialog
               title="로그아웃할까요?"
@@ -331,6 +359,13 @@ const Settings = ({ userEmail, household, me, partner, onProfileUpdated, onHouse
               confirmLabel="로그아웃"
               onCancel={() => setConfirmSignOut(false)}
               onConfirm={() => { setConfirmSignOut(false); onSignOut(); }}
+            />
+          )}
+          {confirmDelete && (
+            <DeleteAccountDialog
+              partnerName={partner?.nickname || ''}
+              onCancel={() => setConfirmDelete(false)}
+              onConfirm={onDeleteAccount}
             />
           )}
         </section>

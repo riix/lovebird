@@ -26,6 +26,7 @@
 // 이름은 글자 흐름 그대로(inline-flex면 빈 점이 기준선이 되어 이름만 아래로 내려가요), 점만 글자 가운데 높이로
 .expense-person { i { display: inline-block; width: 6px; height: 6px; margin-right: var(--space-1); border-radius: 50%; background: var(--color-me); vertical-align: .2em; } }
 .history-row.is-partner .expense-person i { background: var(--color-partner); }
+.history-row.is-gone .expense-person i { background: var(--color-text-faint); }
 .expense-side { display: flex; flex: 0 0 auto; flex-direction: column; align-items: flex-end; gap: var(--space-hair); }
 .expense-amount { color: var(--color-text-strong); font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); .tnum(); line-height: var(--leading-normal); small { padding-left: 1px; font-size: inherit; font-weight: var(--font-weight-regular); } }
 .row-actions { display: flex; gap: var(--space-2); margin: calc(-1 * var(--space-1)) calc(-1 * var(--space-2)) calc(-1 * var(--space-1)) 0; // 버튼은 키우되 줄 높이는 그대로

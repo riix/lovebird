@@ -57,6 +57,8 @@ const solarDate = (year, month, day) => {
 };
 
 export const formatAnniversaryDate = ({ month, day, isLunar }) => `${isLunar ? '음력 ' : ''}${month}월 ${day}일`;
+// 'YYYY-MM-DD' → '4월 2일'
+export const formatMonthDay = (date) => `${Number(date.slice(5, 7))}월 ${Number(date.slice(8, 10))}일`;
 export const formatLunarShort = ({ month, day }) => `음 ${month}.${day}`;
 
 // from~to(YYYY-MM-DD, 포함) 사이에 돌아오는 기념일. 날짜순.

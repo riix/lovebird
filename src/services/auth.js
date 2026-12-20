@@ -58,3 +58,13 @@ export const updateProfileNickname = async (userId, nickname) => {
   if (error) throw toAppError(error);
   return data;
 };
+
+// 회원 탈퇴(DESIGN.md 3.23): 서버 함수가 지금 로그인한 본인만 지워요(계정·Google 연결·로그인 세션까지).
+// keepRecords: 함께 쓰는 가계부에 내 기록을 '탈퇴한 사람'으로 남길지. 혼자 쓰던 가계부는 가계부째 지워져요.
+export const deleteMyAccount = async (keepRecords) => {
+  const client = requireSupabase();
+  const { error } = await client.rpc('delete_my_account', { p_keep_records: Boolean(keepRecords) });
+  if (error) throw toAppError(error);
+  // 서버의 세션은 이미 지워졌으니 이 기기의 로그인 정보만 지워요.
+  await client.auth.signOut({ scope: 'local' }).catch(() => {});
+};

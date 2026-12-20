@@ -32,8 +32,5 @@
 .import-empty { padding: var(--space-4) 0; color: var(--color-text-muted); font-size: var(--font-size-sm); text-align: center; }
 .import-actions { flex: 0 0 auto; padding-top: var(--space-4); .button-primary { width: 100%; .tnum(); } }
 
-// 설정의 가져오기 버튼: 로그아웃 줄과 같은 모양의 흰 카드 한 줄
-.settings-import-button { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: var(--space-3); .card(); padding-top: var(--space-4); padding-bottom: var(--space-4); border: 0; color: var(--color-text-strong); cursor: pointer; font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); text-align: left;
-  &:hover { background: var(--color-surface-pressed); }
-  svg { color: var(--color-text-faint); }
-}
+// 설정 '내 기록' 카드 두 줄(내보내기·가져오기) 사이
+.settings-row + .settings-row { margin-top: var(--space-2); }
