@@ -117,7 +117,7 @@ const NextFixed = ({ next, count, onOpen }) => (
 const UPCOMING_DAYS = 30; // 이번 달 화면의 기념일 줄: 오늘부터 30일 안
 const SHEET_DAYS = 365; // 이번 달 화면의 기념일 시트: 앞으로 1년
 
-const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = [], showHolidays = true, household, me, partner, onAddExpense, onEditExpense, onDeleteExpense, onStopRecurring }) => {
+const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = [], showHolidays = true, household, me, partner, onAddExpense, onEditExpense, onDeleteExpense, onStopRecurring, highlightId }) => {
   const [month, setMonth] = useState(getCurrentMonth);
   const [selectedDate, setSelectedDate] = useState(null);
   const [fixedOpen, setFixedOpen] = useState(false);
@@ -335,7 +335,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
           </div>
           {/* 날짜를 바꾸면 목록을 새로 그려 항목이 다시 차례로 떠오르게 해요. */}
           <div className="recent-days" key={selectedDate || 'recent'} ref={recentRef}>
-            <ExpenseDayList days={Object.entries(listedDays)} dayTotals={dayTotals} dayNotes={dayAnniversaries} onEditExpense={onEditExpense} onDeleteExpense={onDeleteExpense} onStopRecurring={onStopRecurring} />
+            <ExpenseDayList highlightId={highlightId} days={Object.entries(listedDays)} dayTotals={dayTotals} dayNotes={dayAnniversaries} onEditExpense={onEditExpense} onDeleteExpense={onDeleteExpense} onStopRecurring={onStopRecurring} />
             {!listed.length && (selectedDate ? (
               <div className="dashboard-empty" data-reveal>
                 <p>{selectedLabel} ({formatWeekday(selectedDate).slice(0, 1)}) 에는 지출이 없어요</p>

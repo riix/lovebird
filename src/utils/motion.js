@@ -81,3 +81,45 @@ export const createVelocityTracker = () => {
 export const fadeReset = (node) => {
   node?.animate?.([{ opacity: 1 }, { opacity: 0.2, offset: 0.35 }, { opacity: 1 }], { duration: 380, easing: 'ease-out' });
 };
+
+// 지운 항목이 눈앞에서 사라지기(DESIGN.md 3.6): 그 자리에서 옅어지며 살짝 줄어들고(.18초),
+// 이어서 높이가 접혀 아래 항목들이 부드럽게 올라와 빈자리를 채워요(.28초). 끝나면 resolve.
+// 모션 줄이기면 접힘 없이 .2초 페이드만. 끝난 모습을 유지(fill: forwards)해 목록에서 빠질 때 다시 깜빡이지 않아요.
+export const collapseOut = async (node) => {
+  if (!node?.animate) return;
+  if (prefersReducedMotion()) {
+    await node.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: 'ease-in', fill: 'forwards' }).finished.catch(() => {});
+    return;
+  }
+  await node.animate(
+    [{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(.96)' }],
+    { duration: 180, easing: 'cubic-bezier(.4, 0, 1, 1)', fill: 'forwards' },
+  ).finished.catch(() => {});
+  const style = getComputedStyle(node);
+  node.style.overflow = 'hidden';
+  await node.animate(
+    [
+      { height: `${node.offsetHeight}px`, minHeight: '0px', paddingTop: style.paddingTop, paddingBottom: style.paddingBottom, borderTopWidth: style.borderTopWidth },
+      { height: '0px', minHeight: '0px', paddingTop: '0px', paddingBottom: '0px', borderTopWidth: '0px' },
+    ],
+    { duration: 280, easing: 'cubic-bezier(.22, .7, .25, 1)', fill: 'forwards' },
+  ).finished.catch(() => {});
+};
+
+// 새로 기록한 항목 강조(DESIGN.md 3.6): 옅은 초록 바탕이 잠깐 비쳤다가 원래대로 돌아와요(1.6초). 페이드라 모션 줄이기에서도 그대로.
+export const flashHighlight = (node) => {
+  if (!node?.animate) return;
+  // 항목은 좌우 여백이 없어서, 같은 색 그림자를 8px 퍼뜨려 글자 둘레에 여유를 줘요.
+  const soft = getComputedStyle(node).getPropertyValue('--color-primary-soft').trim() || '#e3f2ea';
+  const clear = 'rgba(227, 242, 234, 0)';
+  const lit = { backgroundColor: soft, boxShadow: `0 0 0 8px ${soft}` };
+  node.animate(
+    [
+      { backgroundColor: clear, boxShadow: `0 0 0 8px ${clear}`, borderRadius: '8px' },
+      { ...lit, borderRadius: '8px', offset: 0.15 },
+      { ...lit, borderRadius: '8px', offset: 0.55 },
+      { backgroundColor: clear, boxShadow: `0 0 0 8px ${clear}`, borderRadius: '8px' },
+    ],
+    { duration: 1600, easing: 'ease-out' },
+  );
+};

@@ -6,6 +6,7 @@ if (typeof window !== 'undefined') {
   window.addEventListener('keydown', (event) => { if (!event.metaKey && !event.altKey && !event.ctrlKey) usingKeyboard = true; }, true);
   window.addEventListener('pointerdown', () => { usingKeyboard = false; }, true);
 }
+export const isUsingKeyboard = () => usingKeyboard;
 
 // 시트·확인 창을 키보드로 열었을 때만, 닫히면 열기 전에 누르던 버튼으로 포커스를 돌려줘요(키보드로 쓰던 자리를 잃지 않게).
 // 손가락·마우스로 열었으면 아무것도 하지 않아요(휴대폰에서 포커스가 스크롤·눌림 표시를 건드리지 않게).
