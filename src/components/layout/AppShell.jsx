@@ -47,7 +47,7 @@ const AppShell = ({ children, household, me, partner }) => {
           <NavLink className={({ isActive }) => `nav-item${isActive ? ' is-active' : ''}`} to="/settings"><Icon name="settings" /><span>설정</span></NavLink>
         </nav>
         <div className="sidebar-bottom">
-          <div className="privacy-note"><span className="privacy-lock">✓</span><span>각자 기록하고<br />서로 편하게 확인해요</span></div>
+          <div className="privacy-note"><span className="privacy-lock">✓</span><span>함께 적고<br />함께 봐요</span></div>
           <button type="button" className="profile-button" onClick={() => navigate('/settings')}>
             <span className="avatar avatar-me">{myInitial}</span>
             <span><b>{myName}</b><small>개인 설정</small></span>

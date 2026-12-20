@@ -92,7 +92,7 @@ const STALE_RECORD_DAYS = 3;
 const LONG_AMOUNT = 100000000;
 // 각자 칸 막대 아래: 마지막 기록 후 지난 날(3일 이상이면 강조), 기록이 없으면 시작 안내.
 const RecordAge = ({ days }) => {
-  if (days === null) return <span className="total-person-age">지출 기록을 시작해보세요</span>;
+  if (days === null) return <span className="total-person-age">아직 기록이 없어요</span>;
   if (days === 0) return <span className="total-person-age">오늘 기록했어요</span>;
   if (days === 1) return <span className="total-person-age">어제 기록했어요</span>;
   if (days >= STALE_RECORD_DAYS) return <span className="total-person-age is-stale">기록한 지 {days}일이나 지났어요</span>;
@@ -339,7 +339,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
                 <p>{selectedLabel} ({formatWeekday(selectedDate).slice(0, 1)}) 에는 지출이 없어요</p>
                 {canAddOnSelected && <button type="button" className="text-link" onClick={() => onAddExpense(selectedDate)}>지출 기록하기</button>}
               </div>
-            ) : <p className="dashboard-empty" data-reveal>이 달에는 아직 기록된 지출이 없어요.</p>)}
+            ) : <p className="dashboard-empty" data-reveal>이 달에는 아직 기록이 없어요.</p>)}
             {canAddOnSelected && listed.length > 0 && (
               <div className="recent-add" data-reveal>
                 <button type="button" className="text-link" onClick={() => onAddExpense(selectedDate)}>{selectedLabel} 지출 추가하기</button>
@@ -365,7 +365,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
                   <span className="category-row-chevron" aria-hidden="true"><Icon name="chevronRight" size={16} strokeWidth={2.2} /></span>
                 </button>
               ))}
-              {!categoryRows.length && <p className="dashboard-empty">카테고리별 지출이 표시됩니다.</p>}
+              {!categoryRows.length && <p className="dashboard-empty">지출을 기록하면 어디에 썼는지 여기에 보여요.</p>}
             </div>
           </section>
         </>

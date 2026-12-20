@@ -173,7 +173,7 @@ const ExpenseDayList = ({ days, dayTotals = {}, dayNotes = {}, showGaps = false,
       {deleteTarget && (deleteTarget.recurring ? (
         <ConfirmDialog
           title="이 지출만 지울까요, 반복도 끌까요?"
-          message="반복을 끄면 다음 달부터 자동 기록하지 않아요. 삭제한 기록은 복구할 수 없어요."
+          message="반복을 끄면 다음 달부터 자동 기록하지 않아요. 삭제한 기록은 되돌릴 수 없어요."
           extraLabel="이 지출만"
           onExtra={() => handleConfirmDelete(false)}
           confirmLabel="반복도 끄기"
@@ -183,7 +183,7 @@ const ExpenseDayList = ({ days, dayTotals = {}, dayNotes = {}, showGaps = false,
       ) : (
         <ConfirmDialog
           title="이 지출을 삭제할까요?"
-          message="삭제한 기록은 복구할 수 없습니다."
+          message="삭제한 기록은 되돌릴 수 없어요."
           onCancel={() => { if (!deleting) setDeleteTarget(null); }}
           onConfirm={() => handleConfirmDelete(false)}
         />

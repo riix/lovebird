@@ -99,7 +99,7 @@ const AnniversaryEditSheet = ({ anniversary, onSave, onDelete, onClose }) => {
             </div>
             <div className="expense-sheet-actions anniversary-actions">
               {anniversary && <button type="button" className="button-secondary" onClick={() => setConfirmDelete(true)} disabled={saving}>삭제</button>}
-              <button className="button-primary" type="submit" disabled={saving}>{saving ? '저장 중…' : anniversary ? '수정 저장' : '등록하기'}</button>
+              <button className="button-primary" type="submit" disabled={saving}>{saving ? '저장 중…' : anniversary ? '고친 내용 저장' : '등록하기'}</button>
             </div>
           </form>
           {confirmDelete && (

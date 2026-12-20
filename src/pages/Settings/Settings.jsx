@@ -114,7 +114,7 @@ const Settings = ({ userEmail, household, me, partner, onProfileUpdated, onHouse
     event.preventDefault();
     const next = nickname.trim();
     if (!next) {
-      onNotify('닉네임을 입력해 주세요.');
+      onNotify('이름을 입력해 주세요.');
       return;
     }
     setSavingProfile(true);
@@ -122,7 +122,7 @@ const Settings = ({ userEmail, household, me, partner, onProfileUpdated, onHouse
       const updated = await updateProfileNickname(me.id, next);
       onProfileUpdated(updated);
       setEditing(false);
-      onNotify('프로필을 저장했어요.');
+      onNotify('이름을 바꿨어요.');
     } catch (err) {
       onNotify(friendlyMessage(err.message));
     } finally {
@@ -135,7 +135,7 @@ const Settings = ({ userEmail, household, me, partner, onProfileUpdated, onHouse
     try {
       const code = await createHouseholdInvite();
       setInviteCode(code);
-      onNotify('7일간 유효한 초대 코드를 만들었어요.');
+      onNotify('초대 코드를 만들었어요. 7일 동안 쓸 수 있어요.');
     } catch (err) {
       onNotify(friendlyMessage(err.message));
     } finally {
@@ -148,7 +148,7 @@ const Settings = ({ userEmail, household, me, partner, onProfileUpdated, onHouse
       await navigator.clipboard.writeText(text);
       onNotify(`${label}를 복사했어요.`);
     } catch {
-      onNotify('복사에 실패했어요. 직접 선택해서 복사해 주세요.');
+      onNotify('복사하지 못했어요. 길게 눌러 직접 복사해 주세요.');
     }
   };
 
@@ -172,7 +172,7 @@ const Settings = ({ userEmail, household, me, partner, onProfileUpdated, onHouse
             <span className="avatar avatar-me settings-avatar">{savedNickname.slice(0, 1)}</span>
             {editing ? (
               <form className="profile-edit-form" onSubmit={saveProfile}>
-                <label htmlFor="profile-name">닉네임</label>
+                <label htmlFor="profile-name">이름</label>
                 <input
                   id="profile-name"
                   maxLength={NICKNAME_MAX_LENGTH}
@@ -270,10 +270,10 @@ const Settings = ({ userEmail, household, me, partner, onProfileUpdated, onHouse
               <div className="invite-row">
                 <div>
                   <b>상대방 초대</b>
-                  <p>초대 코드를 만들어 전달하면 상대방이 가계부에 참여할 수 있어요. (7일 유효)</p>
+                  <p>초대 코드를 만들어 보내면 상대방이 이 가계부에 들어올 수 있어요. 코드는 7일 동안 쓸 수 있어요.</p>
                 </div>
                 <button className="button-secondary" onClick={handleCreateInvite} disabled={creatingInvite}>
-                  {creatingInvite ? '발급 중…' : inviteCode ? '새 코드 발급' : '초대 코드 발급'}
+                  {creatingInvite ? '만드는 중…' : inviteCode ? '새 코드 만들기' : '초대 코드 만들기'}
                 </button>
               </div>
               {inviteCode && (

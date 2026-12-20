@@ -127,9 +127,9 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
   const submit = async (event) => {
     event.preventDefault();
     const value = parseAmount(amount);
-    if (!Number.isSafeInteger(value) || value < 1) { setError('1원 이상의 금액을 입력해 주세요.'); return; }
+    if (!Number.isSafeInteger(value) || value < 1) { setError('금액을 입력해 주세요.'); return; }
     if (value > MAX_AMOUNT) { setError(`${formatAmount(MAX_AMOUNT)}원까지 입력할 수 있어요.`); return; }
-    if (!date) { setError('지출 날짜를 선택해 주세요.'); return; }
+    if (!date) { setError('날짜를 골라 주세요.'); return; }
     if (date < dateRange.min || date > dateRange.max) {
       setError(`${formatDateLabel(dateRange.min)}부터 ${formatDateLabel(dateRange.max)}까지 고를 수 있어요.`);
       return;
@@ -343,7 +343,7 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
           </>
           {error && <p className="form-error" role="alert">{error}</p>}
         </div>
-        <div className="expense-sheet-actions"><button className="button-primary" type="submit" disabled={saving}>{saving ? '저장 중…' : expense ? '수정 저장' : '기록하기'}</button></div>
+        <div className="expense-sheet-actions"><button className="button-primary" type="submit" disabled={saving}>{saving ? '저장 중…' : expense ? '고친 내용 저장' : '기록하기'}</button></div>
       </form>
     </>}
   </BottomSheet>;
