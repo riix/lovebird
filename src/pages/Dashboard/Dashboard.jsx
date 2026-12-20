@@ -143,7 +143,8 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
   const meAmount = stats.people.me || 0;
   const partnerAmount = stats.people.partner || 0;
   const minePercent = stats.total ? Math.round((meAmount / stats.total) * 100) : 0;
-  const partnerPercent = stats.total ? 100 - minePercent : 0;
+  // 탈퇴한 사람이 남긴 기록(people.gone)은 누구의 몫에도 넣지 않아요.
+  const partnerPercent = !stats.total ? 0 : stats.people.gone ? Math.round((partnerAmount / stats.total) * 100) : 100 - minePercent;
   // 나갈 예정: 다음 달 미리 보기용(plannedExpenses)과 이번 달 남은 반복일(remaining). 달력은 둘 다 흐리게 보여줘요.
   const plannedExpenses = allPlanned.filter((expense) => isFutureMonth(expense.date.slice(0, 7)));
   const remaining = allPlanned.filter((expense) => expense.date.startsWith(getCurrentMonth()));

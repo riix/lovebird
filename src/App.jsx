@@ -36,8 +36,9 @@ import PageErrorBoundary from './components/common/PageErrorBoundary.jsx';
 import ExpenseDialog from './components/expense/ExpenseDialog.jsx';
 import Toast from './components/common/Toast.jsx';
 import { isSupabaseConfigured } from './lib/supabase.js';
-import { getSession, onAuthStateChange, signOut } from './services/auth.js';
-import { getMyHouseholdContext } from './services/household.js';
+import { deleteMyAccount, getSession, onAuthStateChange, signOut } from './services/auth.js';
+import { getMyHouseholdContext, listUnseenDepartures, markDeparturesSeen } from './services/household.js';
+import NoticeDialog from './components/common/NoticeDialog.jsx';
 import {
   createExpense,
   deleteExpense as removeExpense,
@@ -85,6 +86,8 @@ const App = () => {
   const [dialogDate, setDialogDate] = useState(null);
   const [toast, setToast] = useState('');
   const [splashVisible, setSplashVisible] = useState(true);
+  // 상대방이 탈퇴했다는 알림(아직 안 본 것). 한 번 보면 서버에 '봤어요'를 남겨요.
+  const [departures, setDepartures] = useState([]);
   const toastTimerRef = useRef(null);
 
   const notify = useCallback((message) => {
@@ -178,6 +181,9 @@ const App = () => {
       setRecurringRules(rules);
       setAnniversaries(days);
       setHouseholdContext(nextContext);
+      if (nextContext.household) {
+        listUnseenDepartures(nextContext.household.id, nextContext.myJoinedAt).then(setDepartures).catch(() => {});
+      }
     } catch (err) {
       setContextError(friendlyMessage(err.message));
     }
@@ -390,6 +396,24 @@ const App = () => {
     }
   };
 
+  // 회원 탈퇴: 성공하면 로그인 화면으로 돌아가요(세션이 지워져 onAuthStateChange가 알려 줘요).
+  const handleDeleteAccount = async ({ keepRecords }) => {
+    try {
+      await deleteMyAccount(keepRecords);
+    } catch (err) {
+      throw new Error(friendlyMessage(err.message));
+    }
+    setDialogOpen(false);
+    setSession(null);
+    notify('탈퇴했어요. 그동안 함께해 주셔서 고마워요.');
+  };
+
+  const dismissDepartures = () => {
+    const ids = departures.map((item) => item.id);
+    setDepartures([]);
+    markDeparturesSeen(ids).catch(() => {});
+  };
+
   if (!isSupabaseConfigured) {
     return (
       <div className="entry-shell">
@@ -492,6 +516,7 @@ const App = () => {
               showHolidays={showHolidays}
               onShowHolidaysChange={setShowHolidays}
               onSignOut={handleSignOut}
+              onDeleteAccount={handleDeleteAccount}
               onNotify={notify}
             />
           )}
@@ -518,6 +543,15 @@ const App = () => {
         onClose={() => setDialogOpen(false)}
         onSave={saveExpense}
       />
+      {departures.length > 0 && (
+        <NoticeDialog
+          title={`${departures[0].nickname}님이 가계부를 나갔어요`}
+          message={departures[0].kept_records
+            ? '남긴 기록은 \'탈퇴한 사람\'으로 보여요. 설정에서 새로 초대할 수 있어요.'
+            : '그분이 쓴 기록은 지워졌어요. 설정에서 새로 초대할 수 있어요.'}
+          onClose={dismissDepartures}
+        />
+      )}
       <Toast message={toast} />
     </>
   );

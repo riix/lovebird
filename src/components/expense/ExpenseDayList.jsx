@@ -128,7 +128,7 @@ const ExpenseDayList = ({ days, dayTotals = {}, dayNotes = {}, showGaps = false,
     const item = getCategory(expense.category);
     const hasMemo = expense.merchant && expense.merchant !== item.label;
     return (
-      <article className={`history-row${expense.person === 'partner' ? ' is-partner' : ''}${expense.planned ? ' is-planned' : ''}`} key={expense.id} ref={rowRef(expense.id)} tabIndex={expense.id === highlightId ? -1 : undefined} data-reveal>
+      <article className={`history-row${expense.person === 'partner' ? ' is-partner' : expense.person === 'gone' ? ' is-gone' : ''}${expense.planned ? ' is-planned' : ''}`} key={expense.id} ref={rowRef(expense.id)} tabIndex={expense.id === highlightId ? -1 : undefined} data-reveal>
         <span className="category-mark" style={{ '--category-color': item.color }} title={item.label}><CategoryIcon name={item.icon} size={19} /></span>
         <div className="expense-main">
           <div className="expense-title">

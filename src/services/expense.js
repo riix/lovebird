@@ -7,6 +7,8 @@ const formatTime = (isoString) => (isoString ? timeFormat.format(new Date(isoStr
 
 const formatExpenseRow = (row, currentUserId, profilesById = {}) => {
   const isMine = row.user_id === currentUserId;
+  // 탈퇴한 사람이 남긴 기록은 기록한 사람이 비어 있어요(person 'gone', 누구의 몫에도 안 들어가요).
+  const isGone = row.user_id == null;
   const profile = profilesById[row.user_id];
   const memo = (row.memo || '').trim();
   const categoryLabel = getCategory(row.category).label;
@@ -14,8 +16,8 @@ const formatExpenseRow = (row, currentUserId, profilesById = {}) => {
     id: row.id,
     householdId: row.household_id,
     userId: row.user_id,
-    person: isMine ? 'me' : 'partner',
-    name: profile?.nickname || (isMine ? '나' : '상대방'),
+    person: isGone ? 'gone' : isMine ? 'me' : 'partner',
+    name: isGone ? '탈퇴한 사람' : profile?.nickname || (isMine ? '나' : '상대방'),
     memo,
     merchant: memo || categoryLabel,
     amount: row.amount,
