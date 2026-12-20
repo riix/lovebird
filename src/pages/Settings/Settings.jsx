@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { Fragment, lazy, Suspense, useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import AppShell from '../../components/layout/AppShell.jsx';
 import ConfirmDialog from '../../components/common/ConfirmDialog.jsx';
@@ -7,7 +7,7 @@ import { HOUSEHOLD_NAME_MAX_LENGTH, createHouseholdInvite, renameHousehold } fro
 import Icon from '../../components/layout/Icon.jsx';
 import AnniversaryMark from '../../components/anniversary/AnniversaryMark.jsx';
 import AnniversaryEditSheet from '../../components/anniversary/AnniversaryEditSheet.jsx';
-import { formatAnniversaryDate, formatDaysLeft, getOccurrences, addDays } from '../../utils/anniversary.js';
+import { formatAnniversaryDate, formatMonthDay, formatDaysLeft, getOccurrences, addDays } from '../../utils/anniversary.js';
 import { formatWonApprox } from '../../utils/currency.js';
 import { localToday } from '../../utils/month.js';
 import { friendlyMessage } from '../../utils/errors.js';
@@ -20,6 +20,10 @@ const AnniversarySection = ({ anniversaries, onSave, onDelete, showHolidays, onS
   const today = localToday();
   const nextDates = Object.fromEntries(getOccurrences(anniversaries, today, addDays(today, 400), { holidays: false })
     .reverse().map((item) => [item.id, item.date]));
+  // 음력 기념일은 올해 양력 날짜도 함께(지났어도 올해 날짜). 음 11·12월은 한 해에 두 번 올 수 있어서 늦은 쪽(올해 음력의 날).
+  const year = today.slice(0, 4);
+  const thisYearDates = Object.fromEntries(getOccurrences(anniversaries.filter((item) => item.isLunar), `${year}-01-01`, `${year}-12-31`, { holidays: false })
+    .map((item) => [item.id, item.date]));
   return (
     <section className="settings-section" id="anniversaries">
       <div className="settings-title">
@@ -32,7 +36,14 @@ const AnniversarySection = ({ anniversaries, onSave, onDelete, showHolidays, onS
             <AnniversaryMark kind={item.kind} size={36} />
             <span className="anniversary-item-main">
               <b>{item.name}</b>
-              <span>{formatAnniversaryDate(item)}{nextDates[item.id] && ` · ${formatDaysLeft(nextDates[item.id], today)}`}</span>
+              <span>
+                {/* 좁은 화면에선 날짜 중간이 아니라 ' · ' 사이에서만 줄을 바꿔요. */}
+                {[
+                  formatAnniversaryDate(item),
+                  thisYearDates[item.id] && `올해 ${formatMonthDay(thisYearDates[item.id])}`,
+                  nextDates[item.id] && formatDaysLeft(nextDates[item.id], today),
+                ].filter(Boolean).map((text, index) => <Fragment key={index}>{index > 0 && ' · '}<span>{text}</span></Fragment>)}
+              </span>
             </span>
             {item.expectedAmount > 0 && <small>예상 {formatWonApprox(item.expectedAmount)}</small>}
             <Icon name="chevronRight" size={16} strokeWidth={2.2} />
