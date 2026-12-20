@@ -65,6 +65,14 @@ const App = () => {
   const [householdContext, setHouseholdContext] = useState(null);
   const [contextError, setContextError] = useState('');
   const [expenseRows, setExpenses] = useState([]);
+  // 방금 기록한 지출: 목록이 그 자리로 스크롤하고 잠깐 빛나게(ExpenseDayList highlightId). 3초 뒤 잊어요.
+  const [freshExpenseId, setFreshExpenseId] = useState(null);
+  const freshTimer = useRef(0);
+  const highlightExpense = (id) => {
+    window.clearTimeout(freshTimer.current);
+    setFreshExpenseId(id);
+    freshTimer.current = window.setTimeout(() => setFreshExpenseId(null), 3000);
+  };
   const [recurringRules, setRecurringRules] = useState([]);
   const [anniversaries, setAnniversaries] = useState([]);
   const [showHolidays, setShowHolidaysState] = useState(readShowHolidays);
@@ -287,6 +295,7 @@ const App = () => {
         householdContext.profilesById,
       );
       setExpenses((current) => [created, ...current]);
+      highlightExpense(created.id);
       if (repeat) caughtUp = await startRecurring(created.id);
       notify(caughtUp ? `지출을 기록하고, 지난 반복일 ${caughtUp}건도 기록했어요.` : '지출을 기록했어요.');
     }
@@ -325,7 +334,8 @@ const App = () => {
   };
 
   // alsoStopRecurring: 반복 항목을 지울 때 '반복도 끄기'를 골랐으면 반복도 꺼요.
-  const deleteExpense = async (id, { alsoStopRecurring } = {}) => {
+  // beforeRemove: 목록에서 빼기 직전에 지운 줄이 사라지는 효과를 기다려요(ExpenseDayList).
+  const deleteExpense = async (id, { alsoStopRecurring, beforeRemove } = {}) => {
     try {
       const target = expenses.find((expense) => expense.id === id);
       if (alsoStopRecurring && target?.recurring) {
@@ -333,6 +343,7 @@ const App = () => {
         setRecurringRules((current) => current.filter((rule) => rule.id !== target.recurring.id));
       }
       await removeExpense(id);
+      await beforeRemove?.();
       setExpenses((current) => current.filter((expense) => expense.id !== id));
       notify('지출을 삭제했어요.');
     } catch (err) {
@@ -445,6 +456,7 @@ const App = () => {
               onAddExpense={openNewExpense}
               onEditExpense={openEditExpense}
               onDeleteExpense={deleteExpense}
+              highlightId={freshExpenseId}
               onStopRecurring={stopRecurringRule}
             />
           )}
@@ -463,6 +475,7 @@ const App = () => {
               onAddExpense={openNewExpense}
               onEditExpense={openEditExpense}
               onDeleteExpense={deleteExpense}
+              highlightId={freshExpenseId}
               onStopRecurring={stopRecurringRule}
             />
           )}
@@ -505,6 +518,7 @@ const App = () => {
               onAddExpense={openNewExpense}
               onEditExpense={openEditExpense}
               onDeleteExpense={deleteExpense}
+              highlightId={freshExpenseId}
               onStopRecurring={stopRecurringRule}
             />
           )}

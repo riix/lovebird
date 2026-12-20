@@ -4,6 +4,8 @@ import ConfirmDialog from '../common/ConfirmDialog.jsx';
 import CategoryIcon from './CategoryIcon.jsx';
 import { getCategory } from '../../constants/categories.js';
 import { formatCurrency } from '../../utils/currency.js';
+import { collapseOut, flashHighlight, prefersReducedMotion } from '../../utils/motion.js';
+import { isUsingKeyboard } from '../../hooks/useFocusReturn.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const toUtc = (date) => Date.parse(`${date}T00:00:00Z`);
@@ -74,29 +76,64 @@ const RecurringMark = ({ recurring, label, onStop }) => {
 // days: [[date, rows], ...] 보여줄 순서대로. flat이면 날짜 머리말 없이 rows를 그 순서대로 한 줄씩(날짜는 줄 안에). dayTotals: 날짜별 합계(없으면 rows 합계).
 // data-reveal: 감싼 쪽이 useRevealOnScroll로 화면에 들어올 때 차례로 떠오르게 해요(대시보드·지출 내역 공통).
 // dayNotes: 날짜별 가족 기념일 이름({ date: ['엄마 생신'] }), 머리말에 ' · 엄마 생신'으로 붙여요.
-const ExpenseDayList = ({ days, dayTotals = {}, dayNotes = {}, showGaps = false, flat = false, onEditExpense, onDeleteExpense, onStopRecurring }) => {
+// highlightId: 방금 기록한 지출 id. 목록에 있으면 그 자리로 스크롤하고 옅은 초록으로 잠깐 빛나요(키보드로 쓰는 중이면 포커스도).
+const ExpenseDayList = ({ days, dayTotals = {}, dayNotes = {}, showGaps = false, flat = false, highlightId = null, onEditExpense, onDeleteExpense, onStopRecurring }) => {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [stopTarget, setStopTarget] = useState(null); // 다음 달 예정 항목의 '반복 끄기'
+  const rowNodes = useRef(new Map());
+  const rowRef = (id) => (node) => { if (node) rowNodes.current.set(id, node); else rowNodes.current.delete(id); };
 
   // 반복 항목이면 확인 = '반복도 끄고 삭제', 옆 버튼 = '이 지출만'.
+  // 서버에서 지워지면 목록에서 빼기 직전에(beforeRemove) 확인 창을 닫고, 그 줄이 눈앞에서 옅어지며 접혀요.
+  // 그날의 마지막 한 건이면 날짜 머리말까지 함께 접혀요.
   const handleConfirmDelete = async (alsoStopRecurring = Boolean(deleteTarget?.recurring)) => {
     if (!deleteTarget || deleting) return;
+    const targetId = deleteTarget.id;
     setDeleting(true);
     try {
-      await onDeleteExpense(deleteTarget.id, { alsoStopRecurring });
+      await onDeleteExpense(targetId, {
+        alsoStopRecurring,
+        beforeRemove: async () => {
+          setDeleteTarget(null);
+          const row = rowNodes.current.get(targetId);
+          const day = row?.closest('.history-day');
+          const onlyRow = day && !day.classList.contains('is-flat') && day.querySelectorAll('.history-row').length === 1;
+          await collapseOut(onlyRow ? day : row);
+        },
+      });
       setDeleteTarget(null);
     } finally {
       setDeleting(false);
     }
   };
 
+  // 방금 기록한 항목: 기록 창이 닫히며 본문 스크롤이 제자리로 돌아온 뒤(scrollLock) 그 항목으로 옮겨 가요.
+  useEffect(() => {
+    if (!highlightId) return undefined;
+    let frame = 0;
+    let tries = 0;
+    const run = () => {
+      const node = rowNodes.current.get(highlightId);
+      if (!node) return;
+      if (document.body.style.position === 'fixed' && tries < 90) { tries += 1; frame = requestAnimationFrame(run); return; }
+      const rect = node.getBoundingClientRect();
+      const nav = document.querySelector('.mobile-nav');
+      const bottom = nav && getComputedStyle(nav).display !== 'none' ? nav.getBoundingClientRect().top : window.innerHeight;
+      if (rect.top < 72 || rect.bottom > bottom) node.scrollIntoView({ block: 'center', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+      flashHighlight(node);
+      if (isUsingKeyboard()) node.focus({ preventScroll: true });
+    };
+    frame = requestAnimationFrame(run);
+    return () => cancelAnimationFrame(frame);
+  }, [highlightId]);
+
   // 한 줄. withDate(고액순처럼 날짜 묶음이 없을 때)면 시간 자리에 날짜('12. 10(수)')를 보여요.
   const renderRow = (expense, withDate = false) => {
     const item = getCategory(expense.category);
     const hasMemo = expense.merchant && expense.merchant !== item.label;
     return (
-      <article className={`history-row${expense.person === 'partner' ? ' is-partner' : ''}${expense.planned ? ' is-planned' : ''}`} key={expense.id} data-reveal>
+      <article className={`history-row${expense.person === 'partner' ? ' is-partner' : ''}${expense.planned ? ' is-planned' : ''}`} key={expense.id} ref={rowRef(expense.id)} tabIndex={expense.id === highlightId ? -1 : undefined} data-reveal>
         <span className="category-mark" style={{ '--category-color': item.color }} title={item.label}><CategoryIcon name={item.icon} size={19} /></span>
         <div className="expense-main">
           <div className="expense-title">
