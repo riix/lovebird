@@ -1,4 +1,4 @@
-// 잉꼬 심볼(투명 배경). 옆에 '커플 가계부 잉꼬' 문구와 함께 씁니다.
+// 잉꼬 심볼(투명 배경). 옆에 BrandText(두 줄 앱 이름)와 함께 씁니다.
 export default function BrandMark() {
   return (
     <span className="brand-mark" aria-hidden="true">

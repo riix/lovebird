@@ -148,7 +148,7 @@ const ExpenseDayList = ({ days, dayTotals = {}, dayNotes = {}, showGaps = false,
             <div className="history-day" data-date={date}>
               <div className="history-date" data-reveal>
                 <h3>{heading.label}{heading.relative && <span> · {heading.relative}</span>}{dayNotes[date] && <span className="history-anniversary"> · {dayNotes[date].join(', ')}</span>}</h3>
-                <small>{formatCurrency(total)}원</small>
+                {rows.length > 1 && <small>{formatCurrency(total)}원</small>}
               </div>
               <div className="history-rows">
                 {rows.map((expense) => renderRow(expense))}
