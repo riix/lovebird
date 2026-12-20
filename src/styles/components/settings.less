@@ -23,6 +23,7 @@
 .household-edit-form { flex-basis: 100%; }
 .household-members { display: flex; min-width: 0; align-items: center;
   .avatar { border: 2px solid var(--color-surface); }
+  .avatar:first-child { margin-left: calc(-1 * var(--space-hair)); } // 흰 테두리만큼 당겨 위 카드 아바타와 왼쪽 맞춤
   .avatar + .avatar { margin-left: -10px; }
   > div:last-child { display: flex; min-width: 0; flex-direction: column; gap: var(--space-hair); margin-left: var(--space-3); }
   b { color: var(--color-text-strong); font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); }
