@@ -86,19 +86,55 @@ const BottomSheet = ({ className = '', labelledBy, dismissible = true, closeRef,
   }, []);
 
   // 화면 키보드가 올라오면(보이는 영역이 줄면) 시트를 그 영역 안에 두어요.
+  // iOS는 키보드에 가려질 칸을 보이게 하려고 화면 전체를 위로 밀어 올리는데(visualViewport.offsetTop),
+  // 시트를 줄어든 영역에 다시 맞추면 그 칸이 도로 키보드 아래로 내려가요. 그래서 맞춘 뒤엔
+  // 포커스된 칸이 시트 스크롤 영역 안에 보이도록 시트 안쪽만 스크롤해요(화면 전체는 건드리지 않아요).
   useEffect(() => {
     const viewport = window.visualViewport;
-    if (!viewport) return undefined;
+    const root = rootRef.current;
+    if (!viewport || !root) return undefined;
+    const timers = [];
+    const reveal = () => {
+      const field = document.activeElement;
+      if (!field || !root.contains(field) || !field.matches('input:not([type="date"]), textarea')) return;
+      const body = field.closest('.month-sheet-body');
+      if (!body) return;
+      const gap = 16;
+      const box = body.getBoundingClientRect();
+      const rect = field.getBoundingClientRect();
+      // 메모 자동완성처럼 칸 바로 아래 붙은 목록이 있으면 같이 보이게(넘치면 칸을 맨 위로).
+      const group = field.closest('.memo-autocomplete')?.getBoundingClientRect() || rect;
+      let delta = 0;
+      if (group.bottom > box.bottom - gap) delta = Math.min(group.bottom - (box.bottom - gap), rect.top - (box.top + gap));
+      else if (rect.top < box.top + gap) delta = rect.top - (box.top + gap);
+      if (Math.abs(delta) >= 1) body.scrollTop += delta;
+    };
     const fit = () => {
-      const root = rootRef.current;
-      if (!root) return;
       root.style.top = `${viewport.offsetTop}px`;
       root.style.height = `${viewport.height}px`;
+      // 키보드가 떠 있으면 아래 홈 표시줄 여백(safe-area)은 필요 없어요.
+      const layoutHeight = document.documentElement.clientHeight;
+      root.classList.toggle('is-keyboard', layoutHeight - viewport.height * viewport.scale > 120);
     };
+    // iOS는 키보드가 올라오는 동안 스스로도 스크롤을 고쳐서, 다 올라온 뒤에 한 번 더 확인해요.
+    const settle = () => {
+      fit();
+      window.requestAnimationFrame(reveal);
+      timers.forEach(window.clearTimeout);
+      timers.length = 0;
+      timers.push(window.setTimeout(reveal, 320));
+    };
+    const onFocusIn = () => { timers.push(window.setTimeout(reveal, 60)); };
     fit();
-    viewport.addEventListener('resize', fit);
+    viewport.addEventListener('resize', settle);
     viewport.addEventListener('scroll', fit);
-    return () => { viewport.removeEventListener('resize', fit); viewport.removeEventListener('scroll', fit); };
+    root.addEventListener('focusin', onFocusIn);
+    return () => {
+      timers.forEach(window.clearTimeout);
+      viewport.removeEventListener('resize', settle);
+      viewport.removeEventListener('scroll', fit);
+      root.removeEventListener('focusin', onFocusIn);
+    };
   }, []);
 
   // 끌기는 스크롤 영역 밖(손잡이·제목·합계 줄)에서만 시작해요. 스크롤 영역은 그대로 스크롤.
