@@ -6,12 +6,12 @@ import RollingNumber from '../../components/common/RollingNumber.jsx';
 import BudgetSheet from '../../components/report/BudgetSheet.jsx';
 import { formatWon, formatWonApprox, formatWonShort } from '../../utils/currency.js';
 import { getCurrentMonth, getMonthOptions, localToday, weekdayOf } from '../../utils/month.js';
-import { getBudgetFor, getCommentary, getMonthReport } from '../../utils/report.js';
+import { getBudgetFor, getCommentary, getMonthReport, getTrendCommentary } from '../../utils/report.js';
 
 const monthNumber = (month) => Number(month.slice(5));
 
 // 지출 예산(DESIGN.md 3.25): 한 달 지출 예산과 실제 지출을 한 장에 보여줘요.
-// 12/21 사용자: 수입은 나중에 따로 관리하기로 하고 수입 기록·DB를 지웠어요. 탭 없이 요약 → 해설 → 꼬리말.
+// 12/21 사용자: 수입은 나중에 따로 관리하기로 하고 수입 기록·DB를 지웠어요. 탭 없이 요약(쓴 돈·고정 지출) → 해설 → 전망(따로, 전망 해설 포함) → 꼬리말.
 const Report = ({ expenses, plannedExpenses = [], budgets = [], household, me, partner, profilesById = {}, userId, onAddExpense, onSaveBudget, notify }) => {
   const today = localToday();
   const currentMonth = getCurrentMonth();
@@ -19,6 +19,7 @@ const Report = ({ expenses, plannedExpenses = [], budgets = [], household, me, p
   const months = useMemo(() => getMonthOptions(expenses.filter((row) => row.date.slice(0, 7) <= currentMonth)), [expenses, currentMonth]);
   const report = useMemo(() => getMonthReport({ month, today, expenses, plannedExpenses, budgets }), [month, today, expenses, plannedExpenses, budgets]);
   const commentary = useMemo(() => getCommentary(report), [report]);
+  const trendCommentary = useMemo(() => getTrendCommentary(report), [report]);
   const monthName = `${monthNumber(month)}월`;
   const isCurrent = month === currentMonth;
   const [budgetOpen, setBudgetOpen] = useState(false);
@@ -35,18 +36,24 @@ const Report = ({ expenses, plannedExpenses = [], budgets = [], household, me, p
 
   const budget = report.budget;
   const gap = report.budgetGap;
-  const over = Boolean(budget) && gap < 0;
-  // 결론(큰 숫자): 지출 예산과 말일까지 쓸 돈(지난달은 쓴 돈)의 차이
+  // 12/21 사용자: 추이는 단순 참고용 → 큰 숫자와 빨강 카드는 정해진 지출(쓴 돈 + 남은 고정 지출) 기준이에요.
+  // 이번 달: 예산에서 남은 돈 = 예산 − 정해진 지출. 지난달: 예산 − 쓴 돈.
+  const left = budget ? (report.isPast ? gap : report.budgetLeft) : 0;
+  const over = Boolean(budget) && left < 0;
   const conclusionLabel = report.isPast
     ? `지출 예산보다 ${over ? '더 쓴 돈' : '덜 쓴 돈'}`
-    : report.early
-    ? (over ? '지출 예산을 벌써 넘은 돈' : '지출 예산에서 더 쓸 수 있는 돈')
-    : `말일에 지출 예산${over ? '을 넘을 돈' : '에서 남을 돈'}`;
-  const compareLabel = report.isPast ? '쓴 돈과 비교' : '쓸 돈 예상과 비교';
+    : over ? '지출 예산을 넘은 돈' : '예산에서 남은 돈';
   const budgetCompare = !budget ? ''
     : gap === 0 ? (report.isPast ? '꼭 맞게 썼어요' : '꼭 맞을 예정')
-    : report.isPast ? `${formatWon(Math.abs(gap))} ${over ? '더 썼어요' : '덜 썼어요'}`
-    : `${money(gap)} ${over ? '넘을 예정' : '여유'}`;
+    : report.isPast ? `${formatWon(Math.abs(gap))} ${gap < 0 ? '더 썼어요' : '덜 썼어요'}`
+    : `${money(gap)} ${gap < 0 ? '넘을 예정' : '여유'}`;
+
+  // 큰 숫자: 숫자만 굴리고 '만 원'·'원'은 옆에 작게(한글은 오도미터 칸에 맞지 않아요)
+  const bigNumber = budget ? (() => {
+    const text = formatWon(Math.abs(left));
+    const [, digits, unit] = text.match(/^([\d,.]+)\s*(.*)$/) || [null, text, ''];
+    return <strong key={`${month}-${left}`}><RollingNumber text={digits} /><small>{unit}</small></strong>;
+  })() : null;
 
   const budgetSetter = budget?.updatedBy ? (budget.updatedBy === userId ? me : profilesById[budget.updatedBy]) : null;
   const budgetSetterName = budgetSetter?.nickname || (budget?.updatedBy ? '탈퇴한 사람' : '');
@@ -61,17 +68,14 @@ const Report = ({ expenses, plannedExpenses = [], budgets = [], household, me, p
         </header>
         <p className="report-basis">{yearMonth} · {basis}</p>
 
-        {/* 요약: 지출 예산 · 실제 지출 · 비교를 한눈에(넘으면 빨강 카드) */}
+        {/* 요약 카드(12/21 사용자: 쓴 돈·고정 지출은 한 묶음, 지금 속도로 본 추이는 따로) */}
         <section className={`report-overview${over ? ' is-short' : ''}`} aria-labelledby="report-summary-title">
           <h2 className="report-overview-title" id="report-summary-title">{monthName} 지출 예산</h2>
           {budget ? (
-            <div className="report-conclusion">
-              <span>{conclusionLabel}</span>
-              <strong key={`${month}-${gap}`}>{(() => {
-                // 숫자만 굴리고 '만 원'·'원'은 옆에 작게(한글은 오도미터 칸에 맞지 않아요)
-                const [, digits, unit] = money(gap).match(/^([\d,.]+)\s*(.*)$/) || [null, money(gap), ''];
-                return <><RollingNumber text={digits} /><small>{unit}</small></>;
-              })()}</strong>
+            <div className="report-budget-line">
+              <span>한 달 지출 예산</span>
+              <b>{formatWon(budget.amount)}</b>
+              {isCurrent && <button type="button" className="report-overview-edit" onClick={() => setBudgetOpen(true)}>바꾸기</button>}
             </div>
           ) : (
             <div className="report-conclusion is-empty">
@@ -79,35 +83,28 @@ const Report = ({ expenses, plannedExpenses = [], budgets = [], household, me, p
               {isCurrent && <button type="button" className="button-primary report-cta" onClick={() => setBudgetOpen(true)}><Icon name="plus" size={18} />지출 예산 정하기</button>}
             </div>
           )}
-          <table className="report-table">
-            <tbody>
-              <tr>
-                <th scope="row">한 달 지출 예산</th>
-                <td className={budget ? 'report-budget-cell' : 'is-muted'}>
-                  {budget ? formatWon(budget.amount) : '정하지 않음'}
-                  {isCurrent && budget && <button type="button" className="report-overview-edit" onClick={() => setBudgetOpen(true)}>바꾸기</button>}
-                </td>
-              </tr>
-              <tr>
-                <th scope="row">{report.isPast ? '실제 지출 총액' : '지금까지 실제 지출'}</th>
-                <td>{formatWon(report.spent)}</td>
-              </tr>
-              {!report.isPast && report.plannedFixed > 0 && <tr><th scope="row">남은 고정 지출</th><td>{formatWon(report.plannedFixed)}</td></tr>}
-              {!report.isPast && <tr><th scope="row">말일까지 쓸 돈 예상{report.early && <small>달 초라 지금까지 쓴 돈과 남은 고정 지출만</small>}</th><td>{money(report.spend)}</td></tr>}
-              {budget && (
-                <tr className="report-total">
-                  <th scope="row">{compareLabel}</th>
-                  <td>{budgetCompare}</td>
-                </tr>
-              )}
-              {budget && !report.isPast && report.daysLeft > 0 && (
-                <tr>
-                  <th scope="row">남은 {report.daysLeft}일 하루에<small>남은 고정 지출을 뺀 금액</small></th>
-                  <td>{report.budgetDaily ? `${formatWonShort(report.budgetDaily)}까지` : '남은 예산 없음'}</td>
-                </tr>
-              )}
-            </tbody>
-          </table>
+
+          {/* ① 쓴 돈 · 고정 지출: 이미 쓴 돈과 나갈 게 정해진 돈(지난달은 쓴 돈만) */}
+          <div className="report-group">
+            <h3 className="report-group-title">{report.isPast ? '쓴 돈' : '쓴 돈 · 고정 지출'}</h3>
+            {budget && (
+              <div className="report-conclusion">
+                <span>{conclusionLabel}</span>
+                {bigNumber}
+              </div>
+            )}
+            <table className="report-table">
+              <tbody>
+                <tr><th scope="row">{report.isPast ? '쓴 돈' : '지금까지 쓴 돈'}</th><td>{formatWon(report.spent)}</td></tr>
+                {!report.isPast && <tr><th scope="row">남은 고정 지출</th><td>{formatWon(report.plannedFixed)}</td></tr>}
+                {!report.isPast && <tr className="report-total"><th scope="row">정해진 지출</th><td>{formatWon(report.committed)}</td></tr>}
+                {budget && report.isPast && (
+                  <tr className="report-total"><th scope="row">지출 예산과 비교</th><td>{budgetCompare}</td></tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+
           {budget && (
             <p className="report-overview-note">
               {monthNumber(budget.month)}월부터 같은 금액
@@ -116,13 +113,46 @@ const Report = ({ expenses, plannedExpenses = [], budgets = [], household, me, p
           )}
         </section>
 
-        {/* 해설: 숫자의 이유와 흐름을 풀어 말해요 */}
+        {/* 해설: 요약 카드 숫자(쓴 돈·고정 지출·예산)의 이유를 풀어 말해요. 전망 해설은 전망 카드 안에 따로 */}
         <section className="report-section" aria-labelledby="report-commentary-title">
           <h2 className="report-section-title" id="report-commentary-title">해설</h2>
           <p className="report-commentary">
             {commentary.map((part, index) => (part.strong ? <b key={index}>{part.text}</b> : <span key={index}>{part.text}</span>))}
           </p>
         </section>
+
+        {/* 전망(단순 참고용, 12/21 사용자 이름 '전망'): '영역을 분리' → 요약 카드 밖 흰 카드로 따로. 지난달은 없고, 달 초엔 한 줄 안내만 */}
+        {!report.isPast && (
+          <section className="report-section report-trend" aria-labelledby="report-trend-title">
+            <h2 className="report-section-title" id="report-trend-title">전망</h2>
+            {/* 남은 날 하루 금액(12/21 사용자 '남은 며칠은 전망 영역으로')은 달 초에도 보여요 */}
+            {(!report.early || (budget && report.daysLeft > 0)) && (
+              <table className="report-table">
+                <tbody>
+                  {budget && report.daysLeft > 0 && (
+                    <tr>
+                      <th scope="row">남은 {report.daysLeft}일 하루에<small>예산에서 남은 돈 ÷ 남은 날</small></th>
+                      <td>{report.budgetDaily ? `${formatWonShort(report.budgetDaily)}까지` : '남은 예산 없음'}</td>
+                    </tr>
+                  )}
+                  {!report.early && (
+                    <>
+                      <tr><th scope="row">그 밖의 지출 더 쓸 예상<small>하루 평균 × 남은 {report.daysLeft}일</small></th><td>+{money(report.trendExtra)}</td></tr>
+                      <tr><th scope="row">말일까지 쓸 돈 예상</th><td>{money(report.spend)}</td></tr>
+                      {budget && <tr><th scope="row">지출 예산과 비교</th><td>{budgetCompare}</td></tr>}
+                    </>
+                  )}
+                </tbody>
+              </table>
+            )}
+            {report.early && <p className="report-trend-empty">아직 달 초라 쓰는 속도로 전망하기 어려워요. 5일이 지나고 기록이 3건 넘게 쌓이면 보여 드려요.</p>}
+            {trendCommentary.length > 0 && (
+              <p className="report-commentary report-trend-commentary">
+                {trendCommentary.map((part, index) => (part.strong ? <b key={index}>{part.text}</b> : <span key={index}>{part.text}</span>))}
+              </p>
+            )}
+          </section>
+        )}
 
         <footer className="dashboard-footer report-footer">
           <span>쓸 돈 예상은 고정 지출은 그대로, 그 밖의 지출은 지금까지의 하루 평균으로 말일까지 늘려 계산해요.</span>

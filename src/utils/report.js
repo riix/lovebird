@@ -41,7 +41,8 @@ export const getMonthReport = ({ month, today, expenses, plannedExpenses, budget
   const budgetLeft = budget && !isPast ? budget.amount - spent - plannedFixed : null;
   return {
     month, isPast, early, daysLeft, elapsedDays, totalDays,
-    spent, plannedFixed, spend,
+    // committed: 쓴 돈 + 남은 고정 지출(정해진 지출). trendExtra: 지금 속도로 그 밖의 지출을 더 쓸 예상(달 초·지난달은 0).
+    spent, plannedFixed, committed: spent + plannedFixed, trendExtra: paced ? Math.max(0, spend - spent - plannedFixed) : 0, spend,
     budget, budgetGap: budget ? budget.amount - spend : null,
     budgetLeft,
     budgetDaily: budget && !isPast && daysLeft > 0 && budgetLeft > 0 ? Math.floor(budgetLeft / daysLeft / 1000) * 1000 : null,
@@ -52,7 +53,7 @@ export const getMonthReport = ({ month, today, expenses, plannedExpenses, budget
 export const reportMoney = (report, amount) => (report.isPast ? formatWon(Math.abs(amount)) : formatWonApprox(Math.abs(amount)));
 
 // 해설 문장: [{ text, strong }] 조각들. 금액만 굵게 보여요.
-// 12/21 사용자: 지출 예산만 말해요(쓴 돈 → 남은 고정 지출 → 말일까지 예상 → 지출 예산과 비교).
+// 12/21 사용자: 지출 예산만 말해요(쓴 돈 → 남은 고정 지출 → 예산에서 남은 돈·하루 금액). 추이는 getTrendCommentary로 따로.
 export const getCommentary = (report) => {
   const m = (amount) => ({ text: reportMoney(report, amount), strong: true });
   const t = (text) => ({ text });
@@ -70,31 +71,38 @@ export const getCommentary = (report) => {
     return parts;
   }
 
-  // 1) 지금까지 쓴 돈과 남은 고정 지출
-  if (spent) parts.push(t('이번 달은 지금까지 '), m(spent), t(plannedFixed ? '을 썼고, ' : '을 썼어요. '));
-  else parts.push(t(plannedFixed ? '이번 달은 아직 적은 지출이 없고, ' : '이번 달은 아직 적은 지출이 없어요. '));
-  if (plannedFixed) parts.push(t('고정 지출 '), m(plannedFixed), t('이 더 나갈 예정이에요. '));
+  // 12/21 사용자: 추이는 단순 참고용 → 여기선 정해진 지출(쓴 돈 + 남은 고정 지출)만 말해요.
+  // 1) 정해진 지출
+  if (spent) parts.push(t('이번 달은 지금까지 '), m(spent), t(plannedFixed ? '을 썼고, ' : '을 썼어요.'));
+  else parts.push(t(plannedFixed ? '이번 달은 아직 적은 지출이 없고, ' : '이번 달은 아직 적은 지출이 없어요.'));
+  if (plannedFixed) parts.push(t('고정 지출 '), m(plannedFixed), t('이 더 나갈 예정이에요.'));
 
-  // 2) 말일까지 쓸 돈
-  if (report.early) parts.push(t('아직 달 초라 쓰는 속도를 알기 어려워서 지금까지 쓴 돈과 남은 고정 지출만 봐요.'));
-  else parts.push(t('지금 속도로 쓰면 말일까지 '), m(report.spend), t('쯤 쓸 것 같아요.'));
-
-  // 3) 지출 예산과 비교
-  if (!budget) {
-    parts.push(t(' 지출 예산을 정하면 넘을지 남을지 알려 드려요.'));
-    return parts;
-  }
-  if (report.early) {
-    if (budgetGap >= 0) parts.push(t(' 지출 예산 '), m(budget.amount), t(' 중 '), m(budgetGap), t('을 더 쓸 수 있어요.'));
-    else parts.push(t(' 지출 예산 '), m(budget.amount), t('을 벌써 '), m(budgetGap), t(' 넘었어요.'));
-  } else if (budgetGap >= 0) {
-    parts.push(t(' 지출 예산 '), m(budget.amount), t('과 비교하면 '), m(budgetGap), t(' 덜 쓸 예정이에요.'));
+  // 2) 지출 예산에서 남은 돈 + 하루 금액
+  if (budget) {
+    const left = report.budgetLeft;
+    if (left >= 0) parts.push(t(' 지출 예산 '), m(budget.amount), t('에서 '), m(left), t('이 남았어요.'));
+    else parts.push(t(' 정해진 지출만으로 지출 예산 '), m(budget.amount), t('을 '), m(left), t(' 넘었어요.'));
   } else {
-    parts.push(t(' 지출 예산 '), m(budget.amount), t('과 비교하면 '), m(budgetGap), t(' 넘을 예정이에요.'));
+    parts.push(t(' 지출 예산을 정하면 얼마나 남았는지 알려 드려요.'));
   }
-  if (report.daysLeft > 0) {
-    if (report.budgetDaily) parts.push(t(` 남은 ${report.daysLeft}일 동안 하루 `), { text: formatWonShort(report.budgetDaily), strong: true }, t(budgetGap < 0 ? ' 안으로 쓰면 지킬 수 있어요.' : '까지 쓸 수 있어요.'));
-    else parts.push(t(' 남은 고정 지출만으로도 지출 예산을 넘어요.'));
+
+  return parts;
+};
+
+// 전망 해설(단순 참고용, 12/21 사용자 '해설도 따로'): 전망 카드 안에서만 보여요. 남은 날 하루 금액 + 지금 속도로 본 말일 예상. 지난달은 빈 배열.
+export const getTrendCommentary = (report) => {
+  if (report.isPast) return [];
+  const m = (amount) => ({ text: reportMoney(report, amount), strong: true });
+  const t = (text) => ({ text });
+  const parts = [];
+  // 남은 날 하루 금액(12/21 사용자: 전망 영역으로)
+  if (report.budget && report.daysLeft > 0) {
+    if (report.budgetDaily) parts.push(t(`남은 ${report.daysLeft}일 동안 하루 `), { text: formatWonShort(report.budgetDaily), strong: true }, t('까지 쓸 수 있어요. '));
+    else parts.push(t('남은 고정 지출까지 더하면 쓸 수 있는 예산이 없어요. '));
   }
+  if (report.early) return parts;
+  parts.push(t('지금 속도로 쓰면 말일까지 '), m(report.spend), t('쯤 쓸 것 같아요.'));
+  if (report.budget && report.budgetGap >= 0) parts.push(t(' 그래도 지출 예산에서 '), m(report.budgetGap), t(' 여유가 있어요.'));
+  else if (report.budget) parts.push(t(' 이대로면 지출 예산을 '), m(report.budgetGap), t(' 넘을 수 있어요.'));
   return parts;
 };
