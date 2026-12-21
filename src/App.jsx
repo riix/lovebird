@@ -612,8 +612,6 @@ const App = () => {
             <Report
               expenses={expenses}
               plannedExpenses={plannedExpenses}
-              incomes={incomesWithRules}
-              plannedIncomes={plannedIncomes}
               budgets={budgets}
               household={household}
               me={me}
@@ -621,9 +619,6 @@ const App = () => {
               profilesById={householdContext.profilesById}
               userId={userId}
               onAddExpense={openNewExpense}
-              onSaveIncome={saveIncome}
-              onDeleteIncome={removeIncome}
-              onStopIncomeRule={stopIncomeRule}
               onSaveBudget={saveBudget}
               notify={notify}
             />
