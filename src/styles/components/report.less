@@ -68,8 +68,19 @@
     td.is-muted { color: inherit; opacity: .7; font-weight: var(--font-weight-medium); }
     .report-total th, .report-total td { border-top: 2px solid var(--color-on-strong); }
   }
-  // 예산액 바로 옆 '바꾸기'(12/21 사용자), 표 아래 '11월부터 같은 금액 · ●이름님이 정했어요'
-  .report-table td.report-budget-cell { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); }
+  // 맨 위 예산 줄: 라벨 · 금액 · '바꾸기'(금액 바로 옆, 12/21 사용자)
+  .report-budget-line { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-4);
+    span { flex: 1 1 auto; font-size: var(--font-size-md); font-weight: var(--font-weight-medium); }
+    b { font-size: var(--font-size-lg); font-weight: var(--font-weight-bold); .tnum(); }
+  }
+  // 묶음: ① 쓴 돈 · 고정 지출 / ② 추이(흐린 배경). 묶음 제목은 작게
+  .report-group + .report-group { margin-top: var(--space-4); }
+  .report-group-title { margin: 0 0 var(--space-2); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); opacity: .85; }
+  // 추이는 단순 참고용: 흐린 배경 + 작은 글자 + 옅은 숫자
+  .report-group.is-trend { padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: color-mix(in srgb, var(--color-on-strong) 12%, transparent);
+    .report-table { font-size: var(--font-size-sm); th, td { padding: var(--space-1) 0; } td { font-weight: var(--font-weight-medium); opacity: .9; } }
+  }
+  .report-trend-empty { margin: 0; font-size: var(--font-size-sm); line-height: 1.6; opacity: .85; }
   .report-overview-edit { flex: 0 0 auto; min-height: 28px; margin: -2px 0; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-full); background: color-mix(in srgb, var(--color-on-strong) 18%, transparent); color: inherit; font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); cursor: pointer; }
   .report-overview-note { margin: var(--space-3) 0 0; font-size: var(--font-size-sm); opacity: .85;
     .expense-person i { background: var(--color-on-strong); }
