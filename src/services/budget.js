@@ -21,8 +21,9 @@ export const listBudgets = async (householdId) => {
 };
 
 // 사람별 금액 { userId: 금액 }으로 정해요. 합이 그 달 지출 예산, 빈 객체면 그 달부터 예산 없음.
-export const setBudgetSplit = async (householdId, month, amounts) => {
-  const { error } = await requireSupabase().rpc('set_budget_split', { p_household_id: householdId, p_month: `${month}-01`, p_amounts: amounts });
+// 내 칸만 정하기(null이면 내 칸 비움). 상대 칸은 DB가 그대로 둬요(12/21 사용자 '기록은 내것만').
+export const setMyBudget = async (householdId, month, amount) => {
+  const { error } = await requireSupabase().rpc('set_my_budget', { p_household_id: householdId, p_month: `${month}-01`, p_amount: amount });
   if (error) throw toAppError(error);
 };
 

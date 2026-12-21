@@ -61,7 +61,7 @@ const Report = ({ expenses, plannedExpenses = [], budgets = [], household, me, p
 
   // 두 사람 칸으로 나눈 예산이면 예산 줄 아래에 사람별 금액(12/21 사용자 '합산으로 처리').
   const budgetMembers = [me && { id: userId, name: me.nickname, tone: 'me' }, partner && { id: partner.id, name: partner.nickname, tone: 'partner' }].filter(Boolean);
-  const memberSplit = budget?.memberAmounts ? Object.entries(budget.memberAmounts).map(([id, amount]) => {
+  const memberSplit = budget ? Object.entries(budget.memberAmounts || (budget.updatedBy ? { [budget.updatedBy]: budget.amount } : {})).map(([id, amount]) => {
     const known = budgetMembers.find((member) => member.id === id);
     return { id, amount, name: known?.name || profilesById[id]?.nickname || '탈퇴한 사람', tone: known?.tone || 'gone' };
   }).sort((a, b) => (a.tone === 'me' ? -1 : b.tone === 'me' ? 1 : 0)) : [];
@@ -175,7 +175,7 @@ const Report = ({ expenses, plannedExpenses = [], budgets = [], household, me, p
         <footer className="dashboard-footer report-footer">
           <span>쓸 돈 예상은 고정 지출은 그대로, 그 밖의 지출은 지금까지의 하루 평균으로 말일까지 늘려 계산해요.</span>
           <span>5일이 지나기 전이나 기록이 3건보다 적으면 지금까지 쓴 돈과 남은 고정 지출만 더해요.</span>
-          <span>지출 예산은 정한 달부터 다음 달로 이어지고, 지난달 지출 예산은 바뀌지 않아요. 두 사람 모두 바꿀 수 있어요.</span>
+          <span>지출 예산은 정한 달부터 다음 달로 이어지고, 지난달 지출 예산은 바뀌지 않아요. 두 사람이 각자 자기 몫만 적고 바꿔요.</span>
         </footer>
       </div>
 
@@ -186,9 +186,9 @@ const Report = ({ expenses, plannedExpenses = [], budgets = [], household, me, p
           reference={getBudgetReference({ month: currentMonth, expenses })}
           members={budgetMembers}
           onClose={() => setBudgetOpen(false)}
-          onSave={async (amounts) => {
-            await onSaveBudget(currentMonth, amounts);
-            notify(Object.keys(amounts).length ? '지출 예산을 정했어요.' : '지출 예산을 없앴어요.');
+          onSave={async (amount) => {
+            await onSaveBudget(currentMonth, amount);
+            notify(amount ? '내 지출 예산을 정했어요.' : '내 지출 예산을 비웠어요.');
           }}
         />
       )}

@@ -7,22 +7,24 @@ import { formatAmountField, formatWonApprox } from '../../utils/currency.js';
 import { friendlyMessage } from '../../utils/errors.js';
 
 // 한 달 지출 예산 시트(DESIGN.md 3.25): 두 사람 칸으로 나눠 적고, 합이 함께 지출 예산이에요(12/21 사용자 '합산으로 처리').
-// 두 사람 모두 두 칸을 다 고칠 수 있어요. 이번 달부터 적용되고 다음 달로 이어져요.
-// 두 칸을 다 비우고 저장하거나 '지출 예산 없애기'를 누르면 이번 달부터 예산 없음.
+// 각자 자기 칸만 적고 고쳐요(12/21 사용자 '각자 작성하지만 기록은 내것만'). 상대 칸은 금액만 보여요.
+// 이번 달부터 적용되고 다음 달로 이어져요. 내 칸을 비우면 내 몫만 빠지고, 두 칸이 모두 비면 예산 없음.
 // 참고(12/21 사용자): 지난달 쓴 돈과 그중 고정비·비고정비를 한 문장으로만 보여줘요.
 const BudgetSheet = ({ month, budget, reference, members = [], onClose, onSave }) => {
   const monthName = `${Number(month.slice(5))}월`;
-  // members: [{ id, name, tone: 'me'|'partner' }] — 나 먼저. 예전(칸 나눔 없는) 예산은 내 칸에 합계를 넣어 보여요.
-  const initialFor = (member, index) => {
-    if (!budget) return '';
-    if (budget.memberAmounts) return budget.memberAmounts[member.id] ? formatAmountField(budget.memberAmounts[member.id]) : '';
-    return index === 0 ? formatAmountField(budget.amount) : '';
+  // members: [{ id, name, tone: 'me'|'partner' }] — 나 먼저. 칸을 나누기 전 예산(합계 하나)은 정한 사람 칸으로 봐요(DB와 같음).
+  const amountOf = (id) => {
+    if (!budget) return 0;
+    if (budget.memberAmounts) return budget.memberAmounts[id] || 0;
+    return budget.updatedBy === id ? budget.amount : 0;
   };
-  const initial = Object.fromEntries(members.map((member, index) => [member.id, initialFor(member, index)]));
-  const [values, setValues] = useState(initial);
-  const changed = members.some((member) => values[member.id] !== initial[member.id]);
-  const parsed = members.map((member) => [member.id, values[member.id] ? parseAmount(values[member.id]) : 0]);
-  const total = parsed.reduce((sum, [, value]) => sum + (Number.isSafeInteger(value) ? value : 0), 0);
+  const [mine, ...others] = members;
+  const initial = mine ? formatAmountField(amountOf(mine.id)) : '';
+  const [amount, setAmount] = useState(initial);
+  const changed = amount !== initial;
+  const myValue = amount ? parseAmount(amount) : 0;
+  const othersTotal = others.reduce((sum, member) => sum + amountOf(member.id), 0);
+  const total = othersTotal + (Number.isSafeInteger(myValue) ? myValue : 0);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [confirmRemove, setConfirmRemove] = useState(false);
@@ -43,15 +45,12 @@ const BudgetSheet = ({ month, budget, reference, members = [], onClose, onSave }
 
   const submit = (event) => {
     event.preventDefault();
-    if (!total) {
-      if (budget) setConfirmRemove(true);
-      else closeRef.current?.();
-      return;
-    }
-    if (parsed.some(([, value]) => !Number.isSafeInteger(value) || value < 0)) { setError('금액을 입력해 주세요.'); return; }
-    if (parsed.some(([, value]) => value > MAX_AMOUNT) || total > MAX_AMOUNT) { setError(`합계가 ${formatAmountField(MAX_AMOUNT)}원까지예요.`); return; }
     if (!changed) { closeRef.current?.(); return; }
-    save(Object.fromEntries(parsed.filter(([, value]) => value > 0)));
+    if (!Number.isSafeInteger(myValue) || myValue < 0) { setError('금액을 입력해 주세요.'); return; }
+    if (myValue > MAX_AMOUNT || total > MAX_AMOUNT) { setError(`합계가 ${formatAmountField(MAX_AMOUNT)}원까지예요.`); return; }
+    // 내 칸을 비워 예산이 아예 없어지면 한 번 물어봐요.
+    if (!myValue && !othersTotal && budget) { setConfirmRemove(true); return; }
+    save(myValue || null);
   };
 
   return (
@@ -65,16 +64,23 @@ const BudgetSheet = ({ month, budget, reference, members = [], onClose, onSave }
           <form className="expense-form" onSubmit={submit}>
             <div className="month-sheet-body">
               <p className="budget-question">한 달에 얼마까지 쓸까요?</p>
-              {members.map((member, index) => (
-                <div key={member.id} className={`budget-member is-${member.tone}`}>
+              {mine && (
+                <div className="budget-member is-me">
                   <AmountField
-                    ref={index === 0 ? amountRef : undefined}
-                    id={`budget-amount-${index}`}
-                    label={<><i aria-hidden="true" />{member.name}</>}
-                    value={values[member.id]}
-                    onChange={(next) => { setValues((current) => ({ ...current, [member.id]: next })); setError(''); }}
-                    autoFocus={index === 0}
+                    ref={amountRef}
+                    id="budget-amount"
+                    label={<><i aria-hidden="true" />{mine.name}</>}
+                    value={amount}
+                    onChange={(next) => { setAmount(next); setError(''); }}
+                    autoFocus
                   />
+                </div>
+              )}
+              {others.map((member) => (
+                <div key={member.id} className={`budget-member budget-member-readonly is-${member.tone}`}>
+                  <span className="field-label"><i aria-hidden="true" />{member.name}</span>
+                  <b>{amountOf(member.id) ? `${formatAmountField(amountOf(member.id))}원` : '아직 안 적었어요'}</b>
+                  <small>{member.name}님이 적어요</small>
                 </div>
               ))}
               {members.length > 1 && (
@@ -95,7 +101,6 @@ const BudgetSheet = ({ month, budget, reference, members = [], onClose, onSave }
               )}
               {error && <p className="form-error" role="alert">{error}</p>}
               <div className="expense-sheet-actions budget-actions">
-                {budget && <button className="button-secondary" type="button" disabled={saving} onClick={() => setConfirmRemove(true)}>지출 예산 없애기</button>}
                 <button className="button-primary" type="submit" disabled={saving}>{saving ? '저장 중…' : '저장'}</button>
               </div>
             </div>
@@ -108,7 +113,7 @@ const BudgetSheet = ({ month, budget, reference, members = [], onClose, onSave }
           message="지난달 지출 예산은 그대로 남아요."
           confirmLabel="없애기"
           onCancel={() => setConfirmRemove(false)}
-          onConfirm={() => { setConfirmRemove(false); save({}); }}
+          onConfirm={() => { setConfirmRemove(false); save(null); }}
         />
       )}
     </>

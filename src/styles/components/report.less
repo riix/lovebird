@@ -103,3 +103,9 @@
   span { color: var(--color-text-muted); font-size: var(--font-size-sm); }
   b { font-size: var(--font-size-lg); font-weight: var(--font-weight-bold); .tnum(); }
 }
+// 상대 칸: 입력 없이 금액만(12/21 사용자 '기록은 내것만')
+.budget-member-readonly { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: var(--space-1) var(--space-2); padding: var(--space-3) 0 0;
+  .field-label { grid-column: 1 / -1; margin: 0; }
+  b { grid-column: 2; grid-row: 2; font-size: var(--font-size-lg); font-weight: var(--font-weight-bold); color: var(--color-text-strong); .tnum(); }
+  small { grid-column: 1; grid-row: 2; color: var(--color-text-muted); font-size: var(--font-size-sm); }
+}
