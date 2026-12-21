@@ -78,7 +78,8 @@ select.text-input { appearance: auto; }
 }
 
 /* ── 확인 창(삭제 등) ── */
-.dialog-backdrop { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: var(--space-5); background: var(--color-overlay); backdrop-filter: var(--material-scrim-blur); -webkit-backdrop-filter: var(--material-scrim-blur); }
+// 확인 창은 언제나 맨 위(12/21 사용자 '삭제 컨펌 z 최상'): 아래 시트(25)·토스트(30)보다 위.
+.dialog-backdrop { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: var(--space-5); background: var(--color-overlay); backdrop-filter: var(--material-scrim-blur); -webkit-backdrop-filter: var(--material-scrim-blur); }
 .confirm-dialog { width: min(100%, 340px); max-height: min(90vh, 740px); overflow: auto; padding: var(--space-6) var(--space-5) var(--space-5); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-float); animation: confirm-in .22s var(--ease-out) both;
   h2 { color: var(--color-text-strong); font-size: var(--font-size-lg); font-weight: var(--font-weight-bold); letter-spacing: var(--tracking-tight); }
   p { margin-top: var(--space-2); color: var(--color-text-muted); font-size: var(--font-size-sm); line-height: var(--leading-normal); }
