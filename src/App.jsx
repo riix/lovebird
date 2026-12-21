@@ -55,7 +55,7 @@ import {
   toExpenses,
   updateExpense,
 } from './services/expense.js';
-import { listBudgets, setBudget, subscribeToBudgetChanges } from './services/budget.js';
+import { listBudgets, setBudgetSplit, subscribeToBudgetChanges } from './services/budget.js';
 import { listAnniversaries, createAnniversary, updateAnniversary, deleteAnniversary } from './services/anniversary.js';
 import { readShowHolidays, writeShowHolidays } from './utils/anniversary.js';
 import BrandMark from './components/common/BrandMark.jsx';
@@ -263,8 +263,9 @@ const App = () => {
     });
   }, [householdId]);
 
-  const saveBudget = async (month, amount) => {
-    await setBudget(householdId, month, amount);
+  // amounts: { userId: 금액 } — 두 사람 칸의 합이 지출 예산이에요.
+  const saveBudget = async (month, amounts) => {
+    await setBudgetSplit(householdId, month, amounts);
     setBudgets(await listBudgets(householdId));
   };
 

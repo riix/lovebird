@@ -6,21 +6,23 @@ import { toAppError } from '../utils/errors.js';
 export const listBudgets = async (householdId) => {
   const { data, error } = await requireSupabase()
     .from('budgets')
-    .select('effective_month, amount, updated_by, updated_at')
+    .select('effective_month, amount, member_amounts, updated_by, updated_at')
     .eq('household_id', householdId)
     .order('effective_month', { ascending: true });
   if (error) throw toAppError(error);
   return (data || []).map((row) => ({
     month: row.effective_month.slice(0, 7),
     amount: row.amount,
+    // 사람별 칸(12/21 사용자 '두 사람 각자의 예산 입력필드 나눠줘', 합 = amount). 예전 줄은 null.
+    memberAmounts: row.member_amounts || null,
     updatedBy: row.updated_by,
     updatedAt: row.updated_at,
   }));
 };
 
-// amount가 null이면 그 달부터 예산 없음.
-export const setBudget = async (householdId, month, amount) => {
-  const { error } = await requireSupabase().rpc('set_budget', { p_household_id: householdId, p_month: `${month}-01`, p_amount: amount });
+// 사람별 금액 { userId: 금액 }으로 정해요. 합이 그 달 지출 예산, 빈 객체면 그 달부터 예산 없음.
+export const setBudgetSplit = async (householdId, month, amounts) => {
+  const { error } = await requireSupabase().rpc('set_budget_split', { p_household_id: householdId, p_month: `${month}-01`, p_amounts: amounts });
   if (error) throw toAppError(error);
 };
 
