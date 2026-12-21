@@ -6,12 +6,12 @@ import RollingNumber from '../../components/common/RollingNumber.jsx';
 import BudgetSheet from '../../components/report/BudgetSheet.jsx';
 import { formatWon, formatWonApprox, formatWonShort } from '../../utils/currency.js';
 import { getCurrentMonth, getMonthOptions, localToday, weekdayOf } from '../../utils/month.js';
-import { getBudgetFor, getCommentary, getMonthReport } from '../../utils/report.js';
+import { getBudgetFor, getCommentary, getMonthReport, getTrendCommentary } from '../../utils/report.js';
 
 const monthNumber = (month) => Number(month.slice(5));
 
 // 지출 예산(DESIGN.md 3.25): 한 달 지출 예산과 실제 지출을 한 장에 보여줘요.
-// 12/21 사용자: 수입은 나중에 따로 관리하기로 하고 수입 기록·DB를 지웠어요. 탭 없이 요약 → 해설 → 꼬리말.
+// 12/21 사용자: 수입은 나중에 따로 관리하기로 하고 수입 기록·DB를 지웠어요. 탭 없이 요약(쓴 돈·고정 지출) → 해설 → 전망(따로, 전망 해설 포함) → 꼬리말.
 const Report = ({ expenses, plannedExpenses = [], budgets = [], household, me, partner, profilesById = {}, userId, onAddExpense, onSaveBudget, notify }) => {
   const today = localToday();
   const currentMonth = getCurrentMonth();
@@ -19,6 +19,7 @@ const Report = ({ expenses, plannedExpenses = [], budgets = [], household, me, p
   const months = useMemo(() => getMonthOptions(expenses.filter((row) => row.date.slice(0, 7) <= currentMonth)), [expenses, currentMonth]);
   const report = useMemo(() => getMonthReport({ month, today, expenses, plannedExpenses, budgets }), [month, today, expenses, plannedExpenses, budgets]);
   const commentary = useMemo(() => getCommentary(report), [report]);
+  const trendCommentary = useMemo(() => getTrendCommentary(report), [report]);
   const monthName = `${monthNumber(month)}월`;
   const isCurrent = month === currentMonth;
   const [budgetOpen, setBudgetOpen] = useState(false);
@@ -110,26 +111,6 @@ const Report = ({ expenses, plannedExpenses = [], budgets = [], household, me, p
             </table>
           </div>
 
-          {/* ② 추이(단순 참고용, 12/21 사용자): 작고 흐린 묶음. 지난달은 없고, 달 초엔 한 줄 안내만 */}
-          {!report.isPast && (
-            <div className="report-group is-trend">
-              <h3 className="report-group-title">참고 · 지금 속도로 쓰면</h3>
-              {report.early ? (
-                <p className="report-trend-empty">아직 달 초라 추이를 알기 어려워요. 5일이 지나고 기록이 3건 넘게 쌓이면 보여 드려요.</p>
-              ) : (
-                <>
-                  <table className="report-table">
-                    <tbody>
-                      <tr><th scope="row">그 밖의 지출 더 쓸 예상<small>하루 평균 × 남은 {report.daysLeft}일</small></th><td>+{money(report.trendExtra)}</td></tr>
-                      <tr><th scope="row">말일까지 쓸 돈 예상</th><td>{money(report.spend)}</td></tr>
-                      {budget && <tr><th scope="row">지출 예산과 비교</th><td>{budgetCompare}</td></tr>}
-                    </tbody>
-                  </table>
-                </>
-              )}
-            </div>
-          )}
-
           {budget && (
             <p className="report-overview-note">
               {monthNumber(budget.month)}월부터 같은 금액
@@ -138,13 +119,36 @@ const Report = ({ expenses, plannedExpenses = [], budgets = [], household, me, p
           )}
         </section>
 
-        {/* 해설: 숫자의 이유와 흐름을 풀어 말해요 */}
+        {/* 해설: 요약 카드 숫자(쓴 돈·고정 지출·예산)의 이유를 풀어 말해요. 전망 해설은 전망 카드 안에 따로 */}
         <section className="report-section" aria-labelledby="report-commentary-title">
           <h2 className="report-section-title" id="report-commentary-title">해설</h2>
           <p className="report-commentary">
             {commentary.map((part, index) => (part.strong ? <b key={index}>{part.text}</b> : <span key={index}>{part.text}</span>))}
           </p>
         </section>
+
+        {/* 전망(단순 참고용, 12/21 사용자 이름 '전망'): '영역을 분리' → 요약 카드 밖 흰 카드로 따로. 지난달은 없고, 달 초엔 한 줄 안내만 */}
+        {!report.isPast && (
+          <section className="report-section report-trend" aria-labelledby="report-trend-title">
+            <h2 className="report-section-title" id="report-trend-title">전망</h2>
+            {report.early ? (
+              <p className="report-trend-empty">아직 달 초라 전망하기 어려워요. 5일이 지나고 기록이 3건 넘게 쌓이면 보여 드려요.</p>
+            ) : (
+              <>
+                <table className="report-table">
+                  <tbody>
+                    <tr><th scope="row">그 밖의 지출 더 쓸 예상<small>하루 평균 × 남은 {report.daysLeft}일</small></th><td>+{money(report.trendExtra)}</td></tr>
+                    <tr><th scope="row">말일까지 쓸 돈 예상</th><td>{money(report.spend)}</td></tr>
+                    {budget && <tr><th scope="row">지출 예산과 비교</th><td>{budgetCompare}</td></tr>}
+                  </tbody>
+                </table>
+                <p className="report-commentary report-trend-commentary">
+                  {trendCommentary.map((part, index) => (part.strong ? <b key={index}>{part.text}</b> : <span key={index}>{part.text}</span>))}
+                </p>
+              </>
+            )}
+          </section>
+        )}
 
         <footer className="dashboard-footer report-footer">
           <span>쓸 돈 예상은 고정 지출은 그대로, 그 밖의 지출은 지금까지의 하루 평균으로 말일까지 늘려 계산해요.</span>

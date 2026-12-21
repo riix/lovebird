@@ -53,7 +53,7 @@ export const getMonthReport = ({ month, today, expenses, plannedExpenses, budget
 export const reportMoney = (report, amount) => (report.isPast ? formatWon(Math.abs(amount)) : formatWonApprox(Math.abs(amount)));
 
 // 해설 문장: [{ text, strong }] 조각들. 금액만 굵게 보여요.
-// 12/21 사용자: 지출 예산만 말해요(쓴 돈 → 남은 고정 지출 → 예산에서 남은 돈·하루 금액 → 참고로 추이).
+// 12/21 사용자: 지출 예산만 말해요(쓴 돈 → 남은 고정 지출 → 예산에서 남은 돈·하루 금액). 추이는 getTrendCommentary로 따로.
 export const getCommentary = (report) => {
   const m = (amount) => ({ text: reportMoney(report, amount), strong: true });
   const t = (text) => ({ text });
@@ -71,7 +71,7 @@ export const getCommentary = (report) => {
     return parts;
   }
 
-  // 12/21 사용자: 추이는 단순 참고용 → 정해진 지출(쓴 돈 + 남은 고정 지출)로 먼저 말하고, 추이는 끝에 '참고로'.
+  // 12/21 사용자: 추이는 단순 참고용 → 여기선 정해진 지출(쓴 돈 + 남은 고정 지출)만 말해요.
   // 1) 정해진 지출
   if (spent) parts.push(t('이번 달은 지금까지 '), m(spent), t(plannedFixed ? '을 썼고, ' : '을 썼어요.'));
   else parts.push(t(plannedFixed ? '이번 달은 아직 적은 지출이 없고, ' : '이번 달은 아직 적은 지출이 없어요.'));
@@ -87,12 +87,16 @@ export const getCommentary = (report) => {
     parts.push(t(' 지출 예산을 정하면 얼마나 남았는지 알려 드려요.'));
   }
 
-  // 3) 참고: 지금 속도로 본 추이
-  if (!report.early) {
-    parts.push(t(' 참고로 지금 속도로 쓰면 말일까지 '), m(report.spend), t('쯤 쓸 것 같아요'));
-    if (budget && budgetGap >= 0) parts.push(t('. 그래도 '), m(budgetGap), t(' 여유가 있어요.'));
-    else if (budget) parts.push(t('. 이대로면 '), m(budgetGap), t(' 넘을 수 있어요.'));
-    else parts.push(t('.'));
-  }
+  return parts;
+};
+
+// 추이 해설(단순 참고용, 12/21 사용자 '해설도 따로'): 추이 카드 안에서만 보여요. 달 초·지난달은 빈 배열.
+export const getTrendCommentary = (report) => {
+  if (report.isPast || report.early) return [];
+  const m = (amount) => ({ text: reportMoney(report, amount), strong: true });
+  const t = (text) => ({ text });
+  const parts = [t('지금 속도로 쓰면 말일까지 '), m(report.spend), t('쯤 쓸 것 같아요.')];
+  if (report.budget && report.budgetGap >= 0) parts.push(t(' 그래도 지출 예산에서 '), m(report.budgetGap), t(' 여유가 있어요.'));
+  else if (report.budget) parts.push(t(' 이대로면 지출 예산을 '), m(report.budgetGap), t(' 넘을 수 있어요.'));
   return parts;
 };
