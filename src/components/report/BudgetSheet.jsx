@@ -3,12 +3,15 @@ import BottomSheet from '../common/BottomSheet.jsx';
 import ConfirmDialog from '../common/ConfirmDialog.jsx';
 import Icon from '../layout/Icon.jsx';
 import AmountField, { MAX_AMOUNT, parseAmount } from './AmountField.jsx';
-import { formatAmountField } from '../../utils/currency.js';
+import { formatAmountField, formatWonApprox } from '../../utils/currency.js';
 import { friendlyMessage } from '../../utils/errors.js';
 
 // 한 달 지출 예산 시트(DESIGN.md 3.25): 금액 하나만. 이번 달부터 적용되고 다음 달로 이어져요.
 // 비우고 저장하거나 '지출 예산 없애기'를 누르면 이번 달부터 예산 없음.
-const BudgetSheet = ({ month, budget, onClose, onSave }) => {
+// 참고(12/21 사용자): 지난 3개월 평균·달마다 쓴 돈·고정 지출·말일까지 예상. 누르면 만 원 단위로 금액 칸에 넣어요.
+const roundMan = (amount) => Math.max(10000, Math.round(amount / 10000) * 10000);
+
+const BudgetSheet = ({ month, budget, reference, onClose, onSave }) => {
   const monthName = `${Number(month.slice(5))}월`;
   const initial = budget ? formatAmountField(budget.amount) : '';
   const [amount, setAmount] = useState(initial);
@@ -29,6 +32,16 @@ const BudgetSheet = ({ month, budget, onClose, onSave }) => {
       setSaving(false);
     }
   };
+
+  const pick = (value) => {
+    setAmount(formatAmountField(roundMan(value)));
+    setError('');
+  };
+  const refRows = reference ? [
+    reference.average != null && { key: 'average', label: `지난 ${reference.months.length}개월 평균`, amount: reference.average },
+    reference.fixed != null && { key: 'fixed', label: '매달 나가는 고정 지출', amount: reference.fixed },
+    reference.forecast != null && { key: 'forecast', label: `${monthName} 말일까지 쓸 돈 예상`, amount: reference.forecast },
+  ].filter(Boolean) : [];
 
   const submit = (event) => {
     event.preventDefault();
@@ -56,6 +69,27 @@ const BudgetSheet = ({ month, budget, onClose, onSave }) => {
             <div className="month-sheet-body">
               <AmountField ref={amountRef} id="budget-amount" label="한 달에 얼마까지 쓸까요?" value={amount} onChange={setAmount} autoFocus />
               <p className="budget-hint">{monthName}부터 이 금액이에요. 지난달은 그대로예요.</p>
+              {reference?.hasAny && (
+                <section className="budget-reference" aria-labelledby="budget-reference-title">
+                  <h3 id="budget-reference-title">참고 <span>누르면 금액 칸에 넣어요</span></h3>
+                  {reference.months.length > 0 && (
+                    <div className="budget-reference-months" role="group" aria-label="달마다 쓴 돈">
+                      {[...reference.months].reverse().map((row) => (
+                        <button key={row.month} type="button" onClick={() => pick(row.amount)} aria-label={`${Number(row.month.slice(5))}월에 쓴 돈 ${formatWonApprox(row.amount)} 넣기`}>
+                          <span>{Number(row.month.slice(5))}월</span>
+                          <b>{formatWonApprox(row.amount)}</b>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {refRows.map((row) => (
+                    <button key={row.key} type="button" className="budget-reference-row" onClick={() => pick(row.amount)} aria-label={`${row.label} ${formatWonApprox(row.amount)} 넣기`}>
+                      <span>{row.label}</span>
+                      <b>{formatWonApprox(row.amount)}</b>
+                    </button>
+                  ))}
+                </section>
+              )}
               {error && <p className="form-error" role="alert">{error}</p>}
               <div className="expense-sheet-actions budget-actions">
                 {budget && <button className="button-secondary" type="button" disabled={saving} onClick={() => setConfirmRemove(true)}>지출 예산 없애기</button>}

@@ -6,7 +6,7 @@ import RollingNumber from '../../components/common/RollingNumber.jsx';
 import BudgetSheet from '../../components/report/BudgetSheet.jsx';
 import { formatWon, formatWonApprox, formatWonShort } from '../../utils/currency.js';
 import { getCurrentMonth, getMonthOptions, localToday, weekdayOf } from '../../utils/month.js';
-import { getBudgetFor, getCommentary, getMonthReport, getTrendCommentary } from '../../utils/report.js';
+import { getBudgetFor, getBudgetReference, getCommentary, getMonthReport, getTrendCommentary } from '../../utils/report.js';
 
 const monthNumber = (month) => Number(month.slice(5));
 
@@ -165,6 +165,7 @@ const Report = ({ expenses, plannedExpenses = [], budgets = [], household, me, p
         <BudgetSheet
           month={currentMonth}
           budget={getBudgetFor(budgets, currentMonth)}
+          reference={getBudgetReference({ month: currentMonth, expenses, plannedExpenses, report: isCurrent ? report : getMonthReport({ month: currentMonth, today, expenses, plannedExpenses, budgets }) })}
           onClose={() => setBudgetOpen(false)}
           onSave={async (amount) => {
             await onSaveBudget(currentMonth, amount);

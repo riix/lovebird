@@ -106,3 +106,22 @@ export const getTrendCommentary = (report) => {
   else if (report.budget) parts.push(t(' 이대로면 지출 예산을 '), m(report.budgetGap), t(' 넘을 수 있어요.'));
   return parts;
 };
+
+// 지출 예산 시트의 참고 숫자(12/21 사용자 '지출 예산 입력 시트에 참고 자료'): 기록에서 바로 계산해요.
+// month: 이번 달 'YYYY-MM'. months: 지난 3개월 중 기록 있는 달(최근 순), average: 2달 이상일 때만,
+// fixed: 켜진 고정 지출 한 달 합(다음 달 나갈 예정 합), forecast: 이번 달 말일까지 쓸 돈 예상(달 초면 null).
+const shiftMonth = (month, delta) => {
+  const date = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)) - 1 + delta, 1));
+  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`;
+};
+export const getBudgetReference = ({ month, expenses, plannedExpenses = [], report }) => {
+  const months = [1, 2, 3]
+    .map((back) => shiftMonth(month, -back))
+    .map((key) => ({ month: key, amount: sum(expenses.filter((row) => row.date.startsWith(key))) }))
+    .filter((row) => row.amount > 0);
+  const average = months.length >= 2 ? Math.round(sum(months) / months.length) : null;
+  const nextMonth = shiftMonth(month, 1);
+  const fixed = sum(plannedExpenses.filter((row) => row.date.startsWith(nextMonth)));
+  const forecast = report && !report.isPast && !report.early ? report.spend : null;
+  return { months, average, fixed: fixed || null, forecast, hasAny: months.length > 0 || fixed > 0 || forecast != null };
+};
