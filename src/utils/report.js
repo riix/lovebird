@@ -106,3 +106,16 @@ export const getTrendCommentary = (report) => {
   else if (report.budget) parts.push(t(' 이대로면 지출 예산을 '), m(report.budgetGap), t(' 넘을 수 있어요.'));
   return parts;
 };
+
+// 지출 예산 시트의 참고 문장(12/21 사용자): 지난달 쓴 돈과 그중 고정비(고정 지출로 자동 기록된 것)·비고정비.
+const shiftMonth = (month, delta) => {
+  const date = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)) - 1 + delta, 1));
+  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`;
+};
+export const getBudgetReference = ({ month, expenses }) => {
+  const lastMonth = shiftMonth(month, -1);
+  const lastRows = expenses.filter((row) => row.date.startsWith(lastMonth));
+  const total = sum(lastRows);
+  const fixed = sum(lastRows.filter((row) => row.recurringId));
+  return { last: total > 0 ? { month: lastMonth, total, fixed, variable: total - fixed } : null };
+};
