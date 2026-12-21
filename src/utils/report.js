@@ -1,6 +1,6 @@
 import { formatWon, formatWonApprox, formatWonShort } from './currency.js';
 
-// 지출 예산 페이지(DESIGN.md 3.25)의 숫자와 해설 문장. 수입 값은 나중에 수입을 따로 관리할 때 쓰려고 남겨 둬요.
+// 지출 예산 페이지(DESIGN.md 3.25)의 숫자와 해설 문장.
 const daysInMonth = (month) => new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 0)).getUTCDate();
 const sum = (rows) => rows.reduce((total, row) => total + row.amount, 0);
 
@@ -16,20 +16,12 @@ const MIN_DAYS = 5;
 const MIN_ROWS = 3;
 
 // month: 'YYYY-MM'. plannedExpenses: 이번 달 남은 고정 지출(나갈 예정). today: 'YYYY-MM-DD'.
-export const getMonthReport = ({ month, today, expenses, plannedExpenses, incomes = [], plannedIncomes = [], budgets }) => {
+export const getMonthReport = ({ month, today, expenses, plannedExpenses, budgets }) => {
   const todayMonth = today.slice(0, 7);
   const isPast = month < todayMonth;
   const totalDays = daysInMonth(month);
   const elapsedDays = isPast ? totalDays : Number(today.slice(8));
   const daysLeft = isPast ? 0 : totalDays - elapsedDays;
-
-  // 고정 수입(주수입 반복) 중 이번 달 아직 안 들어온 것도 들어올 수입에 넣어요.
-  const monthPlanned = isPast ? [] : plannedIncomes.filter((row) => row.date.startsWith(month));
-  const monthIncomes = [...incomes.filter((row) => row.date.startsWith(month)), ...monthPlanned];
-  const plannedMain = sum(monthPlanned);
-  const mainIncome = sum(monthIncomes.filter((row) => row.kind === 'main'));
-  const extraIncome = sum(monthIncomes.filter((row) => row.kind === 'extra'));
-  const income = mainIncome + extraIncome;
 
   const spentRows = expenses.filter((row) => row.date.startsWith(month));
   const spent = sum(spentRows);
@@ -49,12 +41,10 @@ export const getMonthReport = ({ month, today, expenses, plannedExpenses, income
   const budgetLeft = budget && !isPast ? budget.amount - spent - plannedFixed : null;
   return {
     month, isPast, early, daysLeft, elapsedDays, totalDays,
-    mainIncome, plannedMain, extraIncome, income, hasIncome: monthIncomes.length > 0,
-    spent, plannedFixed, spend, remain: income - spend,
+    spent, plannedFixed, spend,
     budget, budgetGap: budget ? budget.amount - spend : null,
     budgetLeft,
     budgetDaily: budget && !isPast && daysLeft > 0 && budgetLeft > 0 ? Math.floor(budgetLeft / daysLeft / 1000) * 1000 : null,
-    hasAnything: monthIncomes.length > 0 || spentRows.length > 0 || plannedFixed > 0,
   };
 };
 
@@ -62,7 +52,7 @@ export const getMonthReport = ({ month, today, expenses, plannedExpenses, income
 export const reportMoney = (report, amount) => (report.isPast ? formatWon(Math.abs(amount)) : formatWonApprox(Math.abs(amount)));
 
 // 해설 문장: [{ text, strong }] 조각들. 금액만 굵게 보여요.
-// 12/21 사용자: 수입은 이 페이지에서 빼고 지출 예산만 말해요(쓴 돈 → 남은 고정 지출 → 말일까지 예상 → 지출 예산과 비교).
+// 12/21 사용자: 지출 예산만 말해요(쓴 돈 → 남은 고정 지출 → 말일까지 예상 → 지출 예산과 비교).
 export const getCommentary = (report) => {
   const m = (amount) => ({ text: reportMoney(report, amount), strong: true });
   const t = (text) => ({ text });

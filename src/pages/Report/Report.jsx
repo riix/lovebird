@@ -11,13 +11,13 @@ import { getBudgetFor, getCommentary, getMonthReport } from '../../utils/report.
 const monthNumber = (month) => Number(month.slice(5));
 
 // 지출 예산(DESIGN.md 3.25): 한 달 지출 예산과 실제 지출을 한 장에 보여줘요.
-// 12/21 사용자: 수입은 나중에 따로 관리하기로 하고 이 페이지에서 뺐어요(수입 DB·기록 창은 그대로 둠). 탭 없이 요약 → 해설 → 지출 예산 → 꼬리말.
+// 12/21 사용자: 수입은 나중에 따로 관리하기로 하고 수입 기록·DB를 지웠어요. 탭 없이 요약 → 해설 → 꼬리말.
 const Report = ({ expenses, plannedExpenses = [], budgets = [], household, me, partner, profilesById = {}, userId, onAddExpense, onSaveBudget, notify }) => {
   const today = localToday();
   const currentMonth = getCurrentMonth();
   const [month, setMonth] = useState(currentMonth);
   const months = useMemo(() => getMonthOptions(expenses.filter((row) => row.date.slice(0, 7) <= currentMonth)), [expenses, currentMonth]);
-  const report = useMemo(() => getMonthReport({ month, today, expenses, plannedExpenses, incomes: [], budgets }), [month, today, expenses, plannedExpenses, budgets]);
+  const report = useMemo(() => getMonthReport({ month, today, expenses, plannedExpenses, budgets }), [month, today, expenses, plannedExpenses, budgets]);
   const commentary = useMemo(() => getCommentary(report), [report]);
   const monthName = `${monthNumber(month)}월`;
   const isCurrent = month === currentMonth;
