@@ -15,25 +15,27 @@ const monthNumber = (month) => Number(month.slice(5));
 
 // 수입/지출 결산(DESIGN.md 3.25): 한 달을 보고서 한 장처럼 보여줘요.
 // 1 요약(남을 돈) → 2 해설(문장) → 3 예산 → 4 수입 기록 → 꼬리말. 다음 달 미리 보기는 없어요(수입 예정이 아직 없어서).
-const Report = ({ expenses, plannedExpenses = [], incomes = [], budgets = [], household, me, partner, profilesById = {}, userId, onAddExpense, onSaveIncome, onDeleteIncome, onSaveBudget, notify }) => {
+const Report = ({ expenses, plannedExpenses = [], incomes = [], plannedIncomes = [], budgets = [], household, me, partner, profilesById = {}, userId, onAddExpense, onSaveIncome, onDeleteIncome, onStopIncomeRule, onSaveBudget, notify }) => {
   const today = localToday();
   const currentMonth = getCurrentMonth();
   const [month, setMonth] = useState(currentMonth);
   const months = useMemo(() => getMonthOptions([...expenses, ...incomes].filter((row) => row.date.slice(0, 7) <= currentMonth)), [expenses, incomes, currentMonth]);
-  const report = useMemo(() => getMonthReport({ month, today, expenses, plannedExpenses, incomes, budgets }), [month, today, expenses, plannedExpenses, incomes, budgets]);
+  const report = useMemo(() => getMonthReport({ month, today, expenses, plannedExpenses, incomes, plannedIncomes, budgets }), [month, today, expenses, plannedExpenses, incomes, plannedIncomes, budgets]);
   const commentary = useMemo(() => getCommentary(report), [report]);
   const monthName = `${monthNumber(month)}월`;
   const isCurrent = month === currentMonth;
 
-  const monthIncomes = useMemo(() => incomes
+  // 들어올 예정(고정 수입)도 날짜 자리에 흐리게 끼워요.
+  const monthIncomes = useMemo(() => [...incomes, ...(month === currentMonth ? plannedIncomes : [])]
     .filter((row) => row.date.startsWith(month))
-    .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)), [incomes, month]);
+    .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)), [incomes, plannedIncomes, month, currentMonth]);
 
   // 수입 기록 창: 이번 달이면 오늘, 지난달이면 그 달 말일(기록할 수 있는 날만)
   const dateRange = getExpenseDateRange();
   const canRecord = lastDayOf(month) >= dateRange.min;
   const [incomeDialog, setIncomeDialog] = useState(null); // { income?, kind? }
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [stopTarget, setStopTarget] = useState(null);
   const [budgetOpen, setBudgetOpen] = useState(false);
   const openNewIncome = (kind = 'main') => setIncomeDialog({ kind, date: isCurrent ? today : lastDayOf(month) });
 
@@ -43,6 +45,17 @@ const Report = ({ expenses, plannedExpenses = [], incomes = [], budgets = [], ho
     try {
       await onDeleteIncome(target.id);
       notify('수입 기록을 지웠어요.');
+    } catch (err) {
+      notify(friendlyMessage(err.message));
+    }
+  };
+
+  const confirmStop = async () => {
+    const target = stopTarget;
+    setStopTarget(null);
+    try {
+      await onStopIncomeRule(target.recurringId);
+      notify('다음 달부터 고정 수입을 기록하지 않아요.');
     } catch (err) {
       notify(friendlyMessage(err.message));
     }
@@ -64,7 +77,7 @@ const Report = ({ expenses, plannedExpenses = [], incomes = [], budgets = [], ho
   // 지금 속도로 늘려 계산한 값은 만 원 단위, 나머지(실제 기록)는 원 단위
   const forecast = !report.isPast && !report.early;
   const money = (amount) => (forecast ? formatWonApprox(Math.abs(amount)) : formatWon(Math.abs(amount)));
-  const incomeSub = [report.mainIncome && `주수입 ${formatWonApprox(report.mainIncome)}`, report.extraIncome && `추가 ${formatWonApprox(report.extraIncome)}`].filter(Boolean).join(' · ');
+  const incomeSub = [report.mainIncome && `주수입 ${formatWonApprox(report.mainIncome)}${report.plannedMain ? `(예정 ${formatWonApprox(report.plannedMain)})` : ''}`, report.extraIncome && `추가 ${formatWonApprox(report.extraIncome)}`].filter(Boolean).join(' · ');
   const spendSub = report.isPast ? '' : [`지금까지 ${formatWonApprox(report.spent)}`, report.plannedFixed && `고정 ${formatWonApprox(report.plannedFixed)} 더`].filter(Boolean).join(' · ');
 
   // 3 예산
@@ -184,19 +197,24 @@ const Report = ({ expenses, plannedExpenses = [], incomes = [], budgets = [], ho
               </div>
               <div className="income-rows">
                 {monthIncomes.map((income) => (
-                  <article key={income.id} className={`history-row income-row${income.person === 'partner' ? ' is-partner' : income.person === 'gone' ? ' is-gone' : ''}`}>
+                  <article key={income.id} className={`history-row income-row${income.person === 'partner' ? ' is-partner' : income.person === 'gone' ? ' is-gone' : ''}${income.planned ? ' is-planned' : ''}`}>
                     <span className={`category-mark income-mark is-${income.kind}`}><Icon name={income.kind === 'extra' ? 'gift' : 'wallet'} size={19} /></span>
                     <div className="expense-main">
-                      <div className="expense-title"><b>{income.title}</b></div>
+                      <div className="expense-title"><b>{income.title}</b>{income.recurring && <span className="income-repeat" role="img" aria-label="고정 수입"><Icon name="repeat" size={14} strokeWidth={2} /></span>}</div>
                       <span>
                         <span className="expense-person"><i aria-hidden="true" />{income.name}</span>
-                        {income.memo && <> · {income.kindLabel}</>}
+                        {income.planned ? <> · 들어올 예정</> : income.memo && <> · {income.kindLabel}</>}
                         {' '}<time className="expense-time">{formatDay(income.date)}</time>
                       </span>
                     </div>
                     <div className="expense-side">
                       <b className="expense-amount income-amount">+{formatCurrency(income.amount)}<small>원</small></b>
-                      {income.person === 'me' && (
+                      {income.planned && (
+                        <div className="row-actions">
+                          <button type="button" onClick={() => setStopTarget(income)} aria-label={`${income.title} 반복 끄기`}>반복 끄기</button>
+                        </div>
+                      )}
+                      {!income.planned && income.person === 'me' && (
                         <div className="row-actions">
                           <button type="button" onClick={() => setIncomeDialog({ income })} aria-label={`${income.title} 수정`}>수정</button>
                           <button type="button" onClick={() => setDeleteTarget(income)} aria-label={`${income.title} 삭제`}>삭제</button>
@@ -217,6 +235,7 @@ const Report = ({ expenses, plannedExpenses = [], incomes = [], budgets = [], ho
           <span>5일이 지나기 전이나 기록이 3건보다 적으면 지금까지 쓴 돈과 남은 고정 지출만 빼요.</span>
           <span>예산은 정한 달부터 다음 달로 이어지고, 지난달 예산은 바뀌지 않아요.</span>
           <span>수입은 적은 사람만 고치거나 지울 수 있어요.</span>
+          <span><span className="footer-icon" role="img" aria-label="↻"><Icon name="repeat" size={12} strokeWidth={2} /></span> 표시는 매달 들어오는 고정 수입이에요. 반복일 새벽에 자동으로 기록되고, 그 전엔 흐린 &apos;들어올 예정&apos;으로 들어올 수입에 넣어요.</span>
         </footer>
       </div>
 
@@ -227,8 +246,9 @@ const Report = ({ expenses, plannedExpenses = [], incomes = [], budgets = [], ho
           defaultDate={incomeDialog.date}
           onClose={() => setIncomeDialog(null)}
           onSave={async (values) => {
-            await onSaveIncome(values, incomeDialog.income);
-            notify(incomeDialog.income ? '수입 기록을 고쳤어요.' : '수입을 기록했어요.');
+            const caughtUp = await onSaveIncome(values, incomeDialog.income);
+            const head = incomeDialog.income ? '수입 기록을 고쳤어요.' : '수입을 기록했어요.';
+            notify(caughtUp ? `${head} 지난 반복일 ${caughtUp}건도 기록했어요.` : head);
           }}
         />
       )}
@@ -241,6 +261,15 @@ const Report = ({ expenses, plannedExpenses = [], incomes = [], budgets = [], ho
             await onSaveBudget(currentMonth, amount);
             notify(amount ? '예산을 정했어요.' : '예산을 없앴어요.');
           }}
+        />
+      )}
+      {stopTarget && (
+        <ConfirmDialog
+          title="고정 수입 반복을 끌까요?"
+          message="다음 달부터 자동으로 기록하지 않아요. 이미 기록된 수입은 남아요."
+          confirmLabel="반복 끄기"
+          onCancel={() => setStopTarget(null)}
+          onConfirm={confirmStop}
         />
       )}
       {deleteTarget && (

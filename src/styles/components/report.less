@@ -70,7 +70,7 @@
 .income-mark { --category-color: var(--color-primary); &.is-extra { --category-color: var(--color-anniversary); } }
 .income-amount { color: var(--color-primary); }
 
-.report-footer { padding-top: var(--space-2); }
+.report-footer { padding-top: var(--space-2); padding-bottom: var(--space-8); .footer-icon { display: inline-flex; vertical-align: -1px; } }
 
 // 수입 기록 창·예산 시트
 .income-kind { margin-bottom: var(--space-2); }
@@ -80,3 +80,7 @@
 @media @mobile {
   .report-header h1 { font-size: var(--font-size-xl); }
 }
+
+// 고정 수입: 제목 옆 작은 ↻, 들어올 예정은 지출의 나갈 예정과 같이 흐리게(.history-row.is-planned)
+.income-repeat { display: inline-flex; margin-left: var(--space-1); color: var(--color-text-muted); vertical-align: -.1em; }
+.income-row.is-planned .income-amount { color: var(--color-text-muted); }

@@ -18,16 +18,18 @@ const IncomeDialog = ({ income, defaultKind = 'main', defaultDate, onClose, onSa
     amount: income ? formatAmountField(income.amount) : '',
     memo: income?.memo || '',
     date: income?.date || defaultDate,
+    repeat: Boolean(income?.recurring),
   }), []); // eslint-disable-line react-hooks/exhaustive-deps
   const [kind, setKind] = useState(initial.kind);
   const [amount, setAmount] = useState(initial.amount);
   const [memo, setMemo] = useState(initial.memo);
   const [date, setDate] = useState(initial.date);
+  const [repeat, setRepeat] = useState(initial.repeat);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const amountRef = useRef(null);
   const closeRef = useRef(null);
-  const dirty = kind !== initial.kind || amount !== initial.amount || memo !== initial.memo || date !== initial.date;
+  const dirty = kind !== initial.kind || amount !== initial.amount || memo !== initial.memo || date !== initial.date || repeat !== initial.repeat;
 
   const dateRange = useMemo(() => {
     const range = getExpenseDateRange();
@@ -45,13 +47,20 @@ const IncomeDialog = ({ income, defaultKind = 'main', defaultDate, onClose, onSa
     setSaving(true);
     setError('');
     try {
-      await onSave({ kind, amount: value, memo: memo.trim(), date });
+      await onSave({ kind, amount: value, memo: memo.trim(), date, repeat: kind === 'main' && repeat });
       closeRef.current?.();
     } catch (err) {
       setError(friendlyMessage(err?.message) || '저장하지 못했어요.');
       setSaving(false);
     }
   };
+
+  // 고정 수입 안내(주수입만): 반복일은 기록한 날짜에서 가져와요. 지난 기록을 고칠 땐 반복일이 그대로예요.
+  const recurring = income?.recurring;
+  const repeatDay = (!recurring || recurring.isLatest) && date ? Number(date.slice(8)) : recurring?.day;
+  let repeatHint = '';
+  if (repeat && repeatDay) repeatHint = `매달 ${repeatDay}일에 같은 금액으로 자동 기록돼요${repeatDay >= 29 ? ' (없는 달은 말일)' : ''}`;
+  else if (!repeat && recurring) repeatHint = '다음 달부터 자동 기록하지 않아요. 이미 기록된 수입은 남아요';
 
   return (
     <BottomSheet className="expense-sheet income-sheet" labelledBy="income-sheet-title" dismissible={!dirty} closeRef={closeRef} onClose={onClose}>
@@ -68,6 +77,16 @@ const IncomeDialog = ({ income, defaultKind = 'main', defaultDate, onClose, onSa
             <input className="text-input" id="income-memo" maxLength={200} autoComplete="off" placeholder={kind === 'main' ? '예: 월급' : '예: 상여금, 중고 판매'} value={memo} onChange={(event) => setMemo(event.target.value)} />
             <label className="field-label" htmlFor="income-date">날짜</label>
             <input className="text-input" id="income-date" type="date" min={dateRange.min} max={dateRange.max} value={date} onChange={(event) => setDate(event.target.value)} />
+            {kind === 'main' && (
+              <div className="repeat-field">
+                <label className="repeat-toggle" htmlFor="income-repeat">
+                  <span>고정 수입 (매달 반복)</span>
+                  <input id="income-repeat" type="checkbox" role="switch" checked={repeat} onChange={(event) => setRepeat(event.target.checked)} aria-describedby={repeatHint ? 'income-repeat-hint' : undefined} />
+                  <i aria-hidden="true" />
+                </label>
+                {repeatHint && <p className="repeat-hint" id="income-repeat-hint">{repeatHint}</p>}
+              </div>
+            )}
             {error && <p className="form-error" role="alert">{error}</p>}
             <div className="expense-sheet-actions"><button className="button-primary" type="submit" disabled={saving}>{saving ? '저장 중…' : income ? '고친 내용 저장' : '기록하기'}</button></div>
           </div>

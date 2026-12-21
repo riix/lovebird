@@ -8,7 +8,7 @@ export const INCOME_KINDS = [
 ];
 export const incomeKindLabel = (kind) => (kind === 'extra' ? '추가수입' : '주수입');
 
-const COLUMNS = 'id, household_id, user_id, kind, amount, memo, income_date, created_at';
+const COLUMNS = 'id, household_id, user_id, kind, amount, memo, income_date, created_at, recurring_id';
 
 const formatIncomeRow = (row, currentUserId, profilesById = {}) => {
   const isMine = row.user_id === currentUserId;
@@ -26,6 +26,7 @@ const formatIncomeRow = (row, currentUserId, profilesById = {}) => {
     amount: row.amount,
     date: row.income_date,
     createdAt: row.created_at,
+    recurringId: row.recurring_id || null,
   };
 };
 
@@ -92,12 +93,77 @@ export const setBudget = async (householdId, month, amount) => {
   if (error) throw toAppError(error);
 };
 
-export const subscribeToIncomeChanges = (householdId, { onIncomeChange, onBudgetChange }) => {
+// 고정 수입(주수입 매달 반복) 규칙. 켜진 것만.
+export const listRecurringIncomes = async (householdId) => {
+  const { data, error } = await requireSupabase()
+    .from('recurring_incomes')
+    .select('id, user_id, amount, memo, day_of_month, last_month, active')
+    .eq('household_id', householdId)
+    .eq('active', true);
+  if (error) throw toAppError(error);
+  return (data || []).map((row) => ({
+    id: row.id,
+    userId: row.user_id,
+    day: row.day_of_month,
+    amount: row.amount,
+    memo: (row.memo || '').trim(),
+    lastMonth: (row.last_month || '').slice(0, 7),
+  }));
+};
+
+// 내 주수입을 고정 수입으로 켜요. 지난 반복일이 지났으면 서버가 바로 기록하고 그 건수를 돌려줘요.
+export const startRecurringIncome = async (incomeId) => {
+  const { data, error } = await requireSupabase().rpc('start_recurring_income', { p_income_id: incomeId });
+  if (error) throw toAppError(error);
+  return data || 0;
+};
+
+// 고정 수입 끄기(둘 다 가능). 이미 기록된 수입은 남아요.
+export const stopRecurringIncome = async (ruleId) => {
+  const { error } = await requireSupabase().rpc('stop_recurring_income', { p_rule_id: ruleId });
+  if (error) throw toAppError(error);
+};
+
+// 앱을 열 때 밀린 고정 수입을 따라잡아요.
+export const runDueRecurringIncomes = async (householdId) => {
+  const { data, error } = await requireSupabase().rpc('run_household_recurring_incomes', { p_household_id: householdId });
+  if (error) throw toAppError(error);
+  return data || 0;
+};
+
+// 고정 수입 규칙으로 그 달에 들어올 예정 항목(수입 목록과 같은 모양, planned: true). after 뒤 반복일만.
+export const getPlannedIncomes = (rules, month, { currentUserId, profilesById = {}, after = '' } = {}) => rules
+  .filter((rule) => !rule.lastMonth || rule.lastMonth < month)
+  .map((rule) => {
+    const isMine = rule.userId === currentUserId;
+    const [year, monthNumber] = month.split('-').map(Number);
+    const day = Math.min(rule.day, new Date(year, monthNumber, 0).getDate());
+    return {
+      id: `planned-income-${rule.id}-${month}`,
+      planned: true,
+      userId: rule.userId,
+      person: isMine ? 'me' : 'partner',
+      name: profilesById[rule.userId]?.nickname || (isMine ? '나' : '상대방'),
+      kind: 'main',
+      kindLabel: '주수입',
+      memo: rule.memo,
+      title: rule.memo || '주수입',
+      amount: rule.amount,
+      date: `${month}-${String(day).padStart(2, '0')}`,
+      createdAt: '',
+      recurringId: rule.id,
+      recurring: rule,
+    };
+  })
+  .filter((income) => income.date > after);
+
+export const subscribeToIncomeChanges = (householdId, { onIncomeChange, onBudgetChange, onRecurringChange }) => {
   if (!supabase || !householdId) return () => {};
   const channel = supabase
     .channel(`household-report-${householdId}`)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'incomes', filter: `household_id=eq.${householdId}` }, () => onIncomeChange?.())
     .on('postgres_changes', { event: '*', schema: 'public', table: 'budgets', filter: `household_id=eq.${householdId}` }, () => onBudgetChange?.())
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'recurring_incomes', filter: `household_id=eq.${householdId}` }, () => onRecurringChange?.())
     .subscribe((status, err) => {
       if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') console.warn(`[realtime] report channel ${status}`, err?.message || '');
     });

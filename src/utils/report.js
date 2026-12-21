@@ -16,14 +16,17 @@ const MIN_DAYS = 5;
 const MIN_ROWS = 3;
 
 // month: 'YYYY-MM'. plannedExpenses: 이번 달 남은 고정 지출(나갈 예정). today: 'YYYY-MM-DD'.
-export const getMonthReport = ({ month, today, expenses, plannedExpenses, incomes, budgets }) => {
+export const getMonthReport = ({ month, today, expenses, plannedExpenses, incomes, plannedIncomes = [], budgets }) => {
   const todayMonth = today.slice(0, 7);
   const isPast = month < todayMonth;
   const totalDays = daysInMonth(month);
   const elapsedDays = isPast ? totalDays : Number(today.slice(8));
   const daysLeft = isPast ? 0 : totalDays - elapsedDays;
 
-  const monthIncomes = incomes.filter((row) => row.date.startsWith(month));
+  // 고정 수입(주수입 반복) 중 이번 달 아직 안 들어온 것도 들어올 수입에 넣어요.
+  const monthPlanned = isPast ? [] : plannedIncomes.filter((row) => row.date.startsWith(month));
+  const monthIncomes = [...incomes.filter((row) => row.date.startsWith(month)), ...monthPlanned];
+  const plannedMain = sum(monthPlanned);
   const mainIncome = sum(monthIncomes.filter((row) => row.kind === 'main'));
   const extraIncome = sum(monthIncomes.filter((row) => row.kind === 'extra'));
   const income = mainIncome + extraIncome;
@@ -43,7 +46,7 @@ export const getMonthReport = ({ month, today, expenses, plannedExpenses, income
   const budget = getBudgetFor(budgets, month);
   return {
     month, isPast, early, daysLeft, elapsedDays, totalDays,
-    mainIncome, extraIncome, income, hasIncome: monthIncomes.length > 0,
+    mainIncome, plannedMain, extraIncome, income, hasIncome: monthIncomes.length > 0,
     spent, plannedFixed, spend, remain: income - spend,
     budget, budgetGap: budget ? income - budget.amount : null,
     hasAnything: monthIncomes.length > 0 || spentRows.length > 0 || plannedFixed > 0,
@@ -85,6 +88,8 @@ export const getCommentary = (report) => {
   } else {
     parts.push(t(`${head}추가 수입 `), m(extraIncome), t('이 들어왔어요. '));
   }
+
+  if (report.plannedMain) parts.push(t('그중 '), m(report.plannedMain), t('은 아직 들어오기 전인 고정 수입이에요. '));
 
   // 2) 예산과 비교 + 3) 남을 돈
   if (report.isPast) {
