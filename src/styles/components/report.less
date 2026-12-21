@@ -40,6 +40,13 @@
   .report-total td { font-size: var(--font-size-lg); }
 }
 
+// 계산 줄(12/21 사용자 '계산 순서대로, 수학 기호'): 이름 왼쪽 고정 폭 칸에 + − × ÷ =, 연한 색
+.calc-op { display: inline-block; width: 20px; margin-left: -20px; color: var(--color-text-muted); font-weight: var(--font-weight-medium); text-align: left; }
+.report-table.is-calc th { padding-left: 20px; }
+.report-table.is-calc + .report-table.is-calc { margin-top: var(--space-5); }
+// 결과(큰 숫자): 표 아래 2px 줄 다음 '= 예산에서 남은 돈'
+.report-conclusion.is-result { margin: 0; padding: var(--space-3) 0 0 20px; border-top: 2px solid var(--color-text-strong); }
+
 // 2 해설: 금액만 굵게
 .report-commentary { margin: 0; color: var(--color-text); font-size: var(--font-size-md); line-height: 1.7; word-break: keep-all;
   b { color: var(--color-text-strong); font-weight: var(--font-weight-bold); }
@@ -61,6 +68,9 @@
 .report-overview { padding: var(--card-pad); border-radius: var(--radius-lg); background: var(--color-primary); box-shadow: var(--shadow-card); color: var(--color-on-strong);
   &.is-short { background: var(--color-danger); }
   .report-overview-title { margin-bottom: var(--space-3); color: inherit; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); opacity: .85; }
+  .calc-op { color: inherit; opacity: .7; }
+  .report-budget-line > span, .report-budget-split { padding-left: 20px; }
+  .report-conclusion.is-result { border-top-color: var(--color-on-strong); }
   .report-conclusion { > span { color: inherit; opacity: .85; } strong, &.is-short strong { color: inherit; } &.is-empty > span { color: inherit; opacity: 1; } }
   .report-cta { background: var(--color-on-strong); color: var(--color-primary); }
   .report-table {
@@ -75,9 +85,6 @@
     span { flex: 1 1 auto; font-size: var(--font-size-md); font-weight: var(--font-weight-medium); }
     b { font-size: var(--font-size-lg); font-weight: var(--font-weight-bold); .tnum(); }
   }
-  // 묶음: ① 쓴 돈 · 고정 지출 / ② 추이(흐린 배경). 묶음 제목은 작게
-  .report-group + .report-group { margin-top: var(--space-4); }
-  .report-group-title { margin: 0 0 var(--space-2); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); opacity: .85; }
   .report-overview-edit { flex: 0 0 auto; min-height: 28px; margin: -2px 0; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-full); background: color-mix(in srgb, var(--color-on-strong) 18%, transparent); color: inherit; font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); cursor: pointer; }
   // 두 사람 칸으로 나눈 예산: 예산 줄 바로 아래 '●나 N · ●상대 N'(12/21 사용자 '합산으로 처리')
   .report-budget-split { margin: calc(var(--space-3) * -1) 0 var(--space-4); font-size: var(--font-size-sm); opacity: .85; .tnum(); }

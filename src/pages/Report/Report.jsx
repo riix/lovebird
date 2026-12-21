@@ -12,6 +12,9 @@ const monthNumber = (month) => Number(month.slice(5));
 
 // 지출 예산(DESIGN.md 3.25): 한 달 지출 예산과 실제 지출을 한 장에 보여줘요.
 // 12/21 사용자: 수입은 나중에 따로 관리하기로 하고 수입 기록·DB를 지웠어요. 탭 없이 요약(쓴 돈·고정 지출) → 해설 → 전망(따로, 전망 해설 포함) → 꼬리말.
+// 계산 줄 왼쪽 기호(12/21 사용자 '계산 순서대로 정렬, 수학 기호'): 없으면 빈 칸으로 줄 맞춤
+const Op = ({ children }) => <span className="calc-op">{children}</span>;
+
 const Report = ({ expenses, plannedExpenses = [], budgets = [], household, me, partner, profilesById = {}, userId, onAddExpense, onSaveBudget, notify }) => {
   const today = localToday();
   const currentMonth = getCurrentMonth();
@@ -80,7 +83,7 @@ const Report = ({ expenses, plannedExpenses = [], budgets = [], household, me, p
           <h2 className="report-overview-title" id="report-summary-title">{monthName} 지출 예산</h2>
           {budget && (
             <div className="report-budget-line">
-              <span>한 달 지출 예산</span>
+              <span><Op />한 달 지출 예산</span>
               <b>{formatWon(budget.amount)}</b>
               {isCurrent && <button type="button" className="report-overview-edit" onClick={() => setBudgetOpen(true)}>바꾸기</button>}
             </div>
@@ -102,26 +105,21 @@ const Report = ({ expenses, plannedExpenses = [], budgets = [], household, me, p
             </div>
           )}
 
-          {/* ① 쓴 돈 · 고정 지출: 이미 쓴 돈과 나갈 게 정해진 돈(지난달은 쓴 돈만) */}
-          <div className="report-group">
-            <h3 className="report-group-title">{report.isPast ? '쓴 돈' : '쓴 돈 · 고정 지출'}</h3>
-            {budget && (
-              <div className="report-conclusion">
-                <span>{conclusionLabel}</span>
-                {bigNumber}
-              </div>
-            )}
-            <table className="report-table">
-              <tbody>
-                <tr><th scope="row">{report.isPast ? '쓴 돈' : '지금까지 쓴 돈'}</th><td>{formatWon(report.spent)}</td></tr>
-                {!report.isPast && <tr><th scope="row">남은 고정 지출</th><td>{formatWon(report.plannedFixed)}</td></tr>}
-                {!report.isPast && <tr className="report-total"><th scope="row">정해진 지출</th><td>{formatWon(report.committed)}</td></tr>}
-                {budget && report.isPast && (
-                  <tr className="report-total"><th scope="row">지출 예산과 비교</th><td>{budgetCompare}</td></tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+          {/* 계산 순서(12/21 사용자): 지출 예산 − 쓴 돈 − 남은 고정 지출 = 예산에서 남은 돈(큰 숫자는 맨 아래 결과 자리).
+              예산이 없으면 쓴 돈 + 남은 고정 지출 = 정해진 지출. 지난달은 남은 고정 지출 없이 쓴 돈만 빼요. */}
+          <table className="report-table is-calc">
+            <tbody>
+              <tr><th scope="row"><Op>{budget ? '−' : ''}</Op>{report.isPast ? '쓴 돈' : '지금까지 쓴 돈'}</th><td>{formatWon(report.spent)}</td></tr>
+              {!report.isPast && <tr><th scope="row"><Op>{budget ? '−' : '+'}</Op>남은 고정 지출</th><td>{formatWon(report.plannedFixed)}</td></tr>}
+              {!budget && !report.isPast && <tr className="report-total"><th scope="row"><Op>=</Op>정해진 지출</th><td>{formatWon(report.committed)}</td></tr>}
+            </tbody>
+          </table>
+          {budget && (
+            <div className="report-conclusion is-result">
+              <span><Op>=</Op>{conclusionLabel}</span>
+              {bigNumber}
+            </div>
+          )}
 
           {budget && (
             <p className="report-overview-note">
@@ -144,22 +142,31 @@ const Report = ({ expenses, plannedExpenses = [], budgets = [], household, me, p
           <section className="report-section report-trend" aria-labelledby="report-trend-title">
             <h2 className="report-section-title" id="report-trend-title">전망</h2>
             {/* 남은 날 하루 금액(12/21 사용자 '남은 며칠은 전망 영역으로')은 달 초에도 보여요 */}
-            {(!report.early || (budget && report.daysLeft > 0)) && (
-              <table className="report-table">
+            {/* 계산 순서(12/21 사용자): ① 예산에서 남은 돈 ÷ 남은 날 = 하루에 ② 정해진 지출 + 더 쓸 예상 = 말일까지 쓸 돈 ③ 지출 예산 − 쓸 돈 예상 */}
+            {budget && report.daysLeft > 0 && (
+              <table className="report-table is-calc">
                 <tbody>
-                  {budget && report.daysLeft > 0 && (
-                    <tr>
-                      <th scope="row">남은 {report.daysLeft}일 하루에<small>예산에서 남은 돈 ÷ 남은 날</small></th>
-                      <td>{report.budgetDaily ? `${formatWonShort(report.budgetDaily)}까지` : '남은 예산 없음'}</td>
-                    </tr>
-                  )}
-                  {!report.early && (
-                    <>
-                      <tr><th scope="row">그 밖의 지출 더 쓸 예상<small>하루 평균 × 남은 {report.daysLeft}일</small></th><td>+{money(report.trendExtra)}</td></tr>
-                      <tr><th scope="row">말일까지 쓸 돈 예상</th><td>{money(report.spend)}</td></tr>
-                      {budget && <tr><th scope="row">지출 예산과 비교</th><td>{budgetCompare}</td></tr>}
-                    </>
-                  )}
+                  <tr><th scope="row"><Op />예산에서 남은 돈</th><td>{left > 0 ? formatWon(left) : '없음'}</td></tr>
+                  <tr><th scope="row"><Op>÷</Op>남은 날</th><td>{report.daysLeft}일</td></tr>
+                  <tr className="report-total"><th scope="row"><Op>=</Op>하루에</th><td>{report.budgetDaily ? `${formatWonShort(report.budgetDaily)}까지` : '남은 예산 없음'}</td></tr>
+                </tbody>
+              </table>
+            )}
+            {!report.early && (
+              <table className="report-table is-calc">
+                <tbody>
+                  <tr><th scope="row"><Op />정해진 지출<small>쓴 돈 + 남은 고정 지출</small></th><td>{money(report.committed)}</td></tr>
+                  <tr><th scope="row"><Op>+</Op>그 밖의 지출 더 쓸 예상<small>하루 평균 × 남은 {report.daysLeft}일</small></th><td>{money(report.trendExtra)}</td></tr>
+                  <tr className="report-total"><th scope="row"><Op>=</Op>말일까지 쓸 돈 예상</th><td>{money(report.spend)}</td></tr>
+                </tbody>
+              </table>
+            )}
+            {!report.early && budget && (
+              <table className="report-table is-calc">
+                <tbody>
+                  <tr><th scope="row"><Op />지출 예산</th><td>{money(budget.amount)}</td></tr>
+                  <tr><th scope="row"><Op>−</Op>말일까지 쓸 돈 예상</th><td>{money(report.spend)}</td></tr>
+                  <tr className="report-total"><th scope="row"><Op>=</Op>지출 예산과 비교</th><td>{budgetCompare}</td></tr>
                 </tbody>
               </table>
             )}
