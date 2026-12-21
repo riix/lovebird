@@ -1,6 +1,6 @@
 import { formatWon, formatWonApprox, formatWonShort } from './currency.js';
 
-// 수입/지출 결산(DESIGN.md 3.25)의 숫자와 해설 문장.
+// 지출 예산 페이지(DESIGN.md 3.25)의 숫자와 해설 문장.
 const daysInMonth = (month) => new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 0)).getUTCDate();
 const sum = (rows) => rows.reduce((total, row) => total + row.amount, 0);
 
@@ -16,20 +16,12 @@ const MIN_DAYS = 5;
 const MIN_ROWS = 3;
 
 // month: 'YYYY-MM'. plannedExpenses: 이번 달 남은 고정 지출(나갈 예정). today: 'YYYY-MM-DD'.
-export const getMonthReport = ({ month, today, expenses, plannedExpenses, incomes, plannedIncomes = [], budgets }) => {
+export const getMonthReport = ({ month, today, expenses, plannedExpenses, budgets }) => {
   const todayMonth = today.slice(0, 7);
   const isPast = month < todayMonth;
   const totalDays = daysInMonth(month);
   const elapsedDays = isPast ? totalDays : Number(today.slice(8));
   const daysLeft = isPast ? 0 : totalDays - elapsedDays;
-
-  // 고정 수입(주수입 반복) 중 이번 달 아직 안 들어온 것도 들어올 수입에 넣어요.
-  const monthPlanned = isPast ? [] : plannedIncomes.filter((row) => row.date.startsWith(month));
-  const monthIncomes = [...incomes.filter((row) => row.date.startsWith(month)), ...monthPlanned];
-  const plannedMain = sum(monthPlanned);
-  const mainIncome = sum(monthIncomes.filter((row) => row.kind === 'main'));
-  const extraIncome = sum(monthIncomes.filter((row) => row.kind === 'extra'));
-  const income = mainIncome + extraIncome;
 
   const spentRows = expenses.filter((row) => row.date.startsWith(month));
   const spent = sum(spentRows);
@@ -49,12 +41,10 @@ export const getMonthReport = ({ month, today, expenses, plannedExpenses, income
   const budgetLeft = budget && !isPast ? budget.amount - spent - plannedFixed : null;
   return {
     month, isPast, early, daysLeft, elapsedDays, totalDays,
-    mainIncome, plannedMain, extraIncome, income, hasIncome: monthIncomes.length > 0,
-    spent, plannedFixed, spend, remain: income - spend,
+    spent, plannedFixed, spend,
     budget, budgetGap: budget ? budget.amount - spend : null,
     budgetLeft,
     budgetDaily: budget && !isPast && daysLeft > 0 && budgetLeft > 0 ? Math.floor(budgetLeft / daysLeft / 1000) * 1000 : null,
-    hasAnything: monthIncomes.length > 0 || spentRows.length > 0 || plannedFixed > 0,
   };
 };
 
@@ -62,90 +52,49 @@ export const getMonthReport = ({ month, today, expenses, plannedExpenses, income
 export const reportMoney = (report, amount) => (report.isPast ? formatWon(Math.abs(amount)) : formatWonApprox(Math.abs(amount)));
 
 // 해설 문장: [{ text, strong }] 조각들. 금액만 굵게 보여요.
+// 12/21 사용자: 지출 예산만 말해요(쓴 돈 → 남은 고정 지출 → 말일까지 예상 → 지출 예산과 비교).
 export const getCommentary = (report) => {
   const m = (amount) => ({ text: reportMoney(report, amount), strong: true });
   const t = (text) => ({ text });
   const monthName = `${Number(report.month.slice(5))}월`;
   const parts = [];
-  const { mainIncome, extraIncome, income, budget, budgetGap, remain } = report;
+  const { budget, budgetGap, spent, plannedFixed } = report;
 
-  // 지출 예산 문장: 말일까지 쓸 돈(지난달은 쓴 돈)과 비교. 예산이 없으면 아무 말도 안 해요.
-  const pushBudget = (spaced) => {
-    if (!budget) return;
-    if (spaced) parts.push(t(' '));
-    if (report.isPast) {
-      if (budgetGap > 0) parts.push(t('지출 예산보다 '), m(budgetGap), t(' 덜 쓴 달이에요.'));
-      else if (budgetGap < 0) parts.push(t('지출 예산보다 '), m(budgetGap), t(' 더 쓴 달이에요.'));
-      else parts.push(t('지출 예산에 꼭 맞게 쓴 달이에요.'));
-      return;
-    }
-    if (report.early) {
-      if (budgetGap >= 0) parts.push(t('지출 예산 '), m(budget.amount), t(' 중 '), m(budgetGap), t('을 더 쓸 수 있어요.'));
-      else parts.push(t('지출 예산 '), m(budget.amount), t('을 벌써 '), m(budgetGap), t(' 넘었어요.'));
-      return;
-    }
-    if (budgetGap >= 0) {
-      parts.push(t('지출 예산과 비교하면 '), m(budgetGap), t(' 덜 쓸 예정이에요.'));
-      return;
-    }
-    parts.push(t('지출 예산과 비교하면 '), m(budgetGap), t(' 넘을 예정이에요.'));
-    if (report.budgetDaily) parts.push(t(` 남은 ${report.daysLeft}일 동안 하루 `), { text: formatWonShort(report.budgetDaily), strong: true }, t(' 안으로 쓰면 지킬 수 있어요.'));
-    else if (report.daysLeft > 0) parts.push(t(' 남은 고정 지출만으로도 지출 예산을 넘어요.'));
-  };
-
-  if (!report.hasIncome) {
-    if (report.isPast) {
-      parts.push(t(`${monthName}엔 적어 둔 수입이 없어요. `));
-      if (report.spent) parts.push(t('그 달에 '), m(report.spent), t('을 썼어요.'));
-      pushBudget(true);
-      return parts;
-    }
-    parts.push(t('수입을 아직 적지 않아서 남을 돈을 계산할 수 없어요. '));
-    if (report.spent) parts.push(t('지금까지 '), m(report.spent), t(report.plannedFixed ? '을 썼고, ' : '을 썼어요. '));
-    if (report.plannedFixed) parts.push(t('고정 지출 '), m(report.plannedFixed), t('이 더 나갈 예정이에요. '));
-    parts.push(t('주수입을 적으면 바로 계산해 드려요.'));
-    pushBudget(true);
+  if (report.isPast) {
+    if (!spent) parts.push(t(`${monthName}엔 적은 지출이 없어요.`));
+    else parts.push(t(`${monthName}엔 `), m(spent), t('을 썼어요.'));
+    if (!budget) parts.push(t(' 이 달엔 정한 지출 예산이 없었어요.'));
+    else if (budgetGap > 0) parts.push(t(' 지출 예산 '), m(budget.amount), t('보다 '), m(budgetGap), t(' 덜 쓴 달이에요.'));
+    else if (budgetGap < 0) parts.push(t(' 지출 예산 '), m(budget.amount), t('보다 '), m(budgetGap), t(' 더 쓴 달이에요.'));
+    else parts.push(t(' 지출 예산에 꼭 맞게 쓴 달이에요.'));
     return parts;
   }
 
-  // 1) 들어온 돈의 흐름
-  const head = report.isPast ? `${monthName}엔 ` : '이번 달은 ';
-  if (mainIncome && extraIncome) {
-    parts.push(t(`${head}주수입 `), m(mainIncome), t('에 추가 수입 '), m(extraIncome), t('이 더해져 '));
-    if (report.isPast) parts.push(m(income), t('이 들어왔어요. '));
-    else parts.push(t('말일까지 '), m(income), t('이 들어올 예정이에요. '));
-  } else if (mainIncome) {
-    parts.push(t(`${head}주수입 `), m(mainIncome), t(report.isPast ? '이 들어왔어요. ' : '이 들어올 예정이에요. '));
-  } else {
-    parts.push(t(`${head}추가 수입 `), m(extraIncome), t('이 들어왔어요. '));
-  }
+  // 1) 지금까지 쓴 돈과 남은 고정 지출
+  if (spent) parts.push(t('이번 달은 지금까지 '), m(spent), t(plannedFixed ? '을 썼고, ' : '을 썼어요. '));
+  else parts.push(t(plannedFixed ? '이번 달은 아직 적은 지출이 없고, ' : '이번 달은 아직 적은 지출이 없어요. '));
+  if (plannedFixed) parts.push(t('고정 지출 '), m(plannedFixed), t('이 더 나갈 예정이에요. '));
 
-  if (report.plannedMain) parts.push(t('그중 '), m(report.plannedMain), t('은 아직 들어오기 전인 고정 수입이에요. '));
+  // 2) 말일까지 쓸 돈
+  if (report.early) parts.push(t('아직 달 초라 쓰는 속도를 알기 어려워서 지금까지 쓴 돈과 남은 고정 지출만 봐요.'));
+  else parts.push(t('지금 속도로 쓰면 말일까지 '), m(report.spend), t('쯤 쓸 것 같아요.'));
 
-  // 2) 남을 돈 + 3) 지출 예산과 비교
-  if (report.isPast) {
-    parts.push(m(report.spent), t('을 써서 '), m(remain), t(remain >= 0 ? '이 남았어요.' : '이 모자랐어요.'));
-    pushBudget(true);
+  // 3) 지출 예산과 비교
+  if (!budget) {
+    parts.push(t(' 지출 예산을 정하면 넘을지 남을지 알려 드려요.'));
     return parts;
   }
   if (report.early) {
-    parts.push(t('아직 달 초라 쓰는 속도를 알기 어려워요. 지금까지 쓴 돈'));
-    if (report.plannedFixed) parts.push(t('과 남은 고정 지출'));
-    parts.push(t('만 빼면 '), m(remain), t(remain >= 0 ? '이 남아요.' : '이 모자라요.'));
-    pushBudget(true);
-    return parts;
-  }
-  if (remain >= 0) {
-    parts.push(t('지금 속도로 쓰면 말일에 '), m(remain), t('이 남아요.'));
+    if (budgetGap >= 0) parts.push(t(' 지출 예산 '), m(budget.amount), t(' 중 '), m(budgetGap), t('을 더 쓸 수 있어요.'));
+    else parts.push(t(' 지출 예산 '), m(budget.amount), t('을 벌써 '), m(budgetGap), t(' 넘었어요.'));
+  } else if (budgetGap >= 0) {
+    parts.push(t(' 지출 예산 '), m(budget.amount), t('과 비교하면 '), m(budgetGap), t(' 덜 쓸 예정이에요.'));
   } else {
-    parts.push(t('지금 속도로 쓰면 말일에 '), m(remain), t('쯤 모자랄 것 같아요.'));
-    // 지출 예산이 있으면 하루 금액은 예산 문장에서 알려 줘요.
-    if (report.daysLeft > 0 && !budget) {
-      const perDay = Math.ceil(-remain / report.daysLeft / 1000) * 1000;
-      parts.push(t(` 남은 ${report.daysLeft}일 동안 하루 `), { text: formatWonShort(perDay), strong: true }, t('씩 덜 쓰면 맞출 수 있어요.'));
-    }
+    parts.push(t(' 지출 예산 '), m(budget.amount), t('과 비교하면 '), m(budgetGap), t(' 넘을 예정이에요.'));
   }
-  pushBudget(true);
+  if (report.daysLeft > 0) {
+    if (report.budgetDaily) parts.push(t(` 남은 ${report.daysLeft}일 동안 하루 `), { text: formatWonShort(report.budgetDaily), strong: true }, t(budgetGap < 0 ? ' 안으로 쓰면 지킬 수 있어요.' : '까지 쓸 수 있어요.'));
+    else parts.push(t(' 남은 고정 지출만으로도 지출 예산을 넘어요.'));
+  }
   return parts;
 };
-

@@ -100,7 +100,7 @@
   .mobile-nav a { position: relative; z-index: 1; display: flex; min-width: 0; height: 100%; flex: 1 1 auto; padding: 0 var(--space-1); white-space: nowrap; align-items: center; justify-content: center; flex-direction: column; gap: var(--space-hair); color: var(--color-text-muted); font-size: var(--font-size-xs); font-weight: var(--font-weight-medium); touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none;
     &.is-active { color: var(--color-primary); font-weight: var(--font-weight-bold); }
   }
-  // 탭 4칸은 글자 길이만큼 폭을 나눠요('수입/지출 결산'이 한 줄로 들어가게). 320px보다 좁을 때만 두 줄.
+  // 탭 4칸은 글자 길이만큼 폭을 나눠요(긴 이름도 한 줄로 들어가게). 320px보다 좁을 때만 두 줄.
   @media (max-width: 319px) { .mobile-nav a { white-space: normal; text-align: center; line-height: 1.15; } }
   // 지금 탭: 아이콘과 글자를 함께 감싸는 옅은 초록 캡슐(useSlidingPill이 스프링으로 옮겨요)
   .mobile-nav .tab-pill { border-radius: var(--radius-full); background: var(--color-primary-soft); }
