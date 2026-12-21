@@ -165,7 +165,7 @@ const Report = ({ expenses, plannedExpenses = [], budgets = [], household, me, p
         <BudgetSheet
           month={currentMonth}
           budget={getBudgetFor(budgets, currentMonth)}
-          reference={getBudgetReference({ month: currentMonth, expenses, plannedExpenses, report: isCurrent ? report : getMonthReport({ month: currentMonth, today, expenses, plannedExpenses, budgets }) })}
+          reference={getBudgetReference({ month: currentMonth, expenses })}
           onClose={() => setBudgetOpen(false)}
           onSave={async (amount) => {
             await onSaveBudget(currentMonth, amount);
