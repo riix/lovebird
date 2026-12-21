@@ -82,7 +82,6 @@ export const getCommentary = (report) => {
     const left = report.budgetLeft;
     if (left >= 0) parts.push(t(' 지출 예산 '), m(budget.amount), t('에서 '), m(left), t('이 남았어요.'));
     else parts.push(t(' 정해진 지출만으로 지출 예산 '), m(budget.amount), t('을 '), m(left), t(' 넘었어요.'));
-    if (report.daysLeft > 0 && report.budgetDaily) parts.push(t(` 남은 ${report.daysLeft}일 동안 하루 `), { text: formatWonShort(report.budgetDaily), strong: true }, t('까지 쓸 수 있어요.'));
   } else {
     parts.push(t(' 지출 예산을 정하면 얼마나 남았는지 알려 드려요.'));
   }
@@ -90,12 +89,19 @@ export const getCommentary = (report) => {
   return parts;
 };
 
-// 추이 해설(단순 참고용, 12/21 사용자 '해설도 따로'): 추이 카드 안에서만 보여요. 달 초·지난달은 빈 배열.
+// 전망 해설(단순 참고용, 12/21 사용자 '해설도 따로'): 전망 카드 안에서만 보여요. 남은 날 하루 금액 + 지금 속도로 본 말일 예상. 지난달은 빈 배열.
 export const getTrendCommentary = (report) => {
-  if (report.isPast || report.early) return [];
+  if (report.isPast) return [];
   const m = (amount) => ({ text: reportMoney(report, amount), strong: true });
   const t = (text) => ({ text });
-  const parts = [t('지금 속도로 쓰면 말일까지 '), m(report.spend), t('쯤 쓸 것 같아요.')];
+  const parts = [];
+  // 남은 날 하루 금액(12/21 사용자: 전망 영역으로)
+  if (report.budget && report.daysLeft > 0) {
+    if (report.budgetDaily) parts.push(t(`남은 ${report.daysLeft}일 동안 하루 `), { text: formatWonShort(report.budgetDaily), strong: true }, t('까지 쓸 수 있어요. '));
+    else parts.push(t('남은 고정 지출까지 더하면 쓸 수 있는 예산이 없어요. '));
+  }
+  if (report.early) return parts;
+  parts.push(t('지금 속도로 쓰면 말일까지 '), m(report.spend), t('쯤 쓸 것 같아요.'));
   if (report.budget && report.budgetGap >= 0) parts.push(t(' 그래도 지출 예산에서 '), m(report.budgetGap), t(' 여유가 있어요.'));
   else if (report.budget) parts.push(t(' 이대로면 지출 예산을 '), m(report.budgetGap), t(' 넘을 수 있어요.'));
   return parts;

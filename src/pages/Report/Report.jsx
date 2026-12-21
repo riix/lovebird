@@ -101,12 +101,6 @@ const Report = ({ expenses, plannedExpenses = [], budgets = [], household, me, p
                 {budget && report.isPast && (
                   <tr className="report-total"><th scope="row">지출 예산과 비교</th><td>{budgetCompare}</td></tr>
                 )}
-                {budget && !report.isPast && report.daysLeft > 0 && (
-                  <tr>
-                    <th scope="row">남은 {report.daysLeft}일 하루에</th>
-                    <td>{report.budgetDaily ? `${formatWonShort(report.budgetDaily)}까지` : '남은 예산 없음'}</td>
-                  </tr>
-                )}
               </tbody>
             </table>
           </div>
@@ -131,21 +125,31 @@ const Report = ({ expenses, plannedExpenses = [], budgets = [], household, me, p
         {!report.isPast && (
           <section className="report-section report-trend" aria-labelledby="report-trend-title">
             <h2 className="report-section-title" id="report-trend-title">전망</h2>
-            {report.early ? (
-              <p className="report-trend-empty">아직 달 초라 전망하기 어려워요. 5일이 지나고 기록이 3건 넘게 쌓이면 보여 드려요.</p>
-            ) : (
-              <>
-                <table className="report-table">
-                  <tbody>
-                    <tr><th scope="row">그 밖의 지출 더 쓸 예상<small>하루 평균 × 남은 {report.daysLeft}일</small></th><td>+{money(report.trendExtra)}</td></tr>
-                    <tr><th scope="row">말일까지 쓸 돈 예상</th><td>{money(report.spend)}</td></tr>
-                    {budget && <tr><th scope="row">지출 예산과 비교</th><td>{budgetCompare}</td></tr>}
-                  </tbody>
-                </table>
-                <p className="report-commentary report-trend-commentary">
-                  {trendCommentary.map((part, index) => (part.strong ? <b key={index}>{part.text}</b> : <span key={index}>{part.text}</span>))}
-                </p>
-              </>
+            {/* 남은 날 하루 금액(12/21 사용자 '남은 며칠은 전망 영역으로')은 달 초에도 보여요 */}
+            {(!report.early || (budget && report.daysLeft > 0)) && (
+              <table className="report-table">
+                <tbody>
+                  {budget && report.daysLeft > 0 && (
+                    <tr>
+                      <th scope="row">남은 {report.daysLeft}일 하루에<small>예산에서 남은 돈 ÷ 남은 날</small></th>
+                      <td>{report.budgetDaily ? `${formatWonShort(report.budgetDaily)}까지` : '남은 예산 없음'}</td>
+                    </tr>
+                  )}
+                  {!report.early && (
+                    <>
+                      <tr><th scope="row">그 밖의 지출 더 쓸 예상<small>하루 평균 × 남은 {report.daysLeft}일</small></th><td>+{money(report.trendExtra)}</td></tr>
+                      <tr><th scope="row">말일까지 쓸 돈 예상</th><td>{money(report.spend)}</td></tr>
+                      {budget && <tr><th scope="row">지출 예산과 비교</th><td>{budgetCompare}</td></tr>}
+                    </>
+                  )}
+                </tbody>
+              </table>
+            )}
+            {report.early && <p className="report-trend-empty">아직 달 초라 쓰는 속도로 전망하기 어려워요. 5일이 지나고 기록이 3건 넘게 쌓이면 보여 드려요.</p>}
+            {trendCommentary.length > 0 && (
+              <p className="report-commentary report-trend-commentary">
+                {trendCommentary.map((part, index) => (part.strong ? <b key={index}>{part.text}</b> : <span key={index}>{part.text}</span>))}
+              </p>
             )}
           </section>
         )}
