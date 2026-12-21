@@ -6,7 +6,7 @@ import RollingNumber from '../../components/common/RollingNumber.jsx';
 import ConfirmDialog from '../../components/common/ConfirmDialog.jsx';
 import IncomeDialog from '../../components/report/IncomeDialog.jsx';
 import BudgetSheet from '../../components/report/BudgetSheet.jsx';
-import { formatCurrency, formatWon, formatWonApprox } from '../../utils/currency.js';
+import { formatCurrency, formatWon, formatWonApprox, formatWonShort } from '../../utils/currency.js';
 import { getCurrentMonth, getExpenseDateRange, getMonthOptions, formatDay, lastDayOf, localToday, weekdayOf } from '../../utils/month.js';
 import { getBudgetFor, getCommentary, getMonthReport } from '../../utils/report.js';
 import { friendlyMessage } from '../../utils/errors.js';
@@ -14,7 +14,7 @@ import { friendlyMessage } from '../../utils/errors.js';
 const monthNumber = (month) => Number(month.slice(5));
 
 // 수입/지출 결산(DESIGN.md 3.25): 한 달을 보고서 한 장처럼 보여줘요.
-// 1 요약(남을 돈) → 2 해설(문장) → 3 예산 → 4 수입 기록 → 꼬리말. 다음 달 미리 보기는 없어요(수입 예정이 아직 없어서).
+// 1 요약(남을 돈) → 2 해설(문장) → 3 지출 예산 → 4 수입 기록 → 꼬리말. 다음 달 미리 보기는 없어요(수입 예정이 아직 없어서).
 const Report = ({ expenses, plannedExpenses = [], incomes = [], plannedIncomes = [], budgets = [], household, me, partner, profilesById = {}, userId, onAddExpense, onSaveIncome, onDeleteIncome, onStopIncomeRule, onSaveBudget, notify }) => {
   const today = localToday();
   const currentMonth = getCurrentMonth();
@@ -77,10 +77,17 @@ const Report = ({ expenses, plannedExpenses = [], incomes = [], plannedIncomes =
   // 지금 속도로 늘려 계산한 값은 만 원 단위, 나머지(실제 기록)는 원 단위
   const forecast = !report.isPast && !report.early;
   const money = (amount) => (forecast ? formatWonApprox(Math.abs(amount)) : formatWon(Math.abs(amount)));
-  const incomeSub = [report.mainIncome && `주수입 ${formatWonApprox(report.mainIncome)}${report.plannedMain ? `(예정 ${formatWonApprox(report.plannedMain)})` : ''}`, report.extraIncome && `추가 ${formatWonApprox(report.extraIncome)}`].filter(Boolean).join(' · ');
+  const incomeSub = [report.mainIncome && `주수입 ${formatWonApprox(report.mainIncome)}${report.plannedMain ? `(예정 ${formatWonApprox(report.plannedMain).replace(' 원', '')})` : ''}`, report.extraIncome && `추가 ${formatWonApprox(report.extraIncome)}`].filter(Boolean).join(' · ');
   const spendSub = report.isPast ? '' : [`지금까지 ${formatWonApprox(report.spent)}`, report.plannedFixed && `고정 ${formatWonApprox(report.plannedFixed)} 더`].filter(Boolean).join(' · ');
 
-  // 3 예산
+  // 지출 예산과 말일까지 쓸 돈(지난달은 쓴 돈) 비교: '14만 원 넘을 예정' / '36만 원 여유'
+  const gap = report.budgetGap;
+  const budgetCompare = !report.budget ? ''
+    : gap === 0 ? (report.isPast ? '꼭 맞게 썼어요' : '꼭 맞을 예정')
+    : report.isPast ? `${formatWon(Math.abs(gap))} ${gap < 0 ? '더 썼어요' : '덜 썼어요'}`
+    : `${money(gap)} ${gap < 0 ? '넘을 예정' : '여유'}`;
+
+  // 3 지출 예산
   const budget = report.budget;
   const budgetSetter = budget?.updatedBy ? (budget.updatedBy === userId ? me : profilesById[budget.updatedBy]) : null;
   const budgetSetterName = budgetSetter?.nickname || (budget?.updatedBy ? '탈퇴한 사람' : '');
@@ -126,6 +133,12 @@ const Report = ({ expenses, plannedExpenses = [], incomes = [], plannedIncomes =
                 <th scope="row">{report.isPast ? '쓴 돈' : '쓸 돈 예상'}{spendSub && <small>{spendSub}</small>}</th>
                 <td>{report.isPast ? formatWon(report.spent) : money(report.spend)}</td>
               </tr>
+              {budget && (
+                <tr>
+                  <th scope="row">지출 예산과 비교<small>지출 예산 {formatWonApprox(budget.amount)}</small></th>
+                  <td className={gap < 0 ? 'is-short' : undefined}>{budgetCompare}</td>
+                </tr>
+              )}
               {report.hasIncome && (
                 <tr className="report-total">
                   <th scope="row">{short ? (report.isPast ? '모자란 돈' : '모자랄 돈') : (report.isPast ? '남은 돈' : '남을 돈')}</th>
@@ -147,22 +160,24 @@ const Report = ({ expenses, plannedExpenses = [], incomes = [], plannedIncomes =
         {/* 3 예산 */}
         <section className="report-section" aria-labelledby="report-budget-title">
           <div className="report-section-head">
-            <h2 className="report-section-title" id="report-budget-title"><i>3</i>예산</h2>
+            <h2 className="report-section-title" id="report-budget-title"><i>3</i>지출 예산</h2>
             {isCurrent && budget && <button type="button" className="text-link" onClick={() => setBudgetOpen(true)}>바꾸기</button>}
           </div>
           {budget ? (
             <>
               <table className="report-table">
                 <tbody>
-                  <tr><th scope="row">한 달 예산</th><td>{formatWon(budget.amount)}</td></tr>
+                  <tr><th scope="row">한 달 지출 예산</th><td>{formatWon(budget.amount)}</td></tr>
                   <tr>
-                    <th scope="row">{report.isPast ? '들어온 수입과 비교' : '들어올 수입과 비교'}</th>
-                    <td className={report.hasIncome && report.budgetGap < 0 ? 'is-short' : undefined}>
-                      {!report.hasIncome ? '수입을 적으면 비교해요'
-                        : report.budgetGap === 0 ? '예산과 같아요'
-                        : `${formatWon(Math.abs(report.budgetGap))} ${report.budgetGap > 0 ? '많아요' : '적어요'}`}
-                    </td>
+                    <th scope="row">{report.isPast ? '쓴 돈과 비교' : '말일까지 쓸 돈과 비교'}</th>
+                    <td className={gap < 0 ? 'is-short' : undefined}>{budgetCompare}</td>
                   </tr>
+                  {!report.isPast && report.daysLeft > 0 && (
+                    <tr>
+                      <th scope="row">남은 {report.daysLeft}일 하루에<small>남은 고정 지출을 뺀 금액</small></th>
+                      <td className={report.budgetDaily ? undefined : 'is-short'}>{report.budgetDaily ? `${formatWonShort(report.budgetDaily)}까지` : '남은 예산 없음'}</td>
+                    </tr>
+                  )}
                 </tbody>
               </table>
               <p className="report-note">
@@ -172,11 +187,11 @@ const Report = ({ expenses, plannedExpenses = [], incomes = [], plannedIncomes =
             </>
           ) : isCurrent ? (
             <div className="report-empty">
-              <p>예산을 정하면 수입과 비교해 드려요.</p>
-              <button type="button" className="button-secondary" onClick={() => setBudgetOpen(true)}>예산 정하기</button>
+              <p>지출 예산을 정하면 쓸 돈과 비교해 드려요.</p>
+              <button type="button" className="button-secondary" onClick={() => setBudgetOpen(true)}>지출 예산 정하기</button>
             </div>
           ) : (
-            <p className="report-empty-line">이 달엔 정한 예산이 없어요.</p>
+            <p className="report-empty-line">이 달엔 정한 지출 예산이 없어요.</p>
           )}
         </section>
 
@@ -233,7 +248,7 @@ const Report = ({ expenses, plannedExpenses = [], incomes = [], plannedIncomes =
         <footer className="dashboard-footer report-footer">
           <span>쓸 돈 예상은 고정 지출은 그대로, 그 밖의 지출은 지금까지의 하루 평균으로 말일까지 늘려 계산해요.</span>
           <span>5일이 지나기 전이나 기록이 3건보다 적으면 지금까지 쓴 돈과 남은 고정 지출만 빼요.</span>
-          <span>예산은 정한 달부터 다음 달로 이어지고, 지난달 예산은 바뀌지 않아요.</span>
+          <span>지출 예산은 정한 달부터 다음 달로 이어지고, 지난달 지출 예산은 바뀌지 않아요.</span>
           <span>수입은 적은 사람만 고치거나 지울 수 있어요.</span>
           <span><span className="footer-icon" role="img" aria-label="↻"><Icon name="repeat" size={12} strokeWidth={2} /></span> 표시는 매달 들어오는 고정 수입이에요. 반복일 새벽에 자동으로 기록되고, 그 전엔 흐린 &apos;들어올 예정&apos;으로 들어올 수입에 넣어요.</span>
         </footer>
@@ -259,7 +274,7 @@ const Report = ({ expenses, plannedExpenses = [], incomes = [], plannedIncomes =
           onClose={() => setBudgetOpen(false)}
           onSave={async (amount) => {
             await onSaveBudget(currentMonth, amount);
-            notify(amount ? '예산을 정했어요.' : '예산을 없앴어요.');
+            notify(amount ? '지출 예산을 정했어요.' : '지출 예산을 없앴어요.');
           }}
         />
       )}

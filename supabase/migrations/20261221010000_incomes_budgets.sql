@@ -62,7 +62,7 @@ create policy incomes_delete_self
     and (select private.is_household_member(household_id))
   );
 
--- 2) 한 달 예산. effective_month(그 달 1일)부터 다음 줄이 나올 때까지 이어져요.
+-- 2) 한 달 지출 예산. effective_month(그 달 1일)부터 다음 줄이 나올 때까지 이어져요.
 --    amount가 비어 있으면 '그 달부터 예산 없음'이에요(0원은 받지 않아요).
 create table public.budgets (
   id uuid primary key default gen_random_uuid(),
@@ -98,13 +98,13 @@ begin
     raise exception '로그인이 필요해요.' using errcode = '28000';
   end if;
   if not private.is_household_member(p_household_id) then
-    raise exception '이 가계부의 예산을 바꿀 수 없어요.' using errcode = '42501';
+    raise exception '이 가계부의 지출 예산을 바꿀 수 없어요.' using errcode = '42501';
   end if;
   if v_month < v_this_month or v_month > (v_this_month + interval '1 month')::date then
-    raise exception '지난달 예산은 바꿀 수 없어요.' using errcode = '22023';
+    raise exception '지난달 지출 예산은 바꿀 수 없어요.' using errcode = '22023';
   end if;
   if p_amount is not null and (p_amount < 1 or p_amount > 999999999) then
-    raise exception '예산은 1원부터 999,999,999원까지 정할 수 있어요.' using errcode = '22023';
+    raise exception '지출 예산은 1원부터 999,999,999원까지 정할 수 있어요.' using errcode = '22023';
   end if;
 
   insert into public.budgets (household_id, effective_month, amount, updated_by, updated_at)
