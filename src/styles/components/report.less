@@ -44,7 +44,7 @@
 .calc-op { display: inline-block; width: 20px; margin-left: -20px; color: var(--color-text-muted); font-weight: var(--font-weight-medium); text-align: left; }
 .report-table.is-calc th { padding-left: 20px; }
 // 결과(큰 숫자): 표 아래 2px 줄 다음 '= 예산에서 남은 돈'
-.report-conclusion.is-result { margin: 0; padding: var(--space-3) 0 0 20px; border-top: 2px solid var(--color-text-strong); }
+.report-conclusion.is-result { margin: 0; padding: var(--space-3) 0 0 20px; border-top: 2px solid var(--color-text-strong); strong { align-self: flex-end; } } // 큰 숫자는 다른 금액처럼 오른쪽 정렬(12/21 사용자)
 
 // 2 해설: 금액만 굵게
 .report-commentary { margin: 0; color: var(--color-text); font-size: var(--font-size-md); line-height: 1.7; word-break: keep-all;
