@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import AppShell from '../../components/layout/AppShell.jsx';
 import Icon from '../../components/layout/Icon.jsx';
 import MonthNav from '../../components/common/MonthNav.jsx';
@@ -59,6 +59,13 @@ const Report = ({ expenses, plannedExpenses = [], budgets = [], household, me, p
   const budgetSetterName = budgetSetter?.nickname || (budget?.updatedBy ? '탈퇴한 사람' : '');
   const budgetSetterClass = budget?.updatedBy === userId ? '' : budget?.updatedBy && profilesById[budget.updatedBy] ? ' is-partner' : ' is-gone';
 
+  // 두 사람 칸으로 나눈 예산이면 예산 줄 아래에 사람별 금액(12/21 사용자 '합산으로 처리').
+  const budgetMembers = [me && { id: userId, name: me.nickname, tone: 'me' }, partner && { id: partner.id, name: partner.nickname, tone: 'partner' }].filter(Boolean);
+  const memberSplit = budget ? Object.entries(budget.memberAmounts || (budget.updatedBy ? { [budget.updatedBy]: budget.amount } : {})).map(([id, amount]) => {
+    const known = budgetMembers.find((member) => member.id === id);
+    return { id, amount, name: known?.name || profilesById[id]?.nickname || '탈퇴한 사람', tone: known?.tone || 'gone' };
+  }).sort((a, b) => (a.tone === 'me' ? -1 : b.tone === 'me' ? 1 : 0)) : [];
+
   return (
     <AppShell household={household} me={me} partner={partner} onAddExpense={onAddExpense}>
       <div className="dashboard inner-page report-page">
@@ -71,13 +78,24 @@ const Report = ({ expenses, plannedExpenses = [], budgets = [], household, me, p
         {/* 요약 카드(12/21 사용자: 쓴 돈·고정 지출은 한 묶음, 지금 속도로 본 추이는 따로) */}
         <section className={`report-overview${over ? ' is-short' : ''}`} aria-labelledby="report-summary-title">
           <h2 className="report-overview-title" id="report-summary-title">{monthName} 지출 예산</h2>
-          {budget ? (
+          {budget && (
             <div className="report-budget-line">
               <span>한 달 지출 예산</span>
               <b>{formatWon(budget.amount)}</b>
               {isCurrent && <button type="button" className="report-overview-edit" onClick={() => setBudgetOpen(true)}>바꾸기</button>}
             </div>
-          ) : (
+          )}
+          {budget && memberSplit.length > 0 && (partner || memberSplit.length > 1) && (
+            <p className="report-budget-split">
+              {memberSplit.map((member, index) => (
+                <Fragment key={member.id}>
+                  {index > 0 && ' · '}
+                  <span className={`expense-person${member.tone === 'me' ? '' : ` is-${member.tone}`}`}><i aria-hidden="true" />{member.name} {formatWonApprox(member.amount)}</span>
+                </Fragment>
+              ))}
+            </p>
+          )}
+          {!budget && (
             <div className="report-conclusion is-empty">
               <span>{isCurrent ? '지출 예산을 정하면 쓸 돈과 비교해 드려요' : `${monthName}엔 정한 지출 예산이 없어요`}</span>
               {isCurrent && <button type="button" className="button-primary report-cta" onClick={() => setBudgetOpen(true)}><Icon name="plus" size={18} />지출 예산 정하기</button>}
@@ -157,7 +175,7 @@ const Report = ({ expenses, plannedExpenses = [], budgets = [], household, me, p
         <footer className="dashboard-footer report-footer">
           <span>쓸 돈 예상은 고정 지출은 그대로, 그 밖의 지출은 지금까지의 하루 평균으로 말일까지 늘려 계산해요.</span>
           <span>5일이 지나기 전이나 기록이 3건보다 적으면 지금까지 쓴 돈과 남은 고정 지출만 더해요.</span>
-          <span>지출 예산은 정한 달부터 다음 달로 이어지고, 지난달 지출 예산은 바뀌지 않아요. 두 사람 모두 바꿀 수 있어요.</span>
+          <span>지출 예산은 정한 달부터 다음 달로 이어지고, 지난달 지출 예산은 바뀌지 않아요. 두 사람이 각자 자기 몫만 적고 바꿔요.</span>
         </footer>
       </div>
 
@@ -166,10 +184,11 @@ const Report = ({ expenses, plannedExpenses = [], budgets = [], household, me, p
           month={currentMonth}
           budget={getBudgetFor(budgets, currentMonth)}
           reference={getBudgetReference({ month: currentMonth, expenses })}
+          members={budgetMembers}
           onClose={() => setBudgetOpen(false)}
           onSave={async (amount) => {
             await onSaveBudget(currentMonth, amount);
-            notify(amount ? '지출 예산을 정했어요.' : '지출 예산을 없앴어요.');
+            notify(amount ? '내 지출 예산을 정했어요.' : '내 지출 예산을 비웠어요.');
           }}
         />
       )}
