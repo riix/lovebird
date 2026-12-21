@@ -14,7 +14,7 @@ import { friendlyMessage } from '../../utils/errors.js';
 const monthNumber = (month) => Number(month.slice(5));
 
 // 수입/지출 결산(DESIGN.md 3.25): 한 달을 보고서 한 장처럼 보여줘요.
-// 1 요약(남을 돈) → 2 해설(문장) → 3 지출 예산 → 4 수입 기록 → 꼬리말. 다음 달 미리 보기는 없어요(수입 예정이 아직 없어서).
+// 요약(수입·지출 예산·실제 지출·결산 한눈에) → 해설 → 1 수입 기록 → 2 지출 예산·실제 지출 → 3 결산 → 꼬리말(12/21 사용자 순서). 다음 달 미리 보기는 없어요(수입 예정이 아직 없어서).
 const Report = ({ expenses, plannedExpenses = [], incomes = [], plannedIncomes = [], budgets = [], household, me, partner, profilesById = {}, userId, onAddExpense, onSaveIncome, onDeleteIncome, onStopIncomeRule, onSaveBudget, notify }) => {
   const today = localToday();
   const currentMonth = getCurrentMonth();
@@ -67,13 +67,14 @@ const Report = ({ expenses, plannedExpenses = [], incomes = [], plannedIncomes =
     ? `${monthName} 말일 마감`
     : `${monthName} ${Number(today.slice(8))}일(${weekdayOf(today)}) 기준 · ${report.daysLeft ? `말일까지 ${report.daysLeft}일` : '오늘이 말일'}`;
 
-  // 1 요약: 결론 한 줄(큰 숫자) + 항목 표
-  const short = report.remain < 0;
+  // 요약: 결론 한 줄(큰 숫자) + 네 줄 표. 수입을 안 적었으면 모자라다고 하지 않아요.
+  const short = report.hasIncome && report.remain < 0;
   const summaryLabel = report.isPast
     ? `${monthName}에 ${short ? '모자란 돈' : '남은 돈'}`
     : report.early
     ? `지금까지 기준 ${short ? '모자랄 돈' : '남을 돈'}`
     : `${monthName} 말일에 ${short ? '모자랄 돈' : '남을 돈'}`;
+  const settleLabel = short ? (report.isPast ? '모자란 돈' : '모자랄 돈') : (report.isPast ? '남은 돈' : '남을 돈');
   // 지금 속도로 늘려 계산한 값은 만 원 단위, 나머지(실제 기록)는 원 단위
   const forecast = !report.isPast && !report.early;
   const money = (amount) => (forecast ? formatWonApprox(Math.abs(amount)) : formatWon(Math.abs(amount)));
@@ -87,7 +88,7 @@ const Report = ({ expenses, plannedExpenses = [], incomes = [], plannedIncomes =
     : report.isPast ? `${formatWon(Math.abs(gap))} ${gap < 0 ? '더 썼어요' : '덜 썼어요'}`
     : `${money(gap)} ${gap < 0 ? '넘을 예정' : '여유'}`;
 
-  // 3 지출 예산
+  // 2 지출 예산
   const budget = report.budget;
   const budgetSetter = budget?.updatedBy ? (budget.updatedBy === userId ? me : profilesById[budget.updatedBy]) : null;
   const budgetSetterName = budgetSetter?.nickname || (budget?.updatedBy ? '탈퇴한 사람' : '');
@@ -105,9 +106,9 @@ const Report = ({ expenses, plannedExpenses = [], incomes = [], plannedIncomes =
         </header>
         <p className="report-basis">{yearMonth} · {basis}</p>
 
-        {/* 1 요약 */}
-        <section className="report-section" aria-labelledby="report-summary-title">
-          <h2 className="report-section-title" id="report-summary-title"><i>1</i>요약</h2>
+        {/* 요약: 수입 · 지출 예산 · 실제 지출 · 결산을 한눈에(DESIGN.md 3.25) */}
+        <section className={`report-overview${report.hasIncome && short ? ' is-short' : ''}`} aria-labelledby="report-summary-title">
+          <h2 className="report-overview-title" id="report-summary-title">{monthName} 요약</h2>
           {report.hasIncome ? (
             <div className={`report-conclusion${short ? ' is-short' : ''}`}>
               <span>{summaryLabel}</span>
@@ -126,79 +127,37 @@ const Report = ({ expenses, plannedExpenses = [], incomes = [], plannedIncomes =
           <table className="report-table">
             <tbody>
               <tr>
-                <th scope="row">{report.isPast ? '들어온 수입' : '들어올 수입'}{incomeSub && <small>{incomeSub}</small>}</th>
+                <th scope="row"><span className="report-index">1</span>{report.isPast ? '들어온 수입' : '들어올 수입'}</th>
                 <td>{report.hasIncome ? formatWon(report.income) : '—'}</td>
               </tr>
               <tr>
-                <th scope="row">{report.isPast ? '쓴 돈' : '쓸 돈 예상'}{spendSub && <small>{spendSub}</small>}</th>
-                <td>{report.isPast ? formatWon(report.spent) : money(report.spend)}</td>
+                <th scope="row"><span className="report-index">2</span>지출 예산{budget && <small>{budgetCompare}</small>}</th>
+                <td className={budget ? undefined : 'is-muted'}>{budget ? formatWon(budget.amount) : '정하지 않음'}</td>
               </tr>
-              {budget && (
-                <tr>
-                  <th scope="row">지출 예산과 비교<small>지출 예산 {formatWonApprox(budget.amount)}</small></th>
-                  <td className={gap < 0 ? 'is-short' : undefined}>{budgetCompare}</td>
-                </tr>
-              )}
-              {report.hasIncome && (
-                <tr className="report-total">
-                  <th scope="row">{short ? (report.isPast ? '모자란 돈' : '모자랄 돈') : (report.isPast ? '남은 돈' : '남을 돈')}</th>
-                  <td className={short ? 'is-short' : 'is-left'}>{short ? '−' : ''}{money(report.remain)}</td>
-                </tr>
-              )}
+              <tr>
+                <th scope="row"><span className="report-index">2</span>실제 지출 총액{!report.isPast && <small>말일까지 {money(report.spend)} 예상</small>}</th>
+                <td>{formatWon(report.spent)}</td>
+              </tr>
+              <tr className="report-total">
+                <th scope="row"><span className="report-index">3</span>결산 · {settleLabel}</th>
+                <td className={!report.hasIncome ? 'is-muted' : short ? 'is-short' : 'is-left'}>{report.hasIncome ? `${short ? '−' : ''}${money(report.remain)}` : '—'}</td>
+              </tr>
             </tbody>
           </table>
         </section>
 
-        {/* 2 해설 */}
+        {/* 해설: 요약 바로 아래에서 숫자의 이유와 흐름을 풀어 말해요 */}
         <section className="report-section" aria-labelledby="report-commentary-title">
-          <h2 className="report-section-title" id="report-commentary-title"><i>2</i>해설</h2>
+          <h2 className="report-section-title" id="report-commentary-title">해설</h2>
           <p className="report-commentary">
             {commentary.map((part, index) => (part.strong ? <b key={index}>{part.text}</b> : <span key={index}>{part.text}</span>))}
           </p>
         </section>
 
-        {/* 3 예산 */}
-        <section className="report-section" aria-labelledby="report-budget-title">
-          <div className="report-section-head">
-            <h2 className="report-section-title" id="report-budget-title"><i>3</i>지출 예산</h2>
-            {isCurrent && budget && <button type="button" className="text-link" onClick={() => setBudgetOpen(true)}>바꾸기</button>}
-          </div>
-          {budget ? (
-            <>
-              <table className="report-table">
-                <tbody>
-                  <tr><th scope="row">한 달 지출 예산</th><td>{formatWon(budget.amount)}</td></tr>
-                  <tr>
-                    <th scope="row">{report.isPast ? '쓴 돈과 비교' : '말일까지 쓸 돈과 비교'}</th>
-                    <td className={gap < 0 ? 'is-short' : undefined}>{budgetCompare}</td>
-                  </tr>
-                  {!report.isPast && report.daysLeft > 0 && (
-                    <tr>
-                      <th scope="row">남은 {report.daysLeft}일 하루에<small>남은 고정 지출을 뺀 금액</small></th>
-                      <td className={report.budgetDaily ? undefined : 'is-short'}>{report.budgetDaily ? `${formatWonShort(report.budgetDaily)}까지` : '남은 예산 없음'}</td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-              <p className="report-note">
-                {monthNumber(budget.month)}월부터 같은 금액
-                {budgetSetterName && <> · <span className={`expense-person${budgetSetterClass}`}><i aria-hidden="true" />{budgetSetterName}</span>님이 정했어요</>}
-              </p>
-            </>
-          ) : isCurrent ? (
-            <div className="report-empty">
-              <p>지출 예산을 정하면 쓸 돈과 비교해 드려요.</p>
-              <button type="button" className="button-secondary" onClick={() => setBudgetOpen(true)}>지출 예산 정하기</button>
-            </div>
-          ) : (
-            <p className="report-empty-line">이 달엔 정한 지출 예산이 없어요.</p>
-          )}
-        </section>
-
-        {/* 4 수입 기록 */}
+        {/* 1 수입 기록 */}
         <section className="report-section" aria-labelledby="report-income-title">
           <div className="report-section-head">
-            <h2 className="report-section-title" id="report-income-title"><i>4</i>수입 기록</h2>
+            <h2 className="report-section-title" id="report-income-title"><i>1</i>수입 기록</h2>
             {canRecord && <button type="button" className="text-link" onClick={() => openNewIncome(report.mainIncome ? 'extra' : 'main')}><Icon name="plus" size={16} strokeWidth={2.2} />수입 기록</button>}
           </div>
           {monthIncomes.length > 0 ? (
@@ -243,6 +202,70 @@ const Report = ({ expenses, plannedExpenses = [], incomes = [], plannedIncomes =
           ) : (
             <p className="report-empty-line">{monthName}에 적은 수입이 없어요.</p>
           )}
+        </section>
+
+        {/* 2 지출 예산 · 실제 지출 총액 */}
+        <section className="report-section" aria-labelledby="report-budget-title">
+          <div className="report-section-head">
+            <h2 className="report-section-title" id="report-budget-title"><i>2</i>지출 예산 · 실제 지출</h2>
+            {isCurrent && budget && <button type="button" className="text-link" onClick={() => setBudgetOpen(true)}>바꾸기</button>}
+          </div>
+          <table className="report-table">
+            <tbody>
+              <tr><th scope="row">{report.isPast ? '실제 지출 총액' : '지금까지 실제 지출'}</th><td>{formatWon(report.spent)}</td></tr>
+              {!report.isPast && report.plannedFixed > 0 && <tr><th scope="row">남은 고정 지출</th><td>{formatWon(report.plannedFixed)}</td></tr>}
+              {!report.isPast && <tr><th scope="row">말일까지 쓸 돈 예상{report.early && <small>달 초라 지금까지 쓴 돈과 남은 고정 지출만</small>}</th><td>{money(report.spend)}</td></tr>}
+              {budget && (
+                <>
+                  <tr className="report-subtotal"><th scope="row">한 달 지출 예산</th><td>{formatWon(budget.amount)}</td></tr>
+                  <tr>
+                    <th scope="row">{report.isPast ? '실제 지출과 비교' : '쓸 돈 예상과 비교'}</th>
+                    <td className={gap < 0 ? 'is-short' : 'is-left'}>{budgetCompare}</td>
+                  </tr>
+                  {!report.isPast && report.daysLeft > 0 && (
+                    <tr>
+                      <th scope="row">남은 {report.daysLeft}일 하루에<small>남은 고정 지출을 뺀 금액</small></th>
+                      <td className={report.budgetDaily ? undefined : 'is-short'}>{report.budgetDaily ? `${formatWonShort(report.budgetDaily)}까지` : '남은 예산 없음'}</td>
+                    </tr>
+                  )}
+                </>
+              )}
+            </tbody>
+          </table>
+          {budget ? (
+            <p className="report-note">
+              {monthNumber(budget.month)}월부터 같은 금액
+              {budgetSetterName && <> · <span className={`expense-person${budgetSetterClass}`}><i aria-hidden="true" />{budgetSetterName}</span>님이 정했어요</>}
+            </p>
+          ) : isCurrent ? (
+            <div className="report-empty">
+              <p>지출 예산을 정하면 쓸 돈과 비교해 드려요.</p>
+              <button type="button" className="button-secondary" onClick={() => setBudgetOpen(true)}>지출 예산 정하기</button>
+            </div>
+          ) : (
+            <p className="report-empty-line">이 달엔 정한 지출 예산이 없어요.</p>
+          )}
+        </section>
+
+        {/* 3 결산: 수입 − 지출 = 남을 돈 */}
+        <section className="report-section" aria-labelledby="report-settle-title">
+          <h2 className="report-section-title" id="report-settle-title"><i>3</i>결산</h2>
+          <table className="report-table">
+            <tbody>
+              <tr>
+                <th scope="row">{report.isPast ? '들어온 수입' : '들어올 수입'}{incomeSub && <small>{incomeSub}</small>}</th>
+                <td>{report.hasIncome ? formatWon(report.income) : '—'}</td>
+              </tr>
+              <tr>
+                <th scope="row">{report.isPast ? '− 쓴 돈' : '− 쓸 돈 예상'}{spendSub && <small>{spendSub}</small>}</th>
+                <td>{report.isPast ? formatWon(report.spent) : money(report.spend)}</td>
+              </tr>
+              <tr className="report-total">
+                <th scope="row">{settleLabel}</th>
+                <td className={!report.hasIncome ? 'is-muted' : short ? 'is-short' : 'is-left'}>{report.hasIncome ? `${short ? '−' : ''}${money(report.remain)}` : '수입을 적으면 계산해요'}</td>
+              </tr>
+            </tbody>
+          </table>
         </section>
 
         <footer className="dashboard-footer report-footer">
