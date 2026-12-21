@@ -10,6 +10,7 @@ const pageLoaders = {
   calculator: () => import('./pages/Tools/Calculator.jsx'),
   ladder: () => import('./pages/Tools/Ladder.jsx'),
   split: () => import('./pages/Tools/Split.jsx'),
+  report: () => import('./pages/Report/Report.jsx'),
 };
 // 새로 배포되면 예전 화면 코드 파일이 사라져 열어 둔 앱에서 받기가 실패할 수 있어요. 그럴 땐 한 번만 새로고침해요.
 const RELOAD_KEY = 'inko.chunkReload';
@@ -28,6 +29,7 @@ const Tools = lazyPage(pageLoaders.tools);
 const Calculator = lazyPage(pageLoaders.calculator);
 const Ladder = lazyPage(pageLoaders.ladder);
 const Split = lazyPage(pageLoaders.split);
+const Report = lazyPage(pageLoaders.report);
 const prefetchPages = () => Object.values(pageLoaders).forEach((load) => load().catch(() => {}));
 import Auth from './pages/Auth/Auth.jsx';
 import HouseholdSetup from './pages/Onboarding/HouseholdSetup.jsx';
@@ -53,6 +55,7 @@ import {
   toExpenses,
   updateExpense,
 } from './services/expense.js';
+import { toIncomes, fetchIncomeRows, createIncome, updateIncome, deleteIncome, listBudgets, setBudget, subscribeToIncomeChanges } from './services/income.js';
 import { listAnniversaries, createAnniversary, updateAnniversary, deleteAnniversary } from './services/anniversary.js';
 import { readShowHolidays, writeShowHolidays } from './utils/anniversary.js';
 import BrandMark from './components/common/BrandMark.jsx';
@@ -79,6 +82,9 @@ const App = () => {
   };
   const [recurringRules, setRecurringRules] = useState([]);
   const [anniversaries, setAnniversaries] = useState([]);
+  // 수입/지출 결산(DESIGN.md 3.25): 수입 기록과 한 달 예산
+  const [incomes, setIncomes] = useState([]);
+  const [budgets, setBudgets] = useState([]);
   const [showHolidays, setShowHolidaysState] = useState(readShowHolidays);
   const setShowHolidays = useCallback((value) => { writeShowHolidays(value); setShowHolidaysState(value); }, []);
   const [dialogExpense, setDialogExpense] = useState(null);
@@ -168,18 +174,23 @@ const App = () => {
               listRecurringRules(id).catch(() => []),
             ])),
             listAnniversaries(id).catch(() => []),
-          ]).then(([[rows, rules], days]) => [rows, rules, days]);
+            // 수입·예산은 없어도(테이블이 아직 없어도) 앱은 열려요.
+            fetchIncomeRows(id).catch(() => []),
+            listBudgets(id).catch(() => []),
+          ]).then(([[rows, rules], days, incomeRows, budgetRows]) => [rows, rules, days, incomeRows, budgetRows]);
           // 가족 정보가 먼저 실패해도 '처리 안 된 거절' 경고가 나지 않게 해 둬요(아래에서 다시 기다려요).
           dataPromise.catch(() => {});
         },
       });
       // Load expenses before showing the household, so the dashboard first renders
       // with its final layout (charts start their in-view animation in place).
-      const [rawRows, rules, days] = dataPromise ? await dataPromise : [[], [], []];
+      const [rawRows, rules, days, incomeRows, budgetRows] = dataPromise ? await dataPromise : [[], [], [], [], []];
       const rows = toExpenses(rawRows, userId, nextContext.profilesById);
       setExpenses(rows);
       setRecurringRules(rules);
       setAnniversaries(days);
+      setIncomes(toIncomes(incomeRows, userId, nextContext.profilesById));
+      setBudgets(budgetRows);
       setHouseholdContext(nextContext);
       if (nextContext.household) {
         listUnseenDepartures(nextContext.household.id, nextContext.myJoinedAt).then(setDepartures).catch(() => {});
@@ -242,6 +253,45 @@ const App = () => {
     });
     return () => { window.clearTimeout(expenseTimer); unsubscribe(); };
   }, [householdId, userId, profilesById, loadWorkspace, handleHouseholdUpdated]);
+
+  // 수입·예산은 따로 듣는 채널(결산 화면에서만 쓰는 값이라 지출 채널과 나눠요).
+  useEffect(() => {
+    if (!householdId || !userId) return undefined;
+    return subscribeToIncomeChanges(householdId, {
+      onIncomeChange: async () => {
+        try {
+          setIncomes(toIncomes(await fetchIncomeRows(householdId), userId, profilesById));
+        } catch {
+          // Ignore transient realtime refresh errors
+        }
+      },
+      onBudgetChange: async () => {
+        try {
+          setBudgets(await listBudgets(householdId));
+        } catch {
+          // Ignore transient realtime refresh errors
+        }
+      },
+    });
+  }, [householdId, userId, profilesById]);
+
+  const saveIncome = async (values, existing) => {
+    if (existing) {
+      const updated = await updateIncome(existing.id, values, userId, profilesById);
+      setIncomes((current) => current.map((income) => (income.id === existing.id ? updated : income)));
+      return;
+    }
+    const created = await createIncome({ ...values, householdId, userId }, profilesById);
+    setIncomes((current) => [created, ...current]);
+  };
+  const removeIncome = async (id) => {
+    await deleteIncome(id);
+    setIncomes((current) => current.filter((income) => income.id !== id));
+  };
+  const saveBudget = async (month, amount) => {
+    await setBudget(householdId, month, amount);
+    setBudgets(await listBudgets(householdId));
+  };
 
   // 지출마다 켜진 반복 규칙을 붙여요. isLatest: 그 반복의 가장 최근 항목(고치면 다음 달 값도 바뀜).
   const expenses = useMemo(() => {
@@ -506,6 +556,27 @@ const App = () => {
           path="/expenses"
           element={(
             <Expenses {...listPageProps} />
+          )}
+        />
+        <Route
+          path="/report"
+          element={(
+            <Report
+              expenses={expenses}
+              plannedExpenses={plannedExpenses}
+              incomes={incomes}
+              budgets={budgets}
+              household={household}
+              me={me}
+              partner={partner}
+              profilesById={householdContext.profilesById}
+              userId={userId}
+              onAddExpense={openNewExpense}
+              onSaveIncome={saveIncome}
+              onDeleteIncome={removeIncome}
+              onSaveBudget={saveBudget}
+              notify={notify}
+            />
           )}
         />
         <Route path="/tools" element={<Tools household={household} me={me} partner={partner} />} />

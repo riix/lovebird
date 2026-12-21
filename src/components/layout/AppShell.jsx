@@ -7,6 +7,7 @@ import useSlidingPill from '../../hooks/useSlidingPill.js';
 const navItems = [
   { label: '대시보드', icon: 'home', to: '/' },
   { label: '지출 내역', icon: 'list', to: '/expenses' },
+  { label: '수입/지출 결산', icon: 'report', to: '/report' },
   { label: '미니앱', icon: 'tools', to: '/tools' },
 ];
 

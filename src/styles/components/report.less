@@ -1,0 +1,82 @@
+// 수입/지출 결산(DESIGN.md 3.25): 보고서 한 장처럼. 제목·기준 줄 → 번호 붙은 절(흰 카드) → 꼬리말.
+.report-page { display: flex; flex-direction: column; gap: var(--space-3); }
+.report-header { margin-bottom: 0; h1 { white-space: nowrap; } }
+.report-basis { margin: calc(var(--space-2) * -1) 0 var(--space-1); color: var(--color-text-muted); font-size: var(--font-size-sm); .tnum(); }
+
+.report-section { .card(); }
+.report-section-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-3);
+  .report-section-title { margin-bottom: 0; }
+  .text-link { gap: var(--space-1); }
+}
+// 절 제목: 주색 번호 + 제목 + 오른쪽으로 이어지는 가는 줄
+.report-section-title { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); color: var(--color-text-strong); font-size: var(--font-size-md); font-weight: var(--font-weight-bold);
+  i { color: var(--color-primary); font-style: normal; .tnum(); }
+  &::after { content: ''; flex: 1 1 auto; height: 1px; margin-left: var(--space-1); background: var(--color-border); }
+}
+
+// 1 요약: 결론(큰 숫자) + 표
+.report-conclusion { display: flex; flex-direction: column; gap: var(--space-1); margin-bottom: var(--space-4);
+  > span { color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
+  strong { display: inline-flex; align-items: baseline; gap: var(--space-1); color: var(--color-primary);
+    .odometer { font-size: var(--font-size-display); }
+    small { font-size: var(--font-size-xl); font-weight: var(--font-weight-bold); }
+  }
+  &.is-short strong { color: var(--color-danger); }
+  &.is-empty { align-items: flex-start; gap: var(--space-3); > span { color: var(--color-text); font-size: var(--font-size-md); } }
+}
+.report-cta { display: inline-flex; align-items: center; gap: var(--space-1); padding: 0 var(--space-5); }
+
+.report-table { width: 100%; border-collapse: collapse; font-size: var(--font-size-md); .tnum();
+  th, td { padding: var(--space-2) 0; border-top: 1px solid var(--color-border); vertical-align: top; }
+  tr:first-child th, tr:first-child td { border-top: 0; }
+  th { color: var(--color-text); font-weight: var(--font-weight-medium); text-align: left;
+    small { display: block; margin-top: var(--space-hair); color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-regular); }
+  }
+  td { padding-left: var(--space-3); color: var(--color-text-strong); font-weight: var(--font-weight-semibold); text-align: right; white-space: nowrap; }
+  td.is-short { color: var(--color-danger); }
+  td.is-left { color: var(--color-primary); }
+  // 합계 줄: 위 2px 줄, 굵게
+  .report-total th, .report-total td { padding-top: var(--space-3); border-top: 2px solid var(--color-text-strong); font-weight: var(--font-weight-bold); }
+  .report-total td { font-size: var(--font-size-lg); }
+}
+
+// 2 해설: 금액만 굵게
+.report-commentary { margin: 0; color: var(--color-text); font-size: var(--font-size-md); line-height: 1.7; word-break: keep-all;
+  b { color: var(--color-text-strong); font-weight: var(--font-weight-bold); }
+}
+
+// 3 예산
+.report-note { margin-top: var(--space-2); color: var(--color-text-muted); font-size: var(--font-size-sm);
+  .expense-person.is-partner i { background: var(--color-partner); }
+  .expense-person.is-gone i { background: var(--color-text-faint); }
+}
+.report-empty { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+  p { margin: 0; color: var(--color-text); font-size: var(--font-size-sm); }
+  .button-secondary { flex: 0 0 auto; min-height: var(--control-height-sm); padding: 0 var(--space-4); border-radius: var(--radius-md); font-size: var(--font-size-sm); }
+}
+.report-empty-line { margin: 0; color: var(--color-text-muted); font-size: var(--font-size-sm); }
+
+// 4 수입 기록: 주수입·추가수입 비율 막대 + 목록(지출 목록과 같은 줄 모양)
+.income-split { margin-bottom: var(--space-3); }
+.income-split-bar { display: flex; height: 6px; overflow: hidden; border-radius: var(--radius-full); background: var(--color-anniversary);
+  span { display: block; height: 100%; background: var(--color-primary); }
+}
+.income-split-legend { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin-top: var(--space-2); color: var(--color-text-muted); font-size: var(--font-size-sm); .tnum();
+  i { display: inline-block; width: 8px; height: 8px; margin-right: var(--space-1); border-radius: 2px; vertical-align: .05em; }
+  .is-main i { background: var(--color-primary); }
+  .is-extra i { background: var(--color-anniversary); }
+}
+.income-rows { display: flex; flex-direction: column; }
+.income-mark { --category-color: var(--color-primary); &.is-extra { --category-color: var(--color-anniversary); } }
+.income-amount { color: var(--color-primary); }
+
+.report-footer { padding-top: var(--space-2); }
+
+// 수입 기록 창·예산 시트
+.income-kind { margin-bottom: var(--space-2); }
+.budget-hint { margin-top: var(--space-2); color: var(--color-text-muted); font-size: var(--font-size-sm); }
+.budget-actions { display: flex; gap: var(--space-2); .button-secondary { flex: 0 0 auto; padding: 0 var(--space-5); } .button-primary { flex: 1 1 auto; } }
+
+@media @mobile {
+  .report-header h1 { font-size: var(--font-size-xl); }
+}
