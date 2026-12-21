@@ -115,3 +115,8 @@
   b { grid-column: 2; grid-row: 2; font-size: var(--font-size-lg); font-weight: var(--font-weight-bold); color: var(--color-text-strong); .tnum(); }
   small { grid-column: 1; grid-row: 2; color: var(--color-text-muted); font-size: var(--font-size-sm); }
 }
+// 요약 카드 줄 누르기(12/21 사용자): '지금까지 쓴 돈' → 지출 내역 페이지, '남은 고정 지출' → 고정 지출 시트
+.report-table tr.is-link { cursor: pointer; }
+.calc-link { display: inline-flex; align-items: center; gap: var(--space-1); padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+  svg { opacity: .7; }
+}
