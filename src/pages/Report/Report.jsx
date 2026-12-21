@@ -1,9 +1,11 @@
 import { Fragment, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import AppShell from '../../components/layout/AppShell.jsx';
 import Icon from '../../components/layout/Icon.jsx';
 import MonthNav from '../../components/common/MonthNav.jsx';
 import RollingNumber from '../../components/common/RollingNumber.jsx';
 import BudgetSheet from '../../components/report/BudgetSheet.jsx';
+import FixedExpenseSheet from '../../components/expense/FixedExpenseSheet.jsx';
 import { formatWon, formatWonApprox, formatWonShort } from '../../utils/currency.js';
 import { getCurrentMonth, getMonthOptions, localToday, weekdayOf } from '../../utils/month.js';
 import { getBudgetFor, getBudgetReference, getCommentary, getMonthReport, getTrendCommentary } from '../../utils/report.js';
@@ -26,6 +28,14 @@ const Report = ({ expenses, plannedExpenses = [], budgets = [], household, me, p
   const monthName = `${monthNumber(month)}월`;
   const isCurrent = month === currentMonth;
   const [budgetOpen, setBudgetOpen] = useState(false);
+  // 12/21 사용자: '지금까지 쓴 돈' 누르면 그 달 지출 내역 페이지로, '남은 고정 지출' 누르면 고정 지출 시트(대시보드와 같은 것)
+  const navigate = useNavigate();
+  const [fixedOpen, setFixedOpen] = useState(false);
+  const openSpent = () => navigate(`/expenses?month=${month}`);
+  const fixedDone = useMemo(() => expenses
+    .filter((expense) => expense.recurringId && expense.date.startsWith(month))
+    .sort((a, b) => a.date.localeCompare(b.date) || b.amount - a.amount), [expenses, month]);
+  const fixedUpcoming = useMemo(() => plannedExpenses.filter((expense) => expense.date.startsWith(month)), [plannedExpenses, month]);
 
   // 머리말 아래 기준 줄: '2026년 12월 · 12월 21일(월) 기준 · 말일까지 10일' / 지난달 '2026년 11월 · 11월 말일 마감'
   const yearMonth = `${month.slice(0, 4)}년 ${monthName}`;
@@ -109,8 +119,8 @@ const Report = ({ expenses, plannedExpenses = [], budgets = [], household, me, p
               예산이 없으면 쓴 돈 + 남은 고정 지출 = 정해진 지출. 지난달은 남은 고정 지출 없이 쓴 돈만 빼요. */}
           <table className="report-table is-calc">
             <tbody>
-              <tr><th scope="row"><Op>{budget ? '−' : ''}</Op>{report.isPast ? '쓴 돈' : '지금까지 쓴 돈'}</th><td>{formatWon(report.spent)}</td></tr>
-              {!report.isPast && <tr><th scope="row"><Op>{budget ? '−' : '+'}</Op>남은 고정 지출</th><td>{formatWon(report.plannedFixed)}</td></tr>}
+              <tr className="is-link" onClick={openSpent}><th scope="row"><Op>{budget ? '−' : ''}</Op><button type="button" className="calc-link" onClick={(event) => { event.stopPropagation(); openSpent(); }}>{report.isPast ? '쓴 돈' : '지금까지 쓴 돈'}<Icon name="chevronRight" size={14} strokeWidth={2.4} /></button></th><td>{formatWon(report.spent)}</td></tr>
+              {!report.isPast && <tr className="is-link" onClick={() => setFixedOpen(true)}><th scope="row"><Op>{budget ? '−' : '+'}</Op><button type="button" className="calc-link" onClick={(event) => { event.stopPropagation(); setFixedOpen(true); }}>남은 고정 지출<Icon name="chevronRight" size={14} strokeWidth={2.4} /></button></th><td>{formatWon(report.plannedFixed)}</td></tr>}
               {!budget && !report.isPast && <tr className="report-total"><th scope="row"><Op>=</Op>정해진 지출</th><td>{formatWon(report.committed)}</td></tr>}
             </tbody>
           </table>
@@ -177,6 +187,7 @@ const Report = ({ expenses, plannedExpenses = [], budgets = [], household, me, p
         </footer>
       </div>
 
+      {fixedOpen && <FixedExpenseSheet month={month} done={fixedDone} upcoming={fixedUpcoming} onClose={() => setFixedOpen(false)} />}
       {budgetOpen && (
         <BudgetSheet
           month={currentMonth}
