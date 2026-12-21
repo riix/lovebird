@@ -63,10 +63,7 @@ const Report = ({ expenses, plannedExpenses = [], budgets = [], household, me, p
 
         {/* 요약: 지출 예산 · 실제 지출 · 비교를 한눈에(넘으면 빨강 카드) */}
         <section className={`report-overview${over ? ' is-short' : ''}`} aria-labelledby="report-summary-title">
-          <div className="report-overview-head">
-            <h2 className="report-overview-title" id="report-summary-title">{monthName} 지출 예산</h2>
-            {isCurrent && budget && <button type="button" className="report-overview-edit" onClick={() => setBudgetOpen(true)}>바꾸기</button>}
-          </div>
+          <h2 className="report-overview-title" id="report-summary-title">{monthName} 지출 예산</h2>
           {budget ? (
             <div className="report-conclusion">
               <span>{conclusionLabel}</span>
@@ -86,7 +83,10 @@ const Report = ({ expenses, plannedExpenses = [], budgets = [], household, me, p
             <tbody>
               <tr>
                 <th scope="row">한 달 지출 예산</th>
-                <td className={budget ? undefined : 'is-muted'}>{budget ? formatWon(budget.amount) : '정하지 않음'}</td>
+                <td className={budget ? 'report-budget-cell' : 'is-muted'}>
+                  {budget ? formatWon(budget.amount) : '정하지 않음'}
+                  {isCurrent && budget && <button type="button" className="report-overview-edit" onClick={() => setBudgetOpen(true)}>바꾸기</button>}
+                </td>
               </tr>
               <tr>
                 <th scope="row">{report.isPast ? '실제 지출 총액' : '지금까지 실제 지출'}</th>

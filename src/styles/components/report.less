@@ -69,9 +69,9 @@
     td.is-muted { color: inherit; opacity: .7; font-weight: var(--font-weight-medium); }
     .report-total th, .report-total td { border-top: 2px solid var(--color-on-strong); }
   }
-  // 제목 줄 오른쪽 '바꾸기', 표 아래 '11월부터 같은 금액 · ●이름님이 정했어요'
-  .report-overview-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-3); .report-overview-title { margin-bottom: 0; } }
-  .report-overview-edit { min-height: var(--control-height-sm); padding: 0 var(--space-3); border: 0; border-radius: var(--radius-full); background: color-mix(in srgb, var(--color-on-strong) 18%, transparent); color: inherit; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); cursor: pointer; }
+  // 예산액 바로 옆 '바꾸기'(12/21 사용자), 표 아래 '11월부터 같은 금액 · ●이름님이 정했어요'
+  .report-table td.report-budget-cell { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); }
+  .report-overview-edit { flex: 0 0 auto; min-height: 28px; margin: -2px 0; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-full); background: color-mix(in srgb, var(--color-on-strong) 18%, transparent); color: inherit; font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); cursor: pointer; }
   .report-overview-note { margin: var(--space-3) 0 0; font-size: var(--font-size-sm); opacity: .85;
     .expense-person i { background: var(--color-on-strong); }
     .expense-person.is-partner i { background: var(--color-partner); }
