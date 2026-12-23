@@ -8,7 +8,7 @@ import ExpenseDayList from './ExpenseDayList.jsx';
 import { getCategory } from '../../constants/categories.js';
 import { formatCurrency, formatWonApprox } from '../../utils/currency.js';
 import { getCategoryComparison, getCategoryDetail } from '../../utils/expenseStats.js';
-import { formatShortMonth } from '../../utils/month.js';
+import { formatMonth, formatShortMonth } from '../../utils/month.js';
 import SortTabs from '../common/SortTabs.jsx';
 import useSlidingPill from '../../hooks/useSlidingPill.js';
 import SpringBar from '../common/SpringBar.jsx';
@@ -21,7 +21,7 @@ const BAR_DELAY = 200; // 시트가 다 올라온 뒤 막대가 자라기 시작
 const BAR_STAGGER = 50; // 막대마다 시차(ms)
 const monthNumber = (value) => `${Number(value.slice(5))}월`;
 
-// 카테고리 상세 시트(DESIGN.md 3.16): '어디에 썼을까요'에서 카테고리 줄을 누르면 열려요.
+// 카테고리 상세 시트(DESIGN.md 3.16): '어디에 썼을까요'의 카테고리 줄이나 지출 목록의 카테고리 아이콘을 누르면 열려요.
 // 위: 이름·기간(그 달/3개월/6개월)·합계. 스크롤 영역: 최근 6달 막대, 자주 쓴 곳(메모별 묶음), 날짜별 목록(읽기 전용).
 // 맨 아래 '지출 내역에서 보기'는 이 카테고리를 고른 채로 지출 내역을 열어요.
 const CategorySheet = ({ categoryId, month, expenses, onClose }) => {
@@ -78,7 +78,7 @@ const CategorySheet = ({ categoryId, month, expenses, onClose }) => {
             <span className="tab-pill" ref={periodPillRef} aria-hidden="true" />
             {SPANS.map((value) => (
               <button key={value} type="button" role="tab" aria-selected={span === value} className={span === value ? 'is-active' : ''} onClick={() => setSpan(value)}>
-                {value === 1 ? formatShortMonth(month) : `${value}개월`}
+                {value === 1 ? formatMonth(month) : `${value}개월`}
               </button>
             ))}
           </div>
@@ -97,7 +97,7 @@ const CategorySheet = ({ categoryId, month, expenses, onClose }) => {
                 <div key={bar.month} className={`category-bar${bar.inPeriod ? ' is-in' : ''}${bar.month === month ? ' is-current' : ''}`}>
                   <small>{bar.amount ? formatWonApprox(bar.amount).replace(' 원', '').replace('원', '') : ''}</small>
                   <span className="category-bar-track"><SpringBar value={bar.amount ? Math.max(4, (bar.amount / maxBar) * 100) : 0} start={opened} delay={BAR_DELAY + index * BAR_STAGGER} style={{ backgroundColor: category.color }} /></span>
-                  <em>{monthNumber(bar.month)}</em>
+                  <em>{bar.month === month && <>{month.slice(0, 4)}년<br /></>}{monthNumber(bar.month)}</em>
                 </div>
               ))}
             </section>
