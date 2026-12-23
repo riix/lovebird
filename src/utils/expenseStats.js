@@ -70,12 +70,12 @@ export const getCategoryComparison = (expenses, month, today = new Date()) => {
     if (!before) return { status: 'new' };
     return compareMonths(current[categoryId] || 0, before, isCurrent);
   };
-  // '지난달과 비교'를 켰을 때: 지난달 한 달보다 얼마나 더·덜 썼는지(amount는 차이, 0이면 같음). 지난달 기록이 없으면 'new'.
+  // '지난달과 비교'를 켰을 때: 지난달 한 달보다 얼마나 더·덜 썼는지(before는 지난달 금액, amount는 차이, 0이면 같음). 지난달 기록이 없으면 'new'.
   const diff = (categoryId) => {
     const before = previous[categoryId] || 0;
     if (!before) return { status: 'new' };
     const amount = (current[categoryId] || 0) - before;
-    return { status: 'diff', amount, percent: Math.round((Math.abs(amount) / before) * 100) };
+    return { status: 'diff', before, amount, percent: Math.round((Math.abs(amount) / before) * 100) };
   };
   const total = previous.$total ? compareMonths(current.$total, previous.$total, isCurrent) : { status: 'no-history' };
 
