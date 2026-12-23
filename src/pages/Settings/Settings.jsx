@@ -7,8 +7,9 @@ import { NICKNAME_MAX_LENGTH, updateProfileNickname } from '../../services/auth.
 import { HOUSEHOLD_NAME_MAX_LENGTH, createHouseholdInvite, renameHousehold } from '../../services/household.js';
 import Icon from '../../components/layout/Icon.jsx';
 import AnniversaryMark from '../../components/anniversary/AnniversaryMark.jsx';
+import { Dday } from '../../components/anniversary/AnniversarySheet.jsx';
 import AnniversaryEditSheet from '../../components/anniversary/AnniversaryEditSheet.jsx';
-import { HOLIDAYS, formatAnniversaryDate, formatMonthDay, formatDaysLeft, getOccurrences, addDays } from '../../utils/anniversary.js';
+import { HOLIDAYS, formatAnniversaryDate, formatCount, formatDaysTogether, formatMonthDay, getOccurrences, addDays } from '../../utils/anniversary.js';
 import { formatWonApprox } from '../../utils/currency.js';
 import { localToday } from '../../utils/month.js';
 import { friendlyMessage } from '../../utils/errors.js';
@@ -16,12 +17,12 @@ import { friendlyMessage } from '../../utils/errors.js';
 const ExportSheet = lazy(() => import('../../components/settings/ExportSheet.jsx'));
 const ImportSheet = lazy(() => import('../../components/data/ImportSheet.jsx'));
 
-// 우리 가족 기념일(DESIGN.md 3.18): 두 사람 모두 등록·수정·삭제. 날짜순(1월부터), 다음에 돌아오는 날까지 남은 날.
+// 우리 가족 기념일(DESIGN.md 3.18): 두 사람 모두 등록·수정·삭제. 날짜순(1월부터), 다음에 돌아오는 날까지 디데이.
 const AnniversarySection = ({ anniversaries, onSave, onDelete, showHolidays, onShowHolidaysChange }) => {
   const [editing, setEditing] = useState(null); // null | 'new' | 기념일
   const today = localToday();
-  const nextDates = Object.fromEntries(getOccurrences(anniversaries, today, addDays(today, 400), { holidays: false })
-    .reverse().map((item) => [item.id, item.date]));
+  const nextOccurrences = Object.fromEntries(getOccurrences(anniversaries, today, addDays(today, 400), { holidays: false })
+    .reverse().map((item) => [item.id, item]));
   // 음력 기념일은 올해 양력 날짜도 함께(지났어도 올해 날짜). 음 11·12월은 한 해에 두 번 올 수 있어서 늦은 쪽(올해 음력의 날).
   const year = today.slice(0, 4);
   const thisYearDates = Object.fromEntries(getOccurrences(anniversaries.filter((item) => item.isLunar), `${year}-01-01`, `${year}-12-31`, { holidays: false })
@@ -33,24 +34,31 @@ const AnniversarySection = ({ anniversaries, onSave, onDelete, showHolidays, onS
         <p>생일·결혼기념일·제사를 등록하면 그 달에 미리 알려드려요.<br />두 사람 모두 보고 고칠 수 있어요.</p>
       </div>
       <div className="anniversary-list">
-        {anniversaries.map((item) => (
-          <button type="button" className="anniversary-item" key={item.id} onClick={() => setEditing(item)} aria-label={`${item.name} 수정`}>
-            <AnniversaryMark kind={item.kind} size={36} />
-            <span className="anniversary-item-main">
-              <b>{item.name}</b>
-              <span>
+        {anniversaries.map((item) => {
+          const next = nextOccurrences[item.id];
+          const lines = [
+            [
+              formatAnniversaryDate(item),
+              thisYearDates[item.id] && `올해 ${formatMonthDay(thisYearDates[item.id])}`,
+            ],
+            // 디데이, 연도를 적은 기념일이면 다음이 몇 번째인지도
+            next ? [<Dday occurrence={next} today={today} />, formatCount(next), formatDaysTogether(next, today)] : [],
+          ].map((parts) => parts.filter(Boolean)).filter((parts) => parts.length > 0);
+          return (
+            <button type="button" className="anniversary-item" key={item.id} onClick={() => setEditing(item)} aria-label={`${item.name} 수정`}>
+              <AnniversaryMark kind={item.kind} size={36} />
+              <span className="anniversary-item-main">
+                <b>{item.name}</b>
                 {/* 좁은 화면에선 날짜 중간이 아니라 ' · ' 사이에서만 줄을 바꿔요. */}
-                {[
-                  formatAnniversaryDate(item),
-                  thisYearDates[item.id] && `올해 ${formatMonthDay(thisYearDates[item.id])}`,
-                  nextDates[item.id] && formatDaysLeft(nextDates[item.id], today),
-                ].filter(Boolean).map((text, index) => <Fragment key={index}>{index > 0 && ' · '}<span>{text}</span></Fragment>)}
+                {lines.map((parts, line) => (
+                  <span key={line}>{parts.map((part, index) => <Fragment key={index}><span>{part}{index < parts.length - 1 && ' ·'}</span> </Fragment>)}</span>
+                ))}
               </span>
-            </span>
-            {item.expectedAmount > 0 && <small>예상 {formatWonApprox(item.expectedAmount)}</small>}
-            <Icon name="chevronRight" size={16} strokeWidth={2.2} />
-          </button>
-        ))}
+              {item.expectedAmount > 0 && <small>예상 {formatWonApprox(item.expectedAmount)}</small>}
+              <Icon name="chevronRight" size={16} strokeWidth={2.2} />
+            </button>
+          );
+        })}
         <button type="button" className="anniversary-add" onClick={() => setEditing('new')}><Icon name="plus" size={18} />기념일 추가</button>
       </div>
       <div className="repeat-field anniversary-holidays">

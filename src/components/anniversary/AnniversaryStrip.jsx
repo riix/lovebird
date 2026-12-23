@@ -2,9 +2,9 @@ import { Link } from 'react-router-dom';
 import Icon from '../layout/Icon.jsx';
 import AnniversaryMark from './AnniversaryMark.jsx';
 import { formatWonApprox } from '../../utils/currency.js';
-import { formatDaysLeft, formatLunarShort } from '../../utils/anniversary.js';
+import { formatCount, formatLunarShort } from '../../utils/anniversary.js';
 import { formatDay } from '../../utils/month.js';
-import { sumExpected, sumSpent } from './AnniversarySheet.jsx';
+import { Dday, sumExpected, sumSpent } from './AnniversarySheet.jsx';
 
 
 // 대시보드 기념일 줄(DESIGN.md 3.18): 총액 영역과 분리해 그 밑(달력 위)에 둬요.
@@ -23,13 +23,13 @@ const AnniversaryStrip = ({ occurrences, today, spending, isEmpty, onOpen }) => 
   const [first, ...rest] = occurrences;
   const expected = sumExpected(occurrences, today);
   const spent = expected ? 0 : sumSpent(occurrences, today, spending);
-  const meta = [first.date >= today ? formatDaysLeft(first.date, today) : null, formatDay(first.date), first.isLunar && !first.holiday ? formatLunarShort(first) : null].filter(Boolean);
+  const meta = [formatCount(first), formatDay(first.date), first.isLunar && !first.holiday ? formatLunarShort(first) : null].filter(Boolean);
   return (
     <button type="button" className="anniversary-strip" onClick={onOpen} aria-haspopup="dialog">
       <AnniversaryMark kind={first.kind} size={36} />
       <span className="anniversary-strip-main">
         <b>{first.name}{rest.length > 0 && <small> 외 {rest.length}개</small>}</b>
-        <span>{meta.join(' · ')}</span>
+        <span>{first.date >= today && <><Dday occurrence={first} today={today} /> · </>}{meta.join(' · ')}</span>
       </span>
       {expected > 0 && <span className="anniversary-strip-amount">예상 <b>{formatWonApprox(expected)}</b></span>}
       {spent > 0 && <span className="anniversary-strip-amount is-spent">썼어요 <b>{formatWonApprox(spent)}</b></span>}
