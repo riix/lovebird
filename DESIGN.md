@@ -1,6 +1,6 @@
 # 잉꼬 DESIGN.md
 
-커플이 함께 쓰는 초간단 공유 가계부 **잉꼬**의 디자인 기준 문서입니다.
+**함께 살림하기 커플 가계부 잉꼬**의 디자인 기준 문서입니다.
 기준은 코드(`src/styles/variables.less`, `src/styles/app.less`)이며, 이 문서와 코드가 다르면 코드를 먼저 확인하고 문서를 고칩니다.
 
 ## 1. 원칙
@@ -346,8 +346,8 @@ CSS(`@media (prefers-reduced-motion: reduce)`)와 JS(`matchMedia`/`prefersReduce
 
 ## 4. 문구 규칙
 
-- 앱 이름: `초간단 커플 공유 가계부`(작게) / `잉꼬` 두 줄(공용 `BrandText`). 앱 머리·사이드바·첫 설정·불러오기 실패 화면이 같고, 로그인은 가로형 로고 아래 `초간단 커플 공유 가계부 잉꼬` 한 줄(12/20).
-- `<title>`: `잉꼬 - 커플이 함께 쓰는 초간단 공유 가계부`
+- 앱 이름(정식 명칭, 12/23 사용자 확정): `함께 살림하기 커플 가계부`(작게) / `잉꼬` 두 줄(공용 `BrandText`). 앱 머리·사이드바·첫 설정·불러오기 실패 화면이 같고, 로그인은 가로형 로고 아래 `함께 살림하기 커플 가계부 잉꼬` 한 줄(12/20).
+- `<title>`: `잉꼬 - 함께 살림하기 커플 가계부`
 - 닉네임 최대 8자, 가계부 이름 최대 10자 (DB 제약과 같음)
 - 로그인은 Google만
 - 사용자가 정한 문구는 띄어쓰기까지 그대로 씁니다.
@@ -359,7 +359,7 @@ CSS(`@media (prefers-reduced-motion: reduce)`)와 JS(`matchMedia`/`prefersReduce
 
 - 확정본: option-02 (크림색 둥근 사각형 + 초록 선화 잉꼬 + 코랄 하트)
 - `public/favicon.ico` (16·32·48, 모서리 투명), `public/icons/icon-16·32·48·192·512.png`, `public/apple-touch-icon.png` (180, 불투명)
-- `public/brand/symbol.webp`: 헤더 심볼 + `커플 가계부 잉꼬` 문구
+- `public/brand/symbol.webp`: 헤더 심볼 + 두 줄 앱 이름(`BrandText`)
 - `public/brand/symbol-splash.webp`: 스플래시 큰 심볼(320px, `icon-512.png`에서 배경을 투명하게 뽑음)
-- `public/brand/logo-horizontal.webp`: 로그인 가로형 로고(영문 Lovebird) + 아래 `커플 가계부 잉꼬`
-- SVG 래퍼 대신 WEBP 사용. manifest 이름 `잉꼬`. 로고는 테마와 상관없이 같은 파일을 씁니다(어두운 테마에서 배경이 안 맞으면 그때 별도 파일 검토).
+- `public/brand/logo-horizontal.webp`: 로그인 가로형 로고(영문 Lovebird) + 아래 `함께 살림하기 커플 가계부 잉꼬`
+- SVG 래퍼 대신 WEBP 사용. manifest 이름은 `<title>`과 같고 짧은 이름은 `잉꼬`. 로고는 테마와 상관없이 같은 파일을 씁니다(어두운 테마에서 배경이 안 맞으면 그때 별도 파일 검토).

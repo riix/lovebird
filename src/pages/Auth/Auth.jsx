@@ -25,7 +25,7 @@ const Auth = () => {
       <main className="entry-card" aria-labelledby="auth-title">
         <div className="entry-logo">
           <img src="/brand/logo-horizontal.webp" alt="Lovebird" width="442" height="129" />
-          <span>초간단 커플 공유 가계부 잉꼬</span>
+          <span>함께 살림하기 커플 가계부 잉꼬</span>
         </div>
         <div className="entry-header">
           <h1 id="auth-title">우리의 가계부에 들어가기</h1>
