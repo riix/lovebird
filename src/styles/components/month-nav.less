@@ -8,6 +8,18 @@
   &:hover { background: var(--color-surface-pressed); }
   svg { color: var(--color-text-muted); }
 }
+.month-title-year { white-space: pre; }
+// 모바일: 다른 해의 연도는 달 위에 작게 띄워 월 이동 폭이 늘 같아요(제목·돋보기와 한 줄).
+@media @mobile {
+  .month-title { position: relative; }
+  .month-title-year { position: absolute; bottom: calc(100% - var(--space-2)); left: var(--space-2); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); letter-spacing: var(--tracking-normal); line-height: 1; color: var(--color-text-muted); }
+}
+// 아주 좁은 화면(320px)에서도 제목·돋보기·월 이동이 한 줄에 들어가게 틈만 줄여요.
+@media (max-width: 340px) {
+  .page-header { gap: var(--space-1); }
+  .page-header-end { gap: 0; }
+  .month-step { width: 32px; }
+}
 
 /* ── 아래에서 올라오는 시트(BottomSheet 공용) ──
    움직임은 JS 스프링(DESIGN.md 3.14). 높이는 모든 시트가 화면 80%로 같고 넘치면 안에서 스크롤. */
