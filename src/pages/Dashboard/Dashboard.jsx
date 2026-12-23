@@ -123,6 +123,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
   const [selectedDate, setSelectedDate] = useState(null);
   const [fixedOpen, setFixedOpen] = useState(false);
   const [openCategory, setOpenCategory] = useState(null); // 카테고리 상세 시트
+  const [compareOn, setCompareOn] = useState(false); // 어디에 썼을까요: 지난달 막대 함께 보기
   const [anniversaryOpen, setAnniversaryOpen] = useState(false);
   const changeMonth = (value) => { setMonth(value); setSelectedDate(null); };
   // 오늘 날짜를 기준으로 비교·요약하니 날이 바뀌면 다시 구해요.
@@ -140,7 +141,16 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
     .filter((category) => category.amount)
     .sort((a, b) => b.amount - a.amount);
   const topCategory = categoryRows[0] ? getCategory(categoryRows[0].id) : null;
-  const maxCategory = Math.max(1, ...categoryRows.map((category) => category.amount));
+  // 지난달과 비교(DESIGN.md 3.16): 켜면 지난달 막대가 아래에 붙고, 지난달에만 쓴 카테고리도 0원으로 목록 끝에 나와요.
+  const comparing = compareOn && comparison.hasHistory;
+  const previousOnlyRows = comparing ? categories
+    .map((category) => ({ ...category, amount: 0 }))
+    .filter((category) => !stats.categories[category.id] && comparison.previousAmount(category.id))
+    .sort((a, b) => comparison.previousAmount(b.id) - comparison.previousAmount(a.id)) : [];
+  const shownCategoryRows = [...categoryRows, ...previousOnlyRows];
+  // 비교 중엔 두 달을 통틀어 가장 큰 금액이 막대 끝이고, 작은 금액도 차이가 보이게 최소 길이를 줄여요.
+  const maxCategory = Math.max(1, ...shownCategoryRows.map((category) => Math.max(category.amount, comparing ? comparison.previousAmount(category.id) : 0)));
+  const barWidth = (amount) => (amount ? `${Math.min(100, Math.max(comparing ? 2 : 8, (amount / maxCategory) * 100))}%` : 0);
   const meAmount = stats.people.me || 0;
   const partnerAmount = stats.people.partner || 0;
   const minePercent = stats.total ? Math.round((meAmount / stats.total) * 100) : 0;
@@ -279,7 +289,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
                 <span className="won-label">원</span>
               </div>
             </div>
-            <button type="button" className="text-link category-jump" onClick={scrollToCategories}>어디에 썼을까요<Icon name="chevronDown" size={16} strokeWidth={2.2} /></button>
+            <button type="button" className="text-link pill-link category-jump" onClick={scrollToCategories}>어디에 썼을까요<Icon name="chevronDown" size={16} strokeWidth={2.2} /></button>
           </div>
           <SummaryTicker key={month} lines={summaryLines} />
           {isCurrentMonth && remaining.length > 0 && <NextFixed next={remaining[0]} count={remaining.length} onOpen={() => setFixedOpen(true)} />}
@@ -353,20 +363,25 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
           <section ref={categoryRef} className={`category-section ${revealClass(categoryInView)}`} id="category-statistics">
             <div className="section-heading">
               <h2>{isCurrentMonth ? '이번 달' : monthLabel} 어디에 썼을까요</h2>
-              <span className="section-note">{comparison.hasHistory ? '지난달과 비교' : '지난달 기록이 없어요'}</span>
+              {comparison.hasHistory
+                ? <button type="button" className="text-link pill-link compare-toggle" aria-pressed={comparing} onClick={() => setCompareOn((value) => !value)}>지난달과 비교</button>
+                : <span className="section-note">지난달 기록이 없어요</span>}
             </div>
-            <div className="category-list">
-              {categoryRows.map((category, index) => (
+            <div className={`category-list${comparing ? ' is-comparing' : ''}`}>
+              {shownCategoryRows.map((category, index) => (
                 <button type="button" className={`category-row${comparison.hasHistory ? '' : ' no-trend'}`} key={category.id} style={{ '--reveal-order': index }} onClick={() => setOpenCategory(category.id)} aria-haspopup="dialog">
                   <div className="category-main">
                     <div className="category-label"><span className="category-bullet" style={{ backgroundColor: category.color }} />{category.label}<b>{formatCurrency(category.amount)}원</b></div>
-                    <div className="category-track"><span style={{ width: `${Math.max(8, (category.amount / maxCategory) * 100)}%`, backgroundColor: category.color }} /></div>
+                    <div className="category-tracks">
+                      <div className="category-track"><span style={{ width: barWidth(category.amount), backgroundColor: category.color }} /></div>
+                      {comparison.hasHistory && <div className="category-track is-previous"><span style={{ width: comparing ? barWidth(comparison.previousAmount(category.id)) : 0, backgroundColor: category.color }} /></div>}
+                    </div>
                   </div>
                   {comparison.hasHistory && <CategoryTrend result={comparison.compare(category.id)} />}
                   <span className="category-row-chevron" aria-hidden="true"><Icon name="chevronRight" size={16} strokeWidth={2.2} /></span>
                 </button>
               ))}
-              {!categoryRows.length && <p className="dashboard-empty">지출을 기록하면 어디에 썼는지 여기에 보여요.</p>}
+              {!shownCategoryRows.length && <p className="dashboard-empty">지출을 기록하면 어디에 썼는지 여기에 보여요.</p>}
             </div>
           </section>
         </>
