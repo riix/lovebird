@@ -55,6 +55,9 @@ export const signOf = (amount) => (amount > 0 ? '+' : amount < 0 ? '−' : '');
 // 예산에서 남은 돈(합계). 이번 달: 예산 − 쓴 돈 − 남은 고정 지출, 지난달: 예산 − 쓴 돈. 예산이 없으면 null.
 export const getBudgetLeft = (report) => (report.budget ? (report.isPast ? report.budgetGap : report.budgetLeft) : null);
 
+// 예산 중 쓴 비율(%, 각자 칸과 한 달 시트의 막대). 조금이라도 썼으면 1% 이상, 넘으면 100보다 커요. 예산이 없으면 null.
+export const getSpentPercent = (spent, budget) => (budget ? Math.max(spent > 0 ? 1 : 0, Math.round((spent / budget) * 100)) : null);
+
 // 사람 id → 적은 예산. 칸을 나누기 전 예산(합계 하나)은 정한 사람 칸으로 봐요(DB와 같음).
 export const getMemberAmounts = (budget) => {
   if (!budget) return {};
@@ -72,6 +75,17 @@ export const getBudgetPeople = ({ report, members, expenses, plannedExpenses }) 
     return { ...member, budget, spent, fixed, left: budget ? budget - spent - fixed : null };
   });
 };
+
+// 한 사람 몫만 담은 report: 계산표(BudgetCalc)와 해설(getCommentary)을 그 사람 금액으로 보여 줄 때 써요(한 달 시트의 각자 탭).
+export const getPersonReport = (report, { budget, spent, fixed, left }) => ({
+  ...report,
+  budget: budget ? { amount: budget } : null,
+  spent,
+  plannedFixed: fixed,
+  committed: spent + fixed,
+  budgetLeft: report.isPast ? null : left,
+  budgetGap: report.isPast ? left : null,
+});
 
 // 예상 금액은 만 원 단위, 지난달(확정)은 원 단위.
 export const reportMoney = (report, amount) => (report.isPast ? formatWon(Math.abs(amount)) : formatWonApprox(Math.abs(amount)));
