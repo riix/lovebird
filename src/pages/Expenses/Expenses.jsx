@@ -5,6 +5,7 @@ import AppShell from '../../components/layout/AppShell.jsx';
 import Icon from '../../components/layout/Icon.jsx';
 import { categories, getCategory } from '../../constants/categories.js';
 import ExpenseDayList from '../../components/expense/ExpenseDayList.jsx';
+import CategorySheet from '../../components/expense/CategorySheet.jsx';
 import { formatCurrency, formatWonApprox } from '../../utils/currency.js';
 import { getCurrentMonth, formatShortMonth, getMonthOptions, getDataDateRange, getDefaultExpenseDate, getExpenseDateRange, isFutureMonth, localToday } from '../../utils/month.js';
 import { byNewest, getDayTotals, groupExpensesByDate } from '../../utils/expenseStats.js';
@@ -24,9 +25,6 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
   const [searchParams, setSearchParams] = useSearchParams();
   const [month, setMonth] = useState(() => (/^\d{4}-\d{2}$/.test(searchParams.get('month') || '') ? searchParams.get('month') : getCurrentMonth()));
   const [category, setCategory] = useState(() => (categories.some((item) => item.id === searchParams.get('category')) ? searchParams.get('category') : 'all'));
-  useEffect(() => {
-    if (searchParams.toString()) setSearchParams({}, { replace: true });
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [person, setPerson] = useState('all');
   const [selectedDate, setSelectedDate] = useState(null);
   const [sort, setSort] = useState('latest'); // 목록 정렬: latest·oldest(날짜 묶음) / amount(한 줄씩 금액 큰 순)
@@ -55,6 +53,23 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
     const matches = createKoreanMatcher(deferredQuery);
     return expenses.filter((expense) => expense.merchant && matches(expense.merchant));
   }, [expenses, deferredQuery]);
+
+  // 목록의 카테고리 아이콘을 누르면 그 지출이 있는 달의 카테고리 상세 시트({ id, month })
+  const [openCategory, setOpenCategory] = useState(null);
+  const openCategorySheet = (id, rowMonth) => setOpenCategory({ id, month: rowMonth });
+  // 주소의 카테고리·달을 반영하고 주소는 비워요. 이 페이지에서 연 시트의 '지출 내역에서 보기'도 여기로 와서, 찾기와 사람 필터를 풀고 맨 위로 가요.
+  useEffect(() => {
+    if (!searchParams.toString()) return;
+    const nextMonth = searchParams.get('month') || '';
+    const nextCategory = searchParams.get('category');
+    if (/^\d{4}-\d{2}$/.test(nextMonth)) changeMonth(nextMonth);
+    if (categories.some((item) => item.id === nextCategory)) setCategory(nextCategory);
+    setPerson('all');
+    setSearchOpen(false);
+    setQuery('');
+    setSearchParams({}, { replace: true });
+    requestAnimationFrame(() => window.scrollTo(0, 0)); // 시트가 닫히며 본문 스크롤이 제자리로 돌아온 뒤
+  }, [searchParams]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 다음 달 미리 보기: 기록 대신 나갈 예정 고정 지출을 반복일 순서로 보여줘요(같은 필터 적용).
   const isPlanned = isFutureMonth(month);
@@ -258,10 +273,10 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
                 <h3>{formatShortMonth(key)}</h3>
                 <small>{monthCount}건 · {formatCurrency(monthTotal)}원</small>
               </div>
-              <ExpenseDayList highlightId={highlightId} days={monthDays} dayNotes={dayAnniversaries} onEditExpense={onEditExpense} onDeleteExpense={onDeleteExpense} onStopRecurring={onStopRecurring} />
+              <ExpenseDayList highlightId={highlightId} days={monthDays} dayNotes={dayAnniversaries} onEditExpense={onEditExpense} onDeleteExpense={onDeleteExpense} onStopRecurring={onStopRecurring} onOpenCategory={openCategorySheet} />
             </Fragment>
           )) : hasRows ? (
-            <ExpenseDayList highlightId={highlightId} days={days} dayNotes={dayAnniversaries} flat={sort === 'amount'} showGaps={!isPlanned} onEditExpense={onEditExpense} onDeleteExpense={onDeleteExpense} onStopRecurring={onStopRecurring} />
+            <ExpenseDayList highlightId={highlightId} days={days} dayNotes={dayAnniversaries} flat={sort === 'amount'} showGaps={!isPlanned} onEditExpense={onEditExpense} onDeleteExpense={onDeleteExpense} onStopRecurring={onStopRecurring} onOpenCategory={isPlanned ? undefined : openCategorySheet} />
           ) : (
             <div className="empty-state">
               {searching ? (
@@ -297,6 +312,7 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
         </footer>
         </div>
       </div>
+      {openCategory && <CategorySheet categoryId={openCategory.id} month={openCategory.month} expenses={expenses} onClose={() => setOpenCategory(null)} />}
       <button className="add-expense" aria-label="지출 추가" onClick={addExpense}><Icon name="plus" size={22} /><span>지출 기록</span></button>
     </AppShell>
   );

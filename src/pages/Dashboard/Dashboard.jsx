@@ -5,7 +5,7 @@ import AppShell from '../../components/layout/AppShell.jsx';
 import Icon from '../../components/layout/Icon.jsx';
 import { categories, getCategory } from '../../constants/categories.js';
 import { formatCurrency, formatWon, formatWonShort, formatWonApprox } from '../../utils/currency.js';
-import { byNewest, getDayTotals, groupExpensesByDate, getExpenseStats, getCategoryComparison, getDaysSinceLastRecord, getMonthInsights } from '../../utils/expenseStats.js';
+import { byNewest, getDayTotals, groupExpensesByDate, getExpenseStats, getCategoryComparison, getDaysSinceLastRecord, getMonthInsights, getPersonDayTotal } from '../../utils/expenseStats.js';
 import { prefersReducedMotion } from '../../utils/motion.js';
 import { getCurrentMonth, formatShortMonth, getMonthOptions, getDataDateRange, getExpenseDateRange, getNextMonth, isFutureMonth, localToday, WEEKDAYS } from '../../utils/month.js';
 import FixedExpenseSheet from '../../components/expense/FixedExpenseSheet.jsx';
@@ -92,9 +92,10 @@ const SummaryTicker = ({ lines }) => {
 const STALE_RECORD_DAYS = 3;
 // 1억 원 이상이면 총액·각자 금액 글자를 줄이고 옆 버튼·비율은 다음 줄로 내려요.
 const LONG_AMOUNT = 100000000;
-// 각자 칸 막대 아래: 마지막 기록 후 지난 날(3일 이상이면 강조), 기록이 없으면 시작 안내.
-const RecordAge = ({ days }) => {
+// 각자 칸 막대 아래: 오늘 기록했으면 오늘 쓴 돈(지난 날짜 지출만 적었으면 '오늘 기록했어요'), 아니면 마지막 기록 후 지난 날(3일 이상이면 강조), 기록이 없으면 시작 안내.
+const RecordAge = ({ days, todayAmount }) => {
   if (days === null) return <span className="total-person-age">아직 기록이 없어요</span>;
+  if (days === 0 && todayAmount > 0) return <span className="total-person-age">오늘 {formatCurrency(todayAmount)}원 썼어요</span>;
   if (days === 0) return <span className="total-person-age">오늘 기록했어요</span>;
   if (days === 1) return <span className="total-person-age">어제 기록했어요</span>;
   if (days >= STALE_RECORD_DAYS) return <span className="total-person-age is-stale">기록한 지 {days}일이나 지났어요</span>;
@@ -122,7 +123,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
   const [month, setMonth] = useState(getCurrentMonth);
   const [selectedDate, setSelectedDate] = useState(null);
   const [fixedOpen, setFixedOpen] = useState(false);
-  const [openCategory, setOpenCategory] = useState(null); // 카테고리 상세 시트
+  const [openCategory, setOpenCategory] = useState(null); // 카테고리 상세 시트 { id, month }
   const [compareOn, setCompareOn] = useState(false); // 어디에 썼을까요: 지난달 막대 함께 보기
   const [anniversaryOpen, setAnniversaryOpen] = useState(false);
   const changeMonth = (value) => { setMonth(value); setSelectedDate(null); };
@@ -298,14 +299,14 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
               <span className="total-person-name"><i />{myName}</span>
               <span className={`total-person-amount${meAmount >= LONG_AMOUNT ? ' is-long' : ''}`}><Odometer key={`${month}-me-${meAmount}`} value={meAmount} /><small>원</small><b className="total-person-percent"><Odometer key={`${month}-me-p-${minePercent}`} value={minePercent} />%</b></span>
               <span className="total-person-bar" aria-hidden="true"><span key={`${month}-${minePercent}`} style={{ width: `${minePercent}%` }} /></span>
-              <RecordAge days={recordAge.me} />
+              <RecordAge days={recordAge.me} todayAmount={getPersonDayTotal(expenses, 'me', today)} />
             </div>
             {partner ? (
               <div className="total-person is-partner">
                 <span className="total-person-name"><i />{partnerName}</span>
                 <span className={`total-person-amount${partnerAmount >= LONG_AMOUNT ? ' is-long' : ''}`}><Odometer key={`${month}-partner-${partnerAmount}`} value={partnerAmount} /><small>원</small><b className="total-person-percent"><Odometer key={`${month}-partner-p-${partnerPercent}`} value={partnerPercent} />%</b></span>
                 <span className="total-person-bar" aria-hidden="true"><span key={`${month}-${partnerPercent}`} style={{ width: `${partnerPercent}%` }} /></span>
-                <RecordAge days={recordAge.partner} />
+                <RecordAge days={recordAge.partner} todayAmount={getPersonDayTotal(expenses, 'partner', today)} />
               </div>
             ) : (
               <Link className="total-person is-invite" to="/settings">
@@ -344,7 +345,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
           </div>
           {/* 날짜를 바꾸면 목록을 새로 그려 항목이 다시 차례로 떠오르게 해요. */}
           <div className="recent-days" key={selectedDate || 'recent'} ref={recentRef}>
-            <ExpenseDayList highlightId={highlightId} days={Object.entries(listedDays)} dayTotals={dayTotals} dayNotes={dayAnniversaries} onEditExpense={onEditExpense} onDeleteExpense={onDeleteExpense} onStopRecurring={onStopRecurring} />
+            <ExpenseDayList highlightId={highlightId} days={Object.entries(listedDays)} dayTotals={dayTotals} dayNotes={dayAnniversaries} onEditExpense={onEditExpense} onDeleteExpense={onDeleteExpense} onStopRecurring={onStopRecurring} onOpenCategory={(id, rowMonth) => setOpenCategory({ id, month: rowMonth })} />
             {!listed.length && (selectedDate ? (
               <div className="dashboard-empty" data-reveal>
                 <p>{selectedLabel} ({formatWeekday(selectedDate).slice(0, 1)}) 에는 지출이 없어요</p>
@@ -369,7 +370,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
             </div>
             <div className={`category-list${comparing ? ' is-comparing' : ''}`}>
               {shownCategoryRows.map((category, index) => (
-                <button type="button" className={`category-row${comparison.hasHistory ? '' : ' no-trend'}`} key={category.id} style={{ '--reveal-order': index }} onClick={() => setOpenCategory(category.id)} aria-haspopup="dialog">
+                <button type="button" className={`category-row${comparison.hasHistory ? '' : ' no-trend'}`} key={category.id} style={{ '--reveal-order': index }} onClick={() => setOpenCategory({ id: category.id, month })} aria-haspopup="dialog">
                   <div className="category-main">
                     <div className="category-label"><span className="category-bullet" style={{ backgroundColor: category.color }} />{category.label}<b>{formatCurrency(category.amount)}원</b></div>
                     <div className="category-tracks">
@@ -377,7 +378,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
                       {comparison.hasHistory && <div className="category-track is-previous"><span style={{ width: comparing ? barWidth(comparison.previousAmount(category.id)) : 0, backgroundColor: category.color }} /></div>}
                     </div>
                   </div>
-                  {comparison.hasHistory && <CategoryTrend result={comparison.compare(category.id)} />}
+                  {comparison.hasHistory && <CategoryTrend result={comparing ? comparison.diff(category.id) : comparison.compare(category.id)} />}
                   <span className="category-row-chevron" aria-hidden="true"><Icon name="chevronRight" size={16} strokeWidth={2.2} /></span>
                 </button>
               ))}
@@ -388,7 +389,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
         )}
         </div>
       </div>
-      {openCategory && <CategorySheet categoryId={openCategory} month={month} expenses={expenses} onClose={() => setOpenCategory(null)} />}
+      {openCategory && <CategorySheet categoryId={openCategory.id} month={openCategory.month} expenses={expenses} onClose={() => setOpenCategory(null)} />}
       {anniversaryOpen && <AnniversarySheet title={isCurrentMonth ? '다가오는 기념일' : `${Number(month.slice(5))}월 기념일`} occurrences={sheetOccurrences} today={today} spending={spending} onClose={() => setAnniversaryOpen(false)} />}
       {fixedOpen && <FixedExpenseSheet month={getCurrentMonth()} done={fixedDone} upcoming={remaining} onClose={() => setFixedOpen(false)} />}
       <button className="add-expense" aria-label="지출 추가" onClick={() => onAddExpense()}><Icon name="plus" size={22} /><span>지출 기록</span></button>
