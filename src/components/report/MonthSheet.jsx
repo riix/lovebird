@@ -5,6 +5,7 @@ import Icon from '../layout/Icon.jsx';
 import ExpenseDayList from '../expense/ExpenseDayList.jsx';
 import FixedExpenseSheet from '../expense/FixedExpenseSheet.jsx';
 import BudgetNote from './BudgetNote.jsx';
+import PersonDots from '../common/PersonDots.jsx';
 import SpendCard from './SpendCard.jsx';
 import useSlidingPill from '../../hooks/useSlidingPill.js';
 import { categories } from '../../constants/categories.js';
@@ -33,7 +34,7 @@ const MonthView = ({ report, person, card, expenses, plannedExpenses, onEditBudg
 
   return (
     <div className="month-sheet-body">
-      <div className={`total-person month-view-card${person ? ` is-${person.tone === 'me' ? 'mine' : 'partner'}` : ' is-all'}`}>
+      <div className="total-person month-view-card">
         <SpendCard {...card} rollKey={month} />
         <BudgetNote isPast={isPast} {...numbers} fixedCount={upcoming.length} onEditBudget={onEditBudget} onOpenFixed={() => onOpenFixed(upcoming)} />
       </div>
@@ -78,14 +79,17 @@ const MonthSheet = ({ report, people, cards, initialTab = 'all', expenses, plann
   const person = hasTabs ? people.find((item) => item.tone === tab) : undefined;
   const current = person ? person.tone : 'all';
   const canEdit = !report.isPast && (person ? person.tone === 'me' : !hasTabs);
-  // 합쳐서 카드: 쓴 돈은 대시보드 총액, 막대는 두 사람 몫을 나눠 칠해요.
+  // 합쳐서 카드: 쓴 돈은 대시보드 총액, 비율은 두 사람 예산을 더한 금액 기준. 한 사람만 정했으면 비율이 맞지 않아 빈 막대로 두고 알려요.
+  // 남은 돈은 바로 아래 부가 설명에 있어 카드에서는 빼요(12/23 사용자).
   const members = [cards.me, cards.partner].filter(Boolean);
   const recordDays = members.map((item) => item.days).filter((days) => days !== null);
-  const card = person ? cards[person.tone] : {
+  const partial = hasTabs && people.filter((item) => item.budget).length === 1;
+  const card = person ? { ...cards[person.tone], left: null, note: null } : {
     name: '함께 쓴 돈',
+    tone: hasTabs ? 'both' : undefined,
     amount: report.spent,
-    shares: members.flatMap((item) => item.shares),
-    left: getBudgetLeft(report),
+    budget: partial ? 0 : report.budget?.amount || 0,
+    note: partial ? '한 사람만 예산을 정했어요' : null,
     days: recordDays.length ? Math.min(...recordDays) : null,
     todayAmount: members.reduce((sum, item) => sum + item.todayAmount, 0),
   };
@@ -105,7 +109,7 @@ const MonthSheet = ({ report, people, cards, initialTab = 'all', expenses, plann
                 <span className="tab-pill" ref={pillRef} aria-hidden="true" />
                 {[{ tone: 'all', name: '합쳐서' }, ...people].map((item) => (
                   <button key={item.tone} type="button" role="tab" aria-selected={current === item.tone} className={current === item.tone ? 'is-active' : ''} onClick={() => setTab(item.tone)}>
-                    {item.tone !== 'all' && <i className={`is-${item.tone}`} aria-hidden="true" />}<span>{item.name}</span>
+                    <PersonDots tone={item.tone === 'all' ? 'both' : item.tone} /><span className="month-view-tab-name">{item.name}</span>
                   </button>
                 ))}
               </div>
