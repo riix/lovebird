@@ -4,19 +4,21 @@ import BottomSheet from '../common/BottomSheet.jsx';
 import Icon from '../layout/Icon.jsx';
 import ExpenseDayList from '../expense/ExpenseDayList.jsx';
 import FixedExpenseSheet from '../expense/FixedExpenseSheet.jsx';
-import BudgetNote from './BudgetNote.jsx';
+import BudgetCalc from './BudgetCalc.jsx';
+import Commentary from './Commentary.jsx';
 import PersonDots from '../common/PersonDots.jsx';
 import SpendCard from './SpendCard.jsx';
 import useSlidingPill from '../../hooks/useSlidingPill.js';
 import { categories } from '../../constants/categories.js';
 import { formatWon } from '../../utils/currency.js';
 import { byNewest, getDayTotals, groupExpensesByDate } from '../../utils/expenseStats.js';
-import { getPersonReport } from '../../utils/report.js';
+import { getCommentary, getPersonReport } from '../../utils/report.js';
 
 const LIST_LIMIT = 5;
 
-// 탭 하나의 내용. 세 탭 모두 같은 순서: 쓴 돈 카드(대시보드 각자 칸과 같은 모양 + 그 탭의 계산표·해설) → 지출 목록(최근 5건 + 더 보기) → 카테고리별 → '지출 내역에서 보기'.
+// 탭 하나의 내용. 세 탭 모두 같은 순서: 예산 줄 → 쓴 돈 카드(대시보드 각자 칸과 같은 모양 + 남은 계산) → 해설 문장 → 지출 목록(최근 5건 + 더 보기) → 카테고리별 → '지출 내역에서 보기'.
 // person이 없으면 합쳐서(탈퇴한 사람이 남긴 기록까지, 대시보드 총액과 같은 숫자)예요.
+// 예산과 해설은 카드 밖 흰 바탕에 둬요(12/23 사용자). 위에서부터 예산 − 쓴 돈 − 남은 고정 지출 = 남은 돈으로 읽혀요.
 const MonthView = ({ report, person, card, expenses, plannedExpenses, onEditBudget, onOpenFixed, onOpenExpenses }) => {
   const { month } = report;
   const inView = (expense) => expense.date.startsWith(month) && (!person || expense.userId === person.id);
@@ -31,13 +33,22 @@ const MonthView = ({ report, person, card, expenses, plannedExpenses, onEditBudg
     .filter((category) => category.amount)
     .sort((a, b) => b.amount - a.amount);
   const viewReport = useMemo(() => (person ? getPersonReport(report, person) : report), [report, person]);
+  const commentary = useMemo(() => getCommentary(viewReport), [viewReport]);
+  const { budget, isPast } = viewReport;
+  const editLabel = budget ? '바꾸기' : '정하기';
 
   return (
     <div className="month-sheet-body">
+      <div className="month-view-budget">
+        <span>{!budget && onEditBudget ? '예산을 정해 주세요' : '한 달 지출 예산'}</span>
+        {onEditBudget && <button type="button" className="text-link pill-link" onClick={onEditBudget} aria-haspopup="dialog" aria-label={`내 지출 예산 ${editLabel}`}>{editLabel}</button>}
+        {budget ? <b>{formatWon(budget.amount)}</b> : !onEditBudget && <em>{isPast ? '없음' : '아직 안 정했어요'}</em>}
+      </div>
       <div className="total-person month-view-card">
         <SpendCard {...card} rollKey={month} />
-        <BudgetNote report={viewReport} onEditBudget={onEditBudget} onOpenFixed={upcoming.length ? () => onOpenFixed(upcoming) : undefined} />
+        <BudgetCalc report={viewReport} restOnly onOpenFixed={upcoming.length ? () => onOpenFixed(upcoming) : undefined} />
       </div>
+      <Commentary parts={commentary} />
       <section className="fixed-sheet-group category-sheet-list">
         <h3><span>지출 목록 <small>{rows.length}건</small></span></h3>
         {rows.length
@@ -84,7 +95,7 @@ const MonthSheet = ({ report, people, cards, initialTab = 'all', expenses, plann
   const members = [cards.me, cards.partner].filter(Boolean);
   const recordDays = members.map((item) => item.days).filter((days) => days !== null);
   const partial = hasTabs && people.filter((item) => item.budget).length === 1;
-  const card = person ? { ...cards[person.tone], left: null, note: null } : {
+  const card = person ? { ...cards[person.tone], amountLabel: report.isPast ? '쓴 돈' : '지금까지 쓴 돈', left: null, note: null } : {
     name: '함께 쓴 돈',
     tone: hasTabs ? 'both' : undefined,
     amount: report.spent,
