@@ -1,11 +1,11 @@
 import { Fragment, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import AppShell from '../../components/layout/AppShell.jsx';
 import Icon from '../../components/layout/Icon.jsx';
 import MonthNav from '../../components/common/MonthNav.jsx';
 import RollingNumber from '../../components/common/RollingNumber.jsx';
 import BudgetSheet from '../../components/report/BudgetSheet.jsx';
 import FixedExpenseSheet from '../../components/expense/FixedExpenseSheet.jsx';
+import SpentSheet from '../../components/report/SpentSheet.jsx';
 import { formatWon, formatWonApprox, formatWonShort } from '../../utils/currency.js';
 import { getCurrentMonth, getMonthOptions, localToday, weekdayOf } from '../../utils/month.js';
 import { getBudgetFor, getBudgetReference, getCommentary, getMonthReport, getTrendCommentary } from '../../utils/report.js';
@@ -28,13 +28,11 @@ const Report = ({ expenses, plannedExpenses = [], budgets = [], household, me, p
   const monthName = `${monthNumber(month)}월`;
   const isCurrent = month === currentMonth;
   const [budgetOpen, setBudgetOpen] = useState(false);
-  // 12/21 사용자: '지금까지 쓴 돈' 누르면 그 달 지출 내역 페이지로, '남은 고정 지출' 누르면 고정 지출 시트(대시보드와 같은 것)
-  const navigate = useNavigate();
+  // 12/23 사용자 '둘 다 시트 별도로, 제목에 맞는 정보로': '지금까지 쓴 돈' → 그 달 실제 지출 시트, '남은 고정 지출' → 아직 안 나간 고정 지출만(합계 = 카드 숫자)
+  const [spentOpen, setSpentOpen] = useState(false);
   const [fixedOpen, setFixedOpen] = useState(false);
-  const openSpent = () => navigate(`/expenses?month=${month}`);
-  const fixedDone = useMemo(() => expenses
-    .filter((expense) => expense.recurringId && expense.date.startsWith(month))
-    .sort((a, b) => a.date.localeCompare(b.date) || b.amount - a.amount), [expenses, month]);
+  const openSpent = () => setSpentOpen(true);
+  const spentRows = useMemo(() => expenses.filter((expense) => expense.date.startsWith(month)), [expenses, month]);
   const fixedUpcoming = useMemo(() => plannedExpenses.filter((expense) => expense.date.startsWith(month)), [plannedExpenses, month]);
 
   // 머리말 아래 기준 줄: '2026년 12월 · 12월 21일(월) 기준 · 말일까지 10일' / 지난달 '2026년 11월 · 11월 말일 마감'
@@ -187,7 +185,8 @@ const Report = ({ expenses, plannedExpenses = [], budgets = [], household, me, p
         </footer>
       </div>
 
-      {fixedOpen && <FixedExpenseSheet month={month} done={fixedDone} upcoming={fixedUpcoming} onClose={() => setFixedOpen(false)} />}
+      {spentOpen && <SpentSheet title={`${monthName} ${report.isPast ? '쓴 돈' : '지금까지 쓴 돈'}`} rows={spentRows} onClose={() => setSpentOpen(false)} />}
+      {fixedOpen && <FixedExpenseSheet month={month} title={`${monthName} 남은 고정 지출`} done={[]} upcoming={fixedUpcoming} onClose={() => setFixedOpen(false)} />}
       {budgetOpen && (
         <BudgetSheet
           month={currentMonth}

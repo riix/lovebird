@@ -35,12 +35,13 @@ const Group = ({ title, rows }) => (rows.length ? (
 
 // '이번 달 고정 지출' 시트: 월 선택 시트와 같은 모양으로 아래에서 올라와요.
 // 맨 위 합계, 그 아래 나갔어요(자동 기록된 것)·나갈 예정(흐리게)을 반복일 순으로.
-const FixedExpenseSheet = ({ month, done, upcoming, onClose }) => (
+// title을 주면 그 제목으로(지출 예산 '남은 고정 지출' 시트는 done 없이 나갈 예정만, 12/23 사용자 '제목에 맞는 정보로').
+const FixedExpenseSheet = ({ month, done, upcoming, title, onClose }) => (
   <BottomSheet className="fixed-sheet" labelledBy="fixed-sheet-title" onClose={onClose}>
     {(close) => (
       <>
         <div className="sheet-heading">
-          <h2 id="fixed-sheet-title">{Number(month.slice(5))}월 고정 지출</h2>
+          <h2 id="fixed-sheet-title">{title || `${Number(month.slice(5))}월 고정 지출`}</h2>
           <button type="button" className="sheet-close" onClick={() => close()} aria-label="닫기"><Icon name="close" size={18} strokeWidth={2.2} /></button>
         </div>
         <div className="fixed-sheet-total">
