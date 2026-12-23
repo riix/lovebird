@@ -73,7 +73,8 @@ const RecurringMark = ({ recurring, label, onStop }) => {
 // data-reveal: 감싼 쪽이 useRevealOnScroll로 화면에 들어올 때 차례로 떠오르게 해요(대시보드·지출 내역 공통).
 // dayNotes: 날짜별 기념일({ date: [{ name: '엄마 생신', holiday: false }] }), 머리말에 ' · 엄마 생신'으로 붙여요.
 // highlightId: 방금 기록한 지출 id. 목록에 있으면 그 자리로 스크롤하고 옅은 초록으로 잠깐 빛나요(키보드로 쓰는 중이면 포커스도).
-const ExpenseDayList = ({ days, dayTotals = {}, dayNotes = {}, showGaps = false, flat = false, highlightId = null, onEditExpense, onDeleteExpense, onStopRecurring }) => {
+// onOpenCategory(카테고리 id, 'YYYY-MM'): 있으면 왼쪽 카테고리 아이콘이 버튼이 되어 그 지출이 있는 달의 카테고리 상세 시트를 열어요.
+const ExpenseDayList = ({ days, dayTotals = {}, dayNotes = {}, showGaps = false, flat = false, highlightId = null, onEditExpense, onDeleteExpense, onStopRecurring, onOpenCategory }) => {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [stopTarget, setStopTarget] = useState(null); // 다음 달 예정 항목의 '반복 끄기'
@@ -130,7 +131,9 @@ const ExpenseDayList = ({ days, dayTotals = {}, dayNotes = {}, showGaps = false,
     const hasMemo = expense.merchant && expense.merchant !== item.label;
     return (
       <article className={`history-row${expense.person === 'partner' ? ' is-partner' : expense.person === 'gone' ? ' is-gone' : ''}${expense.planned ? ' is-planned' : ''}`} key={expense.id} ref={rowRef(expense.id)} tabIndex={expense.id === highlightId ? -1 : undefined} data-reveal>
-        <span className="category-mark" style={{ '--category-color': item.color }} title={item.label}><CategoryIcon name={item.icon} size={19} /></span>
+        {onOpenCategory
+          ? <button type="button" className="category-mark" style={{ '--category-color': item.color }} title={item.label} aria-label={`${item.label} 자세히 보기`} aria-haspopup="dialog" onClick={() => onOpenCategory(item.id, expense.date.slice(0, 7))}><CategoryIcon name={item.icon} size={19} /></button>
+          : <span className="category-mark" style={{ '--category-color': item.color }} title={item.label}><CategoryIcon name={item.icon} size={19} /></span>}
         <div className="expense-main">
           <div className="expense-title">
             <b>{expense.merchant || item.label}</b>
