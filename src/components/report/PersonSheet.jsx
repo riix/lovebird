@@ -11,10 +11,10 @@ import { signOf } from '../../utils/report.js';
 
 const LIST_LIMIT = 5;
 
-// 한 사람의 한 달 시트(DESIGN.md 3.26): 대시보드 각자 칸을 누르면 열려요. 보기만 해요.
-// 위: 쓴 돈·예산에서 남은 돈. 스크롤 영역: 남은 고정 지출(누르면 그 사람 것만 시트) → 날짜별 지출(최근 5건 + 더 보기) → 카테고리별 → '지출 내역에서 보기'.
-// person: getBudgetPeople의 한 사람({ id, name, tone, spent, fixed, left })
-const PersonSheet = ({ person, month, expenses, plannedExpenses = [], onClose }) => {
+// 한 사람의 한 달 시트(DESIGN.md 3.26): 대시보드 각자 칸을 누르면 열려요. 지출은 보기만 하고, 내 시트에서만 내 지출 예산을 바꿔요.
+// 위: 쓴 돈·한 달 지출 예산·예산에서 남은 돈. 스크롤 영역: 남은 고정 지출(누르면 그 사람 것만 시트) → 날짜별 지출(최근 5건 + 더 보기) → 카테고리별 → '지출 내역에서 보기'.
+// person: getBudgetPeople의 한 사람({ id, name, tone, budget, spent, fixed, left }). onEditBudget: 이번 달에만 넘겨요.
+const PersonSheet = ({ person, month, expenses, plannedExpenses = [], onEditBudget, onClose }) => {
   const navigate = useNavigate();
   const [fixedOpen, setFixedOpen] = useState(false);
   const isMine = (expense) => expense.userId === person.id && expense.date.startsWith(month);
@@ -30,6 +30,7 @@ const PersonSheet = ({ person, month, expenses, plannedExpenses = [], onClose })
     .sort((a, b) => b.amount - a.amount);
   const monthName = `${Number(month.slice(5))}월`;
   const hasLeft = person.left !== null;
+  const canEditBudget = person.tone === 'me' && Boolean(onEditBudget); // 각자 자기 예산만 고쳐요
 
   return (
     <>
@@ -43,6 +44,11 @@ const PersonSheet = ({ person, month, expenses, plannedExpenses = [], onClose })
             <div className="fixed-sheet-total person-sheet-total">
               <span>쓴 돈 · {rows.length}건</span>
               <b>{formatCurrency(person.spent)}<small>원</small></b>
+              <span className="person-budget-label">
+                한 달 지출 예산
+                {canEditBudget && <button type="button" className="text-link pill-link" onClick={onEditBudget} aria-haspopup="dialog" aria-label={person.budget ? '내 지출 예산 바꾸기' : '내 지출 예산 정하기'}>{person.budget ? '바꾸기' : '정하기'}</button>}
+              </span>
+              <span className={`person-budget${person.budget ? '' : ' is-empty'}`}>{person.budget ? formatWon(person.budget) : onEditBudget ? '아직 안 정했어요' : '없음'}</span>
               {hasLeft && <span>{person.left < 0 ? '예산을 넘은 돈' : '예산에서 남은 돈'}</span>}
               {hasLeft && <strong className={person.left < 0 ? 'is-over' : ''}>{signOf(person.left)}{formatWon(Math.abs(person.left))}</strong>}
             </div>

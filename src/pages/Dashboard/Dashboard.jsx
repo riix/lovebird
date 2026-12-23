@@ -124,9 +124,9 @@ const NextFixed = ({ next, count, onOpen }) => (
 );
 
 // 총액 카드의 예산 줄(DESIGN.md 3.25): 막대(쓴 돈 진하게, 이번 달 남은 고정 지출 옅게) + '예산에서 남은 돈 +2,788,330원 ›'. 누르면 지출 예산 시트.
-// 이번 달은 이름 옆 '바꾸기'(내 예산을 아직 안 적었으면 '정하기')로 바로 예산 적는 시트(12/23 사용자).
+// 예산은 각자 칸을 눌러 여는 내 한 달 시트에서 바꿔요(12/23 사용자).
 // 예산이 없으면 이번 달만 '이번 달 예산 정하기'(바로 적는 시트), 지난달은 아무것도 안 보여요.
-const BudgetLine = ({ report, hasMine, onOpen, onSet }) => {
+const BudgetLine = ({ report, onOpen, onSet }) => {
   const { budget } = report;
   if (!budget) {
     if (report.isPast) return null;
@@ -136,21 +136,17 @@ const BudgetLine = ({ report, hasMine, onOpen, onSet }) => {
   const over = left < 0;
   const share = (amount) => `${Math.min(100, (amount / budget.amount) * 100)}%`;
   return (
-    <div className={`total-budget${over ? ' is-over' : ''}`}>
+    <button type="button" className={`total-budget${over ? ' is-over' : ''}`} onClick={onOpen} aria-haspopup="dialog">
       <span className="total-budget-bar" aria-hidden="true">
         <i className="is-committed" style={{ width: share(report.committed) }} />
         <i style={{ width: share(report.spent) }} />
       </span>
-      <div className="total-budget-text">
-        <span id="total-budget-label">{over ? '예산을 넘은 돈' : '예산에서 남은 돈'}</span>
-        {!report.isPast && <button type="button" className="text-link pill-link total-budget-edit" onClick={onSet} aria-haspopup="dialog" aria-label={hasMine ? '내 지출 예산 바꾸기' : '내 지출 예산 정하기'}>{hasMine ? '바꾸기' : '정하기'}</button>}
-        {/* 누르는 칸은 '바꾸기'를 뺀 줄 전체(막대 포함) */}
-        <button type="button" className="total-budget-open" onClick={onOpen} aria-haspopup="dialog" aria-describedby="total-budget-label">
-          <b>{signOf(left)}{formatWon(Math.abs(left))}</b>
-          <Icon name="chevronRight" size={16} strokeWidth={2.2} />
-        </button>
-      </div>
-    </div>
+      <span className="total-budget-text">
+        <span>{over ? '예산을 넘은 돈' : '예산에서 남은 돈'}</span>
+        <b>{signOf(left)}{formatWon(Math.abs(left))}</b>
+        <Icon name="chevronRight" size={16} strokeWidth={2.2} />
+      </span>
+    </button>
   );
 };
 // 각자 칸의 남은 돈(12/23 사용자: 비율은 그대로 두고 한 줄 더하기). 예산을 안 적은 사람은 줄이 없어요.
@@ -369,7 +365,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
           </div>
           {isCurrentMonth && remaining.length > 0 && <NextFixed next={remaining[0]} count={remaining.length} onOpen={() => setFixedOpen(true)} />}
           <SummaryTicker key={month} lines={summaryLines} />
-          <BudgetLine report={report} hasMine={Boolean(budgetPeople.find((person) => person.tone === 'me')?.budget)} onOpen={() => setBudgetDetailOpen(true)} onSet={() => setBudgetEditOpen(true)} />
+          <BudgetLine report={report} onOpen={() => setBudgetDetailOpen(true)} onSet={() => setBudgetEditOpen(true)} />
           <div className="total-split">
             <button type="button" className="total-person is-mine" onClick={() => setOpenPerson('me')} aria-haspopup="dialog">
               <span className="total-person-name"><i />{myName}<Icon name="chevronRight" size={14} strokeWidth={2.2} /></span>
@@ -468,7 +464,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
         )}
         </div>
       </div>
-      {openPersonData && <PersonSheet person={openPersonData} month={month} expenses={expenses} plannedExpenses={allPlanned} onClose={() => setOpenPerson(null)} />}
+      {openPersonData && <PersonSheet person={openPersonData} month={month} expenses={expenses} plannedExpenses={allPlanned} onEditBudget={isCurrentMonth ? () => setBudgetEditOpen(true) : undefined} onClose={() => setOpenPerson(null)} />}
       {openCategory && <CategorySheet categoryId={openCategory.id} month={openCategory.month} expenses={expenses} onClose={() => setOpenCategory(null)} />}
       {anniversaryOpen && <AnniversarySheet title={isCurrentMonth ? '다가오는 기념일' : `${Number(month.slice(5))}월 기념일`} occurrences={sheetOccurrences} today={today} spending={spending} onClose={() => setAnniversaryOpen(false)} />}
       {fixedOpen && <FixedExpenseSheet month={getCurrentMonth()} done={fixedDone} upcoming={remaining} onClose={() => setFixedOpen(false)} />}

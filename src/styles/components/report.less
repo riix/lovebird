@@ -141,7 +141,10 @@
 
 /* ── 한 사람의 한 달 시트(DESIGN.md 3.26) ── */
 .person-sheet .sheet-heading h2 { display: flex; min-width: 0; align-items: center; gap: var(--space-2); i { width: 10px; height: 10px; flex: 0 0 auto; border-radius: 50%; background: var(--color-me); } &.is-partner i { background: var(--color-partner); } }
-.person-sheet-total { display: grid; grid-template-columns: 1fr auto; row-gap: var(--space-2);
+.person-sheet-total { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: var(--space-2);
+  .person-budget-label { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+  .pill-link { background: var(--color-surface); } // 회색 칸 위라 흰 알약
+  .person-budget { color: var(--color-text-strong); font-weight: var(--font-weight-semibold); text-align: right; .tnum(); &.is-empty { color: var(--color-text-muted); font-weight: var(--font-weight-medium); } }
   > b, > strong { text-align: right; }
   > strong { color: var(--color-primary); font-size: var(--font-size-md); font-weight: var(--font-weight-bold); .tnum(); &.is-over { color: var(--color-danger); } }
 }
