@@ -4,6 +4,7 @@ import Icon from '../layout/Icon.jsx';
 import RollingNumber from '../common/RollingNumber.jsx';
 import SortTabs from '../common/SortTabs.jsx';
 import FixedExpenseSheet from '../expense/FixedExpenseSheet.jsx';
+import Commentary from './Commentary.jsx';
 import SpentSheet from './SpentSheet.jsx';
 import { formatWon, formatWonApprox, formatWonShort } from '../../utils/currency.js';
 import { weekdayOf } from '../../utils/month.js';
@@ -177,9 +178,7 @@ const BudgetDetailSheet = ({ report, people, today, expenses, plannedExpenses = 
         {/* 해설: 요약 카드 숫자(쓴 돈·고정 지출·예산)의 이유를 풀어 말해요. 전망 해설은 전망 카드 안에 따로 */}
         <section className="report-section" aria-labelledby="report-commentary-title">
           <h3 className="report-section-title" id="report-commentary-title">해설</h3>
-          <p className="report-commentary">
-            {commentary.map((part, index) => (part.strong ? <b key={index}>{part.text}</b> : <span key={index}>{part.text}</span>))}
-          </p>
+          <Commentary parts={commentary} />
         </section>
 
         {/* 전망(단순 참고용, 12/21 사용자 이름 '전망'): '영역을 분리' → 요약 카드 밖 흰 카드로 따로. 지난달은 없고, 달 초엔 한 줄 안내만 */}
@@ -208,9 +207,7 @@ const BudgetDetailSheet = ({ report, people, today, expenses, plannedExpenses = 
             )}
             {report.early && <p className="report-trend-empty">아직 달 초라 쓰는 속도로 전망하기 어려워요. 5일이 지나고 기록이 3건 넘게 쌓이면 보여 드려요.</p>}
             {trendCommentary.length > 0 && (
-              <p className="report-commentary report-trend-commentary">
-                {trendCommentary.map((part, index) => (part.strong ? <b key={index}>{part.text}</b> : <span key={index}>{part.text}</span>))}
-              </p>
+              <Commentary parts={trendCommentary} className="report-trend-commentary" />
             )}
           </section>
         )}
