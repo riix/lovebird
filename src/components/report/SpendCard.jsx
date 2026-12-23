@@ -24,13 +24,13 @@ const PersonLeft = ({ left }) => (left === null || left === undefined ? null : (
 
 // 쓴 돈 카드의 내용: 이름 → 쓴 돈·% → 막대 → 남은 돈(또는 note) → 오늘 쓴 돈. 대시보드 각자 칸과 한 달 시트 맨 위가 같이 써요(12/23 사용자 '각자 카드 디자인을 그대로 연속').
 // 막대와 %는 예산 중 쓴 비율(12/23 사용자). 예산을 넘으면 빨강으로 꽉 차요. budget이 없으면 % 없이 빈 막대로 자리만 지켜요(0%는 예산은 있고 아직 안 쓴 것).
-// tone: 'me' | 'partner' | 'both', 혼자 쓰는 합계는 없음(점 없음)
-const SpendCard = ({ name, tone, amount, budget, left, note, days, todayAmount, rollKey = '', linked = false }) => {
+// amountLabel: 이름 옆 작은 글자(한 달 시트의 '지금까지 쓴 돈'). tone: 'me' | 'partner' | 'both', 혼자 쓰는 합계는 없음(점 없음)
+const SpendCard = ({ name, amountLabel, tone, amount, budget, left, note, days, todayAmount, rollKey = '', linked = false }) => {
   const percent = getSpentPercent(amount, budget);
   const over = percent !== null && amount > budget;
   return (
     <>
-      <span className="total-person-name">{tone && <PersonDots tone={tone} />}{name}{linked && <Icon name="chevronRight" size={14} strokeWidth={2.2} />}</span>
+      <span className="total-person-name">{tone && <PersonDots tone={tone} />}{name}{amountLabel && <small>{amountLabel}</small>}{linked && <Icon name="chevronRight" size={14} strokeWidth={2.2} />}</span>
       <span className={`total-person-amount${amount >= LONG_AMOUNT ? ' is-long' : ''}`}>
         <Odometer key={`${rollKey}-${amount}`} value={amount} /><small>원</small>
         {percent !== null && <b className={`total-person-percent${over ? ' is-over' : ''}`}><span className="sr-only">예산 중 </span><Odometer key={`${rollKey}-${percent}`} value={percent} />%</b>}

@@ -48,15 +48,17 @@
   button { display: flex; min-width: 0; align-items: center; justify-content: center; gap: var(--space-1); }
   .month-view-tab-name { .ellipsis(); }
 }
-// 쓴 돈 카드: 대시보드 각자 칸(.total-person)과 같은 모양, 폭만 넓게. 아래 1px 줄 뒤 계산표와 해설
+// 예산 줄: 카드 위 흰 바탕, 왼쪽 이름과 '바꾸기', 오른쪽 금액. 왼쪽 줄은 '지출 목록' 제목과 맞춰요.
+.month-view-budget { display: flex; min-height: 32px; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); margin-bottom: var(--space-2); color: var(--color-text); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold);
+  b { margin-left: auto; color: var(--color-text-strong); font-size: var(--font-size-md); font-weight: var(--font-weight-bold); .tnum(); }
+  em { margin-left: auto; color: var(--color-text-muted); font-style: normal; font-weight: var(--font-weight-medium); }
+}
+// 쓴 돈 카드: 대시보드 각자 칸(.total-person)과 같은 모양, 폭만 넓게. 아래 1px 줄 뒤 남은 계산, 해설은 카드 밖
 .month-view-card { padding: var(--space-4);
-  .pill-link { background: var(--color-surface); } // 회색 칸 위라 흰 알약
+  .total-person-name small { font-size: var(--font-size-xs); font-weight: var(--font-weight-medium); }
+  .budget-calc { margin-top: var(--space-1); border-top: 1px solid var(--color-border); font-size: var(--font-size-sm); .report-total td { font-size: var(--font-size-md); } }
+  + .report-commentary { margin-top: var(--space-3); font-size: var(--font-size-sm); }
 }
-.budget-note { margin-top: var(--space-1); padding-top: var(--space-1); border-top: 1px solid var(--color-border);
-  .report-table { font-size: var(--font-size-sm); th, td { vertical-align: middle; } .report-total td { font-size: var(--font-size-md); } }
-  .report-commentary { padding-top: var(--space-2); font-size: var(--font-size-sm); }
-}
-.budget-calc-label { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
 // 계산표의 '남은 고정 지출 ›': 누르면 남은 고정 지출 시트
 .calc-link { display: inline-flex; align-items: center; gap: var(--space-hair); padding: 0; border: 0; background: none; color: inherit; cursor: pointer; font: inherit; text-align: left; white-space: nowrap; svg { color: var(--color-text-muted); } }
 .month-view-categories { margin: 0; padding: 0; list-style: none; li { padding: var(--space-2) 0; } .category-track { margin-top: var(--space-2); } }
