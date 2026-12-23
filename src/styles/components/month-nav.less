@@ -9,16 +9,26 @@
   svg { color: var(--color-text-muted); }
 }
 .month-title-year { white-space: pre; }
-// 모바일: 다른 해의 연도는 달 위에 작게 띄워 월 이동 폭이 늘 같아요(제목·돋보기와 한 줄).
+// 모바일: 다른 해의 연도는 달과 한 줄, 조금 작게. 월 이동은 왼쪽으로만 넓어져 '›' 자리는 그대로예요.
+// 지출 내역은 제목·돋보기까지 한 줄이라, 화면이 좁을수록 연도 글자와 틈을 줄여요(제목과 달 크기는 그대로).
 @media @mobile {
-  .month-title { position: relative; }
-  .month-title-year { position: absolute; bottom: calc(100% - var(--space-2)); left: var(--space-2); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); letter-spacing: var(--tracking-normal); line-height: 1; color: var(--color-text-muted); }
-}
-// 아주 좁은 화면(320px)에서도 제목·돋보기·월 이동이 한 줄에 들어가게 틈만 줄여요.
-@media (max-width: 340px) {
   .page-header { gap: var(--space-1); }
-  .page-header-end { gap: 0; }
+  .month-title-year { font-size: var(--font-size-md); }
+}
+@media (max-width: 389px) {
+  .page-header, .page-header-end { gap: 0; }
+  .month-title-year { font-size: var(--font-size-sm); }
+  .month-title:has(.month-title-year) { padding-left: var(--space-1); }
+}
+@media (max-width: 359px) {
   .month-step { width: 32px; }
+  .month-title-year { font-size: var(--font-size-xs); }
+  // 연도까지 나올 때만: ▾를 빼고 돋보기·이전 달 버튼의 빈 폭을 줄여요.
+  .page-header:has(.month-title-year) {
+    .search-toggle { width: 32px; }
+    .month-step:first-child { width: 28px; }
+    .month-title { padding-left: var(--space-hair); svg { display: none; } }
+  }
 }
 
 /* ── 아래에서 올라오는 시트(BottomSheet 공용) ──

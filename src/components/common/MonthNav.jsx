@@ -46,7 +46,7 @@ const MonthNav = ({ months, value, onChange }) => {
   const index = months.indexOf(value);
   const prevMonth = index === -1 ? undefined : months[index + 1];
   const nextMonth = index > 0 ? months[index - 1] : undefined;
-  // '2025년 12월'이면 연도를 따로 감싸요(모바일은 달 위에 작게, 제목과 한 줄에 들어가게).
+  // '2025년 12월'이면 연도를 따로 감싸요(한 줄로 나란히, 모바일은 연도만 조금 작게).
   const [monthName, year] = formatShortMonth(value).split(' ').reverse();
 
   return (

@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { categories, defaultCategoryId, getCategory } from '../../constants/categories.js';
+import AmountField from '../common/AmountField.jsx';
 import BottomSheet from '../common/BottomSheet.jsx';
 import Icon from '../layout/Icon.jsx';
 import CategoryIcon from './CategoryIcon.jsx';
@@ -8,24 +9,8 @@ import { getExpenseDateRange, lastDayOf, localToday } from '../../utils/month.js
 import AnniversaryMark from '../anniversary/AnniversaryMark.jsx';
 import { getNearbyOccurrences } from '../../utils/anniversary.js';
 import { friendlyMessage } from '../../utils/errors.js';
-import { formatAmountField, formatWon } from '../../utils/currency.js';
-import { evaluateAmount, formatExpressionInput, isExpression } from '../../utils/amountExpression.js';
-
-// 금액은 9자리(억 단위, 최대 999,999,999원)까지만 입력돼요.
-const MAX_AMOUNT_DIGITS = 9;
-const MAX_AMOUNT = 10 ** MAX_AMOUNT_DIGITS - 1;
-
-// 금액 입력: 숫자는 세 자리마다 쉼표(12000 → 12,000), 사칙연산도 돼요(12,000+3,500). 저장할 땐 계산한 값을 써요.
-const formatAmountInput = (value) => formatExpressionInput(value, MAX_AMOUNT_DIGITS);
-const AMOUNT_OPERATORS = [['+', '더하기'], ['−', '빼기'], ['×', '곱하기'], ['÷', '나누기']];
-
-// 저장할 수 없는 금액이면 이유를, 괜찮으면 빈 글자를 돌려줘요.
-const getAmountError = (value) => {
-  if (value === null) return '0으로 나눌 수 없어요.';
-  if (value > MAX_AMOUNT) return `${formatWon(MAX_AMOUNT)}까지 입력할 수 있어요.`;
-  if (value < 1) return '1원보다 작아서 기록할 수 없어요.';
-  return '';
-};
+import { formatAmountField } from '../../utils/currency.js';
+import { evaluateAmount, getAmountError } from '../../utils/amountExpression.js';
 
 const formatDateLabel = (value) => `${Number(value.slice(5, 7))}월 ${Number(value.slice(8))}일`;
 
@@ -77,12 +62,7 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
   }));
   // 미니앱에서 넘어온 금액·메모는 미리 채워 두되 '입력한 것'으로 쳐서, 바깥을 눌러도 바로 닫히지 않아요.
   const [amount, setAmount] = useState(() => initial.amount || formatAmountField(defaultAmount));
-  const amountInputRef = useRef(null);
-  // 계산을 마친 식. 금액을 다시 고치기 전까지 금액 아래에 보여줘요.
-  const [calculated, setCalculated] = useState('');
   const amountValue = evaluateAmount(amount);
-  const calculating = isExpression(amount);
-  const calcError = calculating ? getAmountError(amountValue) : '';
   const [category, setCategory] = useState(initial.category);
   const [memo, setMemo] = useState(() => initial.memo || defaultMemo || '');
   const [date, setDate] = useState(initial.date);
@@ -176,50 +156,6 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
     repeatHint = '다음 달부터 자동 기록하지 않아요. 이미 기록된 지출은 남아요';
   }
 
-  const clearAmount = () => {
-    setAmount('');
-    setCalculated('');
-    amountInputRef.current?.focus();
-  };
-
-  // 쉼표가 늘거나 줄어도 커서가 같은 글자 뒤에 머물게 해요.
-  const updateAmount = (value, caretAt) => {
-    const beforeCaret = formatAmountInput(value.slice(0, caretAt)).replaceAll(',', '').length;
-    const next = formatAmountInput(value);
-    setAmount(next);
-    setCalculated('');
-    window.requestAnimationFrame(() => {
-      let caret = 0;
-      for (let seen = 0; caret < next.length && seen < beforeCaret; caret += 1) if (next[caret] !== ',') seen += 1;
-      try { amountInputRef.current?.setSelectionRange(caret, caret); } catch { /* 포커스가 없으면 무시 */ }
-    });
-  };
-
-  const handleAmountChange = ({ target }) => updateAmount(target.value, target.selectionStart ?? target.value.length);
-
-  // 휴대폰 숫자 키패드에는 연산자가 없어서 버튼으로 넣어요. 금액 칸을 벗어나 있었으면 맨 끝에 붙여요.
-  const insertOperator = (operator) => {
-    const input = amountInputRef.current;
-    const focused = document.activeElement === input;
-    const start = focused ? input.selectionStart : amount.length;
-    const end = focused ? input.selectionEnd : amount.length;
-    input.focus();
-    updateAmount(amount.slice(0, start) + operator + amount.slice(end), start + 1);
-  };
-
-  // 칸을 벗어나거나 Enter·=를 누르면 식을 계산한 금액으로 바꿔요. 계산할 수 없으면 고칠 수 있게 그대로 둬요.
-  const commitAmount = () => {
-    if (!calculating || calcError) return;
-    setAmount(formatAmountField(amountValue));
-    setCalculated(/[+−×÷.]$/.test(amount) ? '' : amount);
-  };
-
-  const handleAmountKeyDown = (event) => {
-    if (event.key !== '=' && !(event.key === 'Enter' && calculating)) return;
-    event.preventDefault();
-    commitAmount();
-  };
-
   const selectSuggestion = (suggestion) => {
     setMemo(suggestion.value);
     if (suggestion.category) setCategory(suggestion.category);
@@ -283,20 +219,7 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
       </div>
       <form className="expense-form" onSubmit={submit}>
         <div className="month-sheet-body">
-          <div className="amount-head">
-            <label className="field-label" htmlFor="expense-amount">{planned ? '얼마가 나가나요?' : '얼마를 썼나요?'}</label>
-            <div className="amount-operators" role="group" aria-label="금액 계산">
-              {AMOUNT_OPERATORS.map(([operator, label]) => (
-                // 누르는 동안 포커스를 뺏지 않아 숫자 키패드가 그대로 남아요.
-                <button key={operator} type="button" aria-label={label} onPointerDown={(event) => event.preventDefault()} onMouseDown={(event) => event.preventDefault()} onClick={() => insertOperator(operator)}>{operator}</button>
-              ))}
-            </div>
-          </div>
-          <div className={`amount-input-wrap${amount.length > 14 ? ' is-long' : ''}`}><input ref={amountInputRef} id="expense-amount" autoFocus inputMode="numeric" autoComplete="off" placeholder="0" value={amount} aria-describedby="expense-amount-calc" onChange={handleAmountChange} onKeyDown={handleAmountKeyDown} onBlur={commitAmount} />{amount && (
-            // 누르는 동안 포커스를 뺏지 않아 모바일 숫자 키패드가 그대로 남아요.
-            <button type="button" className="amount-clear" aria-label="금액 지우기" onPointerDown={(event) => event.preventDefault()} onClick={clearAmount}><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="9" r="9" fill="currentColor" /><path d="M6.2 6.2l5.6 5.6M11.8 6.2l-5.6 5.6" stroke="var(--color-on-strong)" strokeWidth="1.6" strokeLinecap="round" /></svg></button>
-          )}<span>원</span></div>
-          <p className={`amount-calc${calcError ? ' is-error' : ''}`} id="expense-amount-calc" aria-live="polite"><span>{calculating ? calcError || `= ${formatWon(amountValue)}` : calculated}</span></p>
+          <AmountField id="expense-amount" label={planned ? '얼마가 나가나요?' : '얼마를 썼나요?'} value={amount} onChange={setAmount} autoFocus />
           <>
             <div className="field-label" id="expense-category-label">카테고리</div>
             <div className="category-picker" role="group" aria-labelledby="expense-category-label">

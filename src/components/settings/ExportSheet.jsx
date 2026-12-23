@@ -112,10 +112,7 @@ const ExportSheet = ({ householdId, names, anniversaryNames, onNotify, onClose }
                 <button type="button" className="button-primary" onClick={share}>보내기·저장</button>
               </>
             ) : state.step === 'ready' ? (
-              <>
-                <button type="button" className="button-secondary" onClick={() => downloadFile(fileRef.current)}>다시 받기</button>
-                <button type="button" className="button-primary" onClick={() => close()}>닫기</button>
-              </>
+              <button type="button" className="button-secondary" onClick={() => downloadFile(fileRef.current)}>다시 받기</button>
             ) : (
               <button type="button" className="button-primary" onClick={make} disabled={working}>
                 {working ? '만드는 중…' : '엑셀 파일 만들기'}

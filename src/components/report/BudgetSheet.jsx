@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react';
+import AmountField from '../common/AmountField.jsx';
 import BottomSheet from '../common/BottomSheet.jsx';
 import ConfirmDialog from '../common/ConfirmDialog.jsx';
 import Icon from '../layout/Icon.jsx';
-import AmountField, { MAX_AMOUNT, parseAmount } from './AmountField.jsx';
 import { formatAmountField, formatWonApprox } from '../../utils/currency.js';
 import { friendlyMessage } from '../../utils/errors.js';
+import { evaluateAmount, getAmountError, MAX_AMOUNT } from '../../utils/amountExpression.js';
 
 // 한 달 지출 예산 시트(DESIGN.md 3.25): 두 사람 칸으로 나눠 적고, 합이 함께 지출 예산이에요(12/21 사용자 '합산으로 처리').
 // 각자 자기 칸만 적고 고쳐요(12/21 사용자 '각자 작성하지만 기록은 내것만'). 상대 칸은 금액만 보여요.
@@ -22,13 +23,13 @@ const BudgetSheet = ({ month, budget, reference, members = [], onClose, onSave }
   const initial = mine ? formatAmountField(amountOf(mine.id)) : '';
   const [amount, setAmount] = useState(initial);
   const changed = amount !== initial;
-  const myValue = amount ? parseAmount(amount) : 0;
+  const myValue = evaluateAmount(amount); // 빈칸은 0, 계산할 수 없는 식은 null
+  const amountError = amount ? getAmountError(myValue) : '';
   const othersTotal = others.reduce((sum, member) => sum + amountOf(member.id), 0);
-  const total = othersTotal + (Number.isSafeInteger(myValue) ? myValue : 0);
+  const total = othersTotal + (amountError ? 0 : myValue);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [confirmRemove, setConfirmRemove] = useState(false);
-  const amountRef = useRef(null); // 첫 칸(나)
   const closeRef = useRef(null);
 
   const save = async (value) => {
@@ -46,8 +47,8 @@ const BudgetSheet = ({ month, budget, reference, members = [], onClose, onSave }
   const submit = (event) => {
     event.preventDefault();
     if (!changed) { closeRef.current?.(); return; }
-    if (!Number.isSafeInteger(myValue) || myValue < 0) { setError('금액을 입력해 주세요.'); return; }
-    if (myValue > MAX_AMOUNT || total > MAX_AMOUNT) { setError(`합계가 ${formatAmountField(MAX_AMOUNT)}원까지예요.`); return; }
+    if (amountError) { setError(amountError); return; }
+    if (total > MAX_AMOUNT) { setError(`합계가 ${formatAmountField(MAX_AMOUNT)}원까지예요.`); return; }
     // 내 칸을 비워 예산이 아예 없어지면 한 번 물어봐요.
     if (!myValue && !othersTotal && budget) { setConfirmRemove(true); return; }
     save(myValue || null);
@@ -67,7 +68,6 @@ const BudgetSheet = ({ month, budget, reference, members = [], onClose, onSave }
               {mine && (
                 <div className="budget-member is-me">
                   <AmountField
-                    ref={amountRef}
                     id="budget-amount"
                     label={<><i aria-hidden="true" />{mine.name}</>}
                     value={amount}
