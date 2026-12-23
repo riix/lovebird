@@ -103,13 +103,7 @@ const Ladder = ({ household, me, partner, onRecordResult }) => {
   return (
     <AppShell household={household} me={me} partner={partner}>
       <div className="dashboard inner-page ladder-page">
-        <ToolHeader
-          title="사다리타기"
-          onBack={stage === 'play' ? () => setStage('setup') : undefined}
-          backLabel={stage === 'play' ? '다시 입력하기' : undefined}
-          onReset={reset}
-          canReset={isDirty}
-        />
+        <ToolHeader title="사다리타기" onReset={reset} canReset={isDirty} />
 
         {stage === 'setup' ? (
           <div className="ladder-setup" ref={pageRef}>
@@ -168,6 +162,7 @@ const Ladder = ({ household, me, partner, onRecordResult }) => {
               <button type="button" className="button-secondary" onClick={start}><Icon name="repeat" size={16} />새 사다리</button>
               <button type="button" className="button-primary" onClick={traceAll} disabled={traced.length === count}>모두 보기</button>
             </div>
+            <button type="button" className="text-link ladder-edit" onClick={() => setStage('setup')}>이름·결과 고치기</button>
           </div>
         )}
       </div>
