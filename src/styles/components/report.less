@@ -126,16 +126,14 @@
 }
 .report-overview {
   .sort-tabs { color: inherit; .tab-pill { background: color-mix(in srgb, var(--color-on-strong) 22%, transparent); } button { color: inherit; opacity: .75; } button.is-active { opacity: 1; } }
-  .report-table tr.calc-split td { padding: 0 0 var(--space-2) 20px; border-top: 0; font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); text-align: left; white-space: normal; opacity: .85; }
-  .report-split-budget { margin: calc(var(--space-3) * -1) 0 var(--space-3); }
-  .report-split-budget tr.calc-split td { padding-bottom: 0; }
-  .calc-split .expense-person i, .report-person .expense-person i { background: var(--color-on-strong); }
-  .calc-split .expense-person.is-partner i, .report-person .expense-person.is-partner i { background: var(--color-partner); }
+  .report-area .expense-person i { background: var(--color-on-strong); }
+  .report-area .expense-person.is-partner i { background: var(--color-partner); }
 }
-.report-people { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); margin-top: var(--space-3); }
-.report-person { display: flex; flex-direction: column; gap: var(--space-hair); padding: var(--space-3); border-radius: var(--radius-md); background: color-mix(in srgb, var(--color-on-strong) 14%, transparent);
-  .expense-person { font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
-  small { font-size: var(--font-size-sm); opacity: .8; }
-  b { font-size: var(--font-size-lg); font-weight: var(--font-weight-bold); .tnum(); }
-  &.is-over { background: color-mix(in srgb, var(--color-danger) 55%, transparent); }
+// 나눠서(12/23 사용자 '각자 영역으로'): 사람마다 영역. 자리가 되면(PC) 나란히, 아니면 위아래. 넘은 사람 영역만 붉게.
+.report-areas { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--space-3); }
+.report-area { padding: var(--space-4); border-radius: var(--radius-md); background: color-mix(in srgb, var(--color-on-strong) 12%, transparent);
+  &.is-over { background: var(--color-danger); }
+  .report-area-name { display: flex; align-items: center; margin: 0 0 var(--space-3); font-size: var(--font-size-md); font-weight: var(--font-weight-bold); }
+  .report-budget-line { margin-bottom: var(--space-2); span { font-size: var(--font-size-sm); white-space: nowrap; } b { font-size: var(--font-size-md); white-space: nowrap; } }
+  .report-conclusion.is-result strong { font-size: var(--font-size-2xl); font-weight: var(--font-weight-bold); .tnum(); }
 }
