@@ -15,7 +15,7 @@ const Tools = ({ household, me, partner }) => {
   return (
     <AppShell household={household} me={me} partner={partner}>
       <div className="dashboard inner-page tools-page">
-        <header className="page-header"><div><h1>미니앱</h1></div></header>
+        <header className="page-header"><h1>미니앱</h1></header>
         <div className="tools-grid">
           {tools.map((tool, index) => (
             <button type="button" className={`tool-tile is-${tool.key}`} key={tool.key} style={{ '--tile-order': index }} disabled={!tool.to} onClick={() => navigate(tool.to)}>

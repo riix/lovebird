@@ -102,7 +102,7 @@ const Report = ({ expenses, plannedExpenses = [], budgets = [], household, me, p
     <AppShell household={household} me={me} partner={partner} onAddExpense={onAddExpense}>
       <div className="dashboard inner-page report-page">
         <header className="page-header report-header">
-          <h1>월별 지출 예산</h1>
+          <h1>지출 예산</h1>
           <div className="page-header-end"><MonthNav months={months} value={month} onChange={setMonth} /></div>
         </header>
         <p className="report-basis">{yearMonth} · {basis}</p>
