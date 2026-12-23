@@ -1,13 +1,19 @@
+import { Fragment } from 'react';
 import { Link } from 'react-router-dom';
 import Icon from '../layout/Icon.jsx';
 import BottomSheet from '../common/BottomSheet.jsx';
 import AnniversaryMark from './AnniversaryMark.jsx';
 import { formatCurrency, formatWonApprox } from '../../utils/currency.js';
-import { formatDaysLeft, formatLunarShort, getPreviousOccurrence } from '../../utils/anniversary.js';
+import { formatCount, formatDaysTogether, formatDday, formatLunarShort, getPreviousOccurrence } from '../../utils/anniversary.js';
 import { formatDay } from '../../utils/month.js';
 
+// 'D-12' 강조 표시: 가족 기념일은 보라, 매년 챙기는 날은 빨강.
+export const Dday = ({ occurrence, today }) => (
+  <em className={`anniversary-dday${occurrence.holiday ? ' is-holiday' : ''}`}>{formatDday(occurrence.date, today)}</em>
+);
 
-// 기념일 한 줄: 종류 표시, 이름, '12. 20(일) · 음 11.3 · 3일 뒤', 오른쪽 예상 금액.
+// 기념일 한 줄: 종류 표시, 이름, 'D-3 · 12. 20(일) · 음 11.3', 오른쪽 예상 금액.
+// 연도를 적은 기념일은 그 아래에 '10주년 · 함께한 지 3,641일'.
 // 연결한 지출이 있으면 아래에 '이번에 18만 원 썼어요 · 작년엔 32만 원'.
 export const AnniversaryRow = ({ occurrence, today, spending = {} }) => {
   const spent = spending[`${occurrence.id}|${occurrence.date}`] || 0;
@@ -17,13 +23,14 @@ export const AnniversaryRow = ({ occurrence, today, spending = {} }) => {
   const isPast = occurrence.date < today;
   const meta = [formatDay(occurrence.date)];
   if (occurrence.isLunar && !occurrence.holiday) meta.push(formatLunarShort(occurrence));
-  if (!isPast) meta.push(formatDaysLeft(occurrence.date, today));
+  const counts = [formatCount(occurrence), isPast ? null : formatDaysTogether(occurrence, today)].filter(Boolean);
   return (
     <article className={`anniversary-row${isPast ? ' is-past' : ''}`}>
       <AnniversaryMark kind={occurrence.kind} />
       <div className="anniversary-row-main">
         <b>{occurrence.name}</b>
-        <span>{meta.join(' · ')}</span>
+        <span>{!isPast && <><Dday occurrence={occurrence} today={today} /> · </>}{meta.join(' · ')}</span>
+        {counts.length > 0 && <span className="anniversary-counts">{counts.map((text, index) => <Fragment key={text}><span>{text}{index < counts.length - 1 && ' ·'}</span> </Fragment>)}</span>}
         {((spent > 0 && !isPast) || lastYear > 0) && (
           <span className="anniversary-spent">
             {spent > 0 && !isPast && <span>이번에 <em>{formatWonApprox(spent)}</em> 썼어요</span>}

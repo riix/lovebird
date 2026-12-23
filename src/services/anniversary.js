@@ -2,7 +2,8 @@ import { requireSupabase } from '../lib/supabase.js';
 import { toAppError } from '../utils/errors.js';
 
 // 가족 기념일(가계부별, 부부 둘 다 등록·수정·삭제). DESIGN.md 3.18
-const COLUMNS = 'id, household_id, created_by, name, kind, month, day, is_lunar, expected_amount, created_at';
+// 열 이름을 적지 않아요: 새 열이 아직 없는 DB(머지 전 미리보기)에서도 목록은 보여야 해요.
+const COLUMNS = '*';
 
 const toAnniversary = (row) => ({
   id: row.id,
@@ -10,15 +11,17 @@ const toAnniversary = (row) => ({
   createdBy: row.created_by,
   name: row.name,
   kind: row.kind,
+  startYear: row.start_year || null,
   month: row.month,
   day: row.day,
   isLunar: row.is_lunar,
   expectedAmount: row.expected_amount || null,
 });
 
-const toRow = ({ name, kind, month, day, isLunar, expectedAmount }) => ({
+const toRow = ({ name, kind, startYear, month, day, isLunar, expectedAmount }) => ({
   name: name.trim(),
   kind,
+  start_year: startYear || null,
   month,
   day,
   is_lunar: isLunar,

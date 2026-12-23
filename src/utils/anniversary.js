@@ -11,6 +11,7 @@ export const ANNIVERSARY_KINDS = [
   { id: 'other', label: '기타' },
 ];
 export const ANNIVERSARY_NAME_MAX_LENGTH = 12;
+export const START_YEAR_MIN = 1900;
 
 // 매년 챙기는 날: 한 해에 오는 순서. kind는 아이콘을 정해요(AnniversaryMark).
 export const HOLIDAYS = [
@@ -66,13 +67,15 @@ const solarDate = (year, month, day) => {
   return `${year}-${pad(month)}-${pad(Math.min(day, last))}`;
 };
 
-export const formatAnniversaryDate = ({ month, day, isLunar }) => `${isLunar ? '음력 ' : ''}${month}월 ${day}일`;
+// 연도를 적은 기념일이면 '2016년 12월 27일'
+export const formatAnniversaryDate = ({ startYear, month, day, isLunar }) => `${isLunar ? '음력 ' : ''}${startYear ? `${startYear}년 ` : ''}${month}월 ${day}일`;
 // 'YYYY-MM-DD' → '4월 2일'
 export const formatMonthDay = (date) => `${Number(date.slice(5, 7))}월 ${Number(date.slice(8, 10))}일`;
 export const formatLunarShort = ({ month, day }) => `음 ${month}.${day}`;
 
 // from~to(YYYY-MM-DD, 포함) 사이에 돌아오는 가족 기념일과 매년 챙기는 날(holiday: true). 날짜순, 같은 날이면 가족 기념일 먼저.
-// 항목: { key, id, name, kind, date, isLunar, month, day, expectedAmount, holiday, anniversary }
+// cycleYear는 그 기념일이 속한 해예요(음력이면 음력 해라서 양력 날짜의 연도와 다를 수 있어요).
+// 항목: { key, id, name, kind, date, cycleYear, isLunar, month, day, expectedAmount, holiday, anniversary }
 export const getOccurrences = (anniversaries, from, to, { holidays = true } = {}) => {
   const fromYear = Number(from.slice(0, 4));
   const toYear = Number(to.slice(0, 4));
@@ -92,6 +95,7 @@ export const getOccurrences = (anniversaries, from, to, { holidays = true } = {}
         name: item.name,
         kind: item.kind,
         date,
+        cycleYear: year,
         isLunar: item.isLunar,
         month: item.month,
         day: item.day,
@@ -112,13 +116,31 @@ export const groupByDate = (occurrences) => occurrences.reduce((result, item) =>
   return result;
 }, {});
 
-// 'D-12'·'오늘'·'내일'
-export const formatDaysLeft = (date, today) => {
+// 디데이: 'D-12'·'오늘'·'D+3'
+export const formatDday = (date, today) => {
   const days = daysBetween(today, date);
   if (days === 0) return '오늘';
-  if (days === 1) return '내일';
-  if (days < 0) return `${-days}일 지남`;
-  return `${days}일 뒤`;
+  return days > 0 ? `D-${days}` : `D+${-days}`;
+};
+
+// 시작한 날의 양력 날짜(연도를 적은 기념일만, 아니면 null)
+export const getStartDate = ({ startYear, month, day, isLunar }) => {
+  if (!startYear) return null;
+  return isLunar ? lunarToSolar(startYear, month, day) : solarDate(startYear, month, day);
+};
+
+// 이번이 몇 번째인지: '70번째 생신'(이름에 생신이 없으면 생일)·'10주년'·'5주기'. 연도가 없거나 첫해면 null.
+export const formatCount = ({ anniversary, name, kind, cycleYear }) => {
+  const count = anniversary?.startYear ? cycleYear - anniversary.startYear : 0;
+  if (count < 1) return null;
+  if (kind === 'birthday') return `${count}번째 ${name.includes('생신') ? '생신' : '생일'}`;
+  return `${count}${kind === 'memorial' ? '주기' : '주년'}`;
+};
+
+// 결혼기념일은 결혼한 날을 1일로 세서 '함께한 지 3,641일'. 다른 종류나 연도가 없으면 null.
+export const formatDaysTogether = ({ anniversary, kind }, today) => {
+  const start = kind === 'wedding' && anniversary ? getStartDate(anniversary) : null;
+  return start && start <= today ? `함께한 지 ${(daysBetween(start, today) + 1).toLocaleString('ko-KR')}일` : null;
 };
 
 // 지출을 기념일과 연결하면(expense.anniversaryId) 그 지출 날짜에 가장 가까운 해의 기념일로 묶어요.

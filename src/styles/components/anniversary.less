@@ -38,6 +38,8 @@
   b { .ellipsis(); color: var(--color-text-strong); font-size: var(--font-size-md); font-weight: var(--font-weight-medium); }
   > span { color: var(--color-text-muted); font-size: var(--font-size-sm); }
 }
+.anniversary-dday { color: var(--color-anniversary); font-style: normal; font-weight: var(--font-weight-bold); .tnum(); &.is-holiday { color: var(--color-holiday); } }
+.anniversary-counts > span { display: inline-block; word-break: keep-all; }
 .anniversary-spent { em { color: var(--color-text); font-style: normal; font-weight: var(--font-weight-bold); } > span { white-space: nowrap; } }
 .anniversary-expected { display: flex; flex: 0 0 auto; flex-direction: column; align-items: flex-end; color: var(--color-text-muted); font-size: var(--font-size-sm);
   b { color: var(--color-text-muted); font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); .tnum(); }
@@ -56,7 +58,7 @@
 }
 .anniversary-item-main { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: var(--space-hair);
   b { .ellipsis(); color: var(--color-text-strong); font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); }
-  > span { color: var(--color-text-muted); font-size: var(--font-size-sm); > span { white-space: nowrap; } } // 줄은 · 사이에서만 바꿈
+  > span { color: var(--color-text-muted); font-size: var(--font-size-sm); > span { display: inline-block; word-break: keep-all; } } // 줄은 · 사이에서 바꾸고, 한 덩이가 칸보다 길 때만 띄어쓰기에서
 }
 .anniversary-add { justify-content: center; gap: var(--space-1); color: var(--color-primary); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
 .anniversary-holidays { margin-top: var(--space-3); padding: 0 var(--space-1); .repeat-toggle { justify-content: space-between; } .repeat-hint { text-align: left; word-break: keep-all; } } // 글자는 섹션 제목 줄, 스위치는 카드 오른쪽 끝
@@ -68,7 +70,7 @@
   &:focus-visible { outline-color: var(--color-anniversary); }
 }
 .anniversary-date-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-2); .field-label { margin-bottom: var(--space-2); } .sort-tabs { margin-bottom: var(--space-1); } }
-.anniversary-date { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+.anniversary-date { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
 .anniversary-amount input { font-size: var(--font-size-xl); }
 .anniversary-actions { display: flex; gap: var(--space-2);
   .button-secondary { min-height: var(--button-height-lg); padding: 0 var(--space-6); border-radius: var(--radius-md); }
