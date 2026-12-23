@@ -12,6 +12,7 @@ import AnniversaryEditSheet from '../../components/anniversary/AnniversaryEditSh
 import { HOLIDAYS, formatAnniversaryDate, formatCount, formatDaysTogether, formatMonthDay, getOccurrences, addDays } from '../../utils/anniversary.js';
 import { formatWonApprox } from '../../utils/currency.js';
 import { localToday } from '../../utils/month.js';
+import { resetScreenOrder } from '../../utils/screenOrder.js';
 import { friendlyMessage } from '../../utils/errors.js';
 
 const ExportSheet = lazy(() => import('../../components/settings/ExportSheet.jsx'));
@@ -91,6 +92,7 @@ const Settings = ({ userEmail, household, me, partner, profilesById = {}, onProf
   }, [hash]);
   const [nickname, setNickname] = useState(me?.nickname || '');
   const [confirmSignOut, setConfirmSignOut] = useState(false);
+  const [confirmOrder, setConfirmOrder] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [editing, setEditing] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
@@ -353,6 +355,27 @@ const Settings = ({ userEmail, household, me, partner, profilesById = {}, onProf
                 onClose={() => setExporting(false)}
               />
             </Suspense>
+          )}
+        </section>
+
+        {/* 길게 눌러 옮긴 대시보드 카드·미니앱 순서를 함께 되돌려요(DESIGN.md 3.27) */}
+        <section className="settings-section">
+          <div className="settings-title">
+            <h2>화면</h2>
+            <p>대시보드 카드와 미니앱 아이콘은 길게 눌러 옮길 수 있어요.</p>
+          </div>
+          <button type="button" className="settings-row" onClick={() => setConfirmOrder(true)}>
+            화면 순서 처음으로
+            <Icon name="reset" size={16} strokeWidth={2.2} />
+          </button>
+          {confirmOrder && (
+            <ConfirmDialog
+              title="화면 순서를 처음으로 되돌릴까요?"
+              message="이 기기의 대시보드 카드와 미니앱 순서가 처음 모습으로 돌아가요. 기록은 그대로예요."
+              confirmLabel="되돌리기"
+              onCancel={() => setConfirmOrder(false)}
+              onConfirm={() => { resetScreenOrder(); setConfirmOrder(false); onNotify('화면 순서를 처음으로 되돌렸어요.'); }}
+            />
           )}
         </section>
 

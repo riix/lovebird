@@ -6,7 +6,8 @@ import { getRevealRootMargin } from './revealRootMargin.js';
 // The element must stay in view for a moment (dwell), so a section that only
 // flashes into view while the page is still loading data does not fire early.
 // 기준선은 화면 하단(하단 툴바가 있으면 툴바 위)에서 화면 높이의 8% 위예요. rootMargin을 넘기면 그 값을 써요.
-const useInView = ({ threshold = 0.3, rootMargin, dwell = 180 } = {}) => {
+// watch: 바뀌면 요소를 다시 찾아 지켜봐요(카드가 옆 칸으로 옮겨져 새로 그려질 때).
+const useInView = ({ threshold = 0.3, rootMargin, dwell = 180, watch } = {}) => {
   const ref = useRef(null);
   const [inView, setInView] = useState(false);
 
@@ -33,7 +34,7 @@ const useInView = ({ threshold = 0.3, rootMargin, dwell = 180 } = {}) => {
       window.clearTimeout(timer);
       observer.disconnect();
     };
-  }, [inView, threshold, rootMargin, dwell]);
+  }, [inView, threshold, rootMargin, dwell, watch]);
 
   return [ref, inView];
 };
