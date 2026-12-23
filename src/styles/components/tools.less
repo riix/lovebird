@@ -1,15 +1,16 @@
-// 미니앱(DESIGN.md 3.19): 홈 화면 앱 아이콘처럼 한 줄 5칸, 흰 카드 안
-.tools-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-5) var(--tool-gap); .card(); }
+// 미니앱(DESIGN.md 3.19): 홈 화면 앱 아이콘처럼 한 줄 4칸(12/23 사용자), 흰 카드 안
+.tools-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-5) var(--tool-gap); max-width: 480px; .card(); }
 .tool-tile { display: flex; min-width: 0; flex-direction: column; align-items: center; gap: var(--space-2); padding: 0; border: 0; background: transparent; color: var(--color-text-strong); cursor: pointer; text-align: center;
-  b { .ellipsis(); max-width: 100%; font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); }
+  b { .ellipsis(); max-width: 100%; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
   small { margin-top: calc(-1 * var(--space-1)); color: var(--color-text-muted); font-size: var(--font-size-sm); }
   &:focus-visible { outline-offset: 4px; border-radius: var(--radius-sm); }
   &:disabled { cursor: default; .tool-mark { opacity: .45; } b { color: var(--color-text-muted); } }
 }
+@media @narrow { .tool-tile b { font-size: var(--font-size-xs); letter-spacing: var(--tracking-tight); } } // 좁은 휴대폰에서도 '회비 계산기'가 잘리지 않게
 // 들어올 때 아이콘이 왼쪽부터 하나씩(.06초 간격) 아래에서 페이드인+슬라이드업(크기 변화 없음, 12/20 사용자). 모션 줄이기는 한 번에 .2초 페이드(motion.less). 끝난 뒤엔 붙잡지 않아야(backwards) 누를 때 작아지는 효과(press.less)가 살아요.
 .tool-tile { animation: tool-tile-in .42s var(--ease-out) backwards; animation-delay: calc(var(--tile-order, 0) * 60ms); }
 @keyframes tool-tile-in { from { opacity: 0; transform: translateY(12px); } }
-.tool-mark { display: grid; width: 100%; max-width: var(--tool-mark-size); aspect-ratio: 1 / 1; place-items: center; border-radius: var(--tool-mark-radius); background: var(--tool-color); color: var(--color-on-strong); }
+.tool-mark { display: grid; width: 100%; max-width: var(--tool-mark-size); aspect-ratio: 1 / 1; place-items: center; border-radius: var(--tool-mark-radius); background: var(--tool-color); color: var(--color-on-strong); svg { width: 50%; height: 50%; } }
 .tool-tile.is-calculator { --tool-color: var(--color-primary); }
 .tool-tile.is-split { --tool-color: var(--color-partner); }
 .tool-tile.is-ladder { --tool-color: var(--color-anniversary); }

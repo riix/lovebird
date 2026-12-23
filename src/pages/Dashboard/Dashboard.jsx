@@ -25,6 +25,8 @@ import ExpenseDayList from '../../components/expense/ExpenseDayList.jsx';
 import useRevealOnScroll from '../../hooks/useRevealOnScroll.js';
 import MonthCalendar from '../../components/common/MonthCalendar.jsx';
 import useInView from '../../hooks/useInView.js';
+import CardSorter, { SortCard } from '../../components/common/CardSorter.jsx';
+import { readCardLayout, saveCardLayout } from '../../utils/screenOrder.js';
 import AnniversaryStrip from '../../components/anniversary/AnniversaryStrip.jsx';
 import AnniversaryNames from '../../components/anniversary/AnniversaryNames.jsx';
 import AnniversarySheet from '../../components/anniversary/AnniversarySheet.jsx';
@@ -286,23 +288,32 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
   if (insights.noSpendDays) {
     summaryLines.push({ key: 'nospend', node: <>{periodLabel} 지출 없는 날이 <em>{insights.noSpendDays}일</em>{isCurrentMonth ? '이에요' : '이었어요'}</> });
   }
-  const [categoryRef, categoryInView] = useInView();
+  // 카드 순서(DESIGN.md 3.27): 길게 눌러 옮긴 대로. 카드가 옆 칸으로 가면 새로 그려지니 등장 효과도 다시 지켜봐요.
+  const [cardLayout, setCardLayout] = useState(readCardLayout);
+  const changeCardLayout = (next) => { setCardLayout(next); saveCardLayout(next); };
+  const cardSides = `${isSplit}:${cardLayout.right.join()}`;
+  const [categoryRef, categoryInView] = useInView({ watch: cardSides });
   // 최근 지출: 지출 내역 페이지와 같이 화면에 들어올 때(처음 열 때·스크롤·날짜 고를 때) 차례로 떠올라요.
   const listedKey = `${isPlanned ? 'planned' : selectedDate || 'recent'}:${listed.map((expense) => expense.id).join(',')}`;
-  const recentRef = useRevealOnScroll([listedKey]);
+  const recentRef = useRevealOnScroll([listedKey, cardSides]);
   const revealClass = (inView) => `chart-reveal${inView ? ' is-inview' : ''}`;
 
 
   return (
     <AppShell household={household} me={me} partner={partner} onAddExpense={addExpense}>
-      <div className="dashboard is-split">
-        {/* PC(넓은 화면)에서만 두 칸: 왼쪽 머리말·총액·달력, 오른쪽 지출 목록·어디에 썼을까요 */}
-        <div className="split-main">
-        <header className="page-header">
-          <h1>대시보드</h1>
-          <div className="page-header-end"><MonthNav months={months} value={month} onChange={changeMonth} /></div>
-        </header>
-
+      {/* 카드를 길게 눌러 순서를 바꿔요. PC(넓은 화면)에서만 두 칸: 처음엔 왼쪽 머리말·총액·달력, 오른쪽 지출 목록·어디에 썼을까요 */}
+      <CardSorter
+        layout={cardLayout}
+        onLayoutChange={changeCardLayout}
+        isSplit={isSplit}
+        header={(
+          <header className="page-header">
+            <h1>대시보드</h1>
+            <div className="page-header-end"><MonthNav months={months} value={month} onChange={changeMonth} /></div>
+          </header>
+        )}
+      >
+        <SortCard id="total" title={isPlanned ? '나갈 예정 합계' : '함께 쓴 돈'}>
         {isPlanned ? (
           <section className="total-section is-planned" aria-labelledby="total-title">
             <div className="total-main">
@@ -349,15 +360,19 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
           <CommentaryToggle report={report} />
         </section>
         )}
+        </SortCard>
 
+        <SortCard id="anniversary" title="기념일">
         <AnniversaryStrip occurrences={stripOccurrences} today={today} spending={spending} isEmpty={isCurrentMonth && !anniversaries.length} onOpen={() => setAnniversaryOpen(true)} />
+        </SortCard>
 
+        <SortCard id="calendar" title="달력">
         <section className="calendar-section" aria-label={`${monthLabel} 달력`}>
           <MonthCalendar alwaysExpanded={isSplit} month={month} months={months} dateRange={dateRange} onMonthChange={changeMonth} dayTotals={dayTotals} dayPeople={dayPeople} plannedTotals={plannedTotals} dayAnniversaries={dayAnniversaries} selectedDate={selectedDate} onSelect={setSelectedDate} />
         </section>
-        </div>
+        </SortCard>
 
-        <div className="split-side">
+        <SortCard id="recent" title={isPlanned ? '나갈 예정 목록' : '최근 지출'}>
         {isPlanned ? (
           <section className="recent-section planned-section">
             <div className="section-heading">
@@ -369,7 +384,6 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
             </div>
           </section>
         ) : (
-        <>
         <section className="recent-section">
           <div className="section-heading">
             <h2>{selectedDate ? `${selectedLabel} 지출` : '최근 지출'}{selectedDate && <AnniversaryNames className="section-anniversary" items={dayAnniversaries[selectedDate]} />}</h2>
@@ -391,8 +405,11 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
             )}
           </div>
         </section>
+        )}
+        </SortCard>
 
-
+        {!isPlanned && (
+        <SortCard id="category" title="어디에 썼을까요">
           <section ref={categoryRef} className={`category-section ${revealClass(categoryInView)}`}>
             <div className="section-heading">
               <h2>{isCurrentMonth ? '이번 달' : monthLabel} 어디에 썼을까요</h2>
@@ -417,10 +434,9 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
               {!shownCategoryRows.length && <p className="dashboard-empty">지출을 기록하면 어디에 썼는지 여기에 보여요.</p>}
             </div>
           </section>
-        </>
+        </SortCard>
         )}
-        </div>
-      </div>
+      </CardSorter>
       {monthTab && <MonthSheet report={report} people={budgetPeople} cards={spendCards} initialTab={monthTab} expenses={expenses} plannedExpenses={allPlanned} onEditBudget={() => setBudgetEditOpen(true)} onClose={() => setMonthTab(null)} />}
       {openCategory && <CategorySheet categoryId={openCategory.id} month={openCategory.month} expenses={expenses} onClose={() => setOpenCategory(null)} />}
       {anniversaryOpen && <AnniversarySheet title={isCurrentMonth ? '다가오는 기념일' : `${Number(month.slice(5))}월 기념일`} occurrences={sheetOccurrences} today={today} spending={spending} onClose={() => setAnniversaryOpen(false)} />}
