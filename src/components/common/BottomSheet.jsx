@@ -4,6 +4,7 @@ import { useBodyScrollLock } from '../../utils/scrollLock.js';
 import useFocusReturn from '../../hooks/useFocusReturn.js';
 
 const DRAG_START_PX = 6; // 이만큼 움직여야 끌기로 봐요(그 전엔 누르기)
+const openSheets = []; // 겹쳐 열린 시트(아래→위). Esc는 맨 위 시트만 닫아요
 const FADE_MS = 200; // 모션 줄이기일 때 열고 닫는 페이드
 
 // 아래에서 올라오는 시트(월 선택·고정 지출·카테고리 상세·지출 기록 공용, DESIGN.md 3.14).
@@ -80,9 +81,10 @@ const BottomSheet = ({ className = '', labelledBy, dismissible = true, closeRef,
     // 처음 열릴 때만: 안에서 이미 포커스를 가져간 칸(예: 금액)이 없으면 닫기 버튼에.
     const sheet = sheetRef.current;
     if (sheet && !sheet.contains(document.activeElement)) sheet.querySelector('.sheet-close')?.focus();
-    const onKey = (event) => { if (event.key === 'Escape') closeLatest.current(); };
+    openSheets.push(rootRef);
+    const onKey = (event) => { if (event.key === 'Escape' && openSheets[openSheets.length - 1] === rootRef) closeLatest.current(); };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => { window.removeEventListener('keydown', onKey); openSheets.splice(openSheets.indexOf(rootRef), 1); };
   }, []);
 
   // 화면 키보드가 올라오면(보이는 영역이 줄면) 시트를 그 영역 안에 두어요.

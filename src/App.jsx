@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Routes, Route } from 'react-router-dom';
+import { Navigate, Routes, Route } from 'react-router-dom';
 import Dashboard from './pages/Dashboard/Dashboard.jsx';
 
 // 첫 화면(대시보드) 밖의 화면은 따로 받아요. 첫 화면이 뜬 뒤 쉬는 틈에 미리 받아 두어 이동할 때 기다리지 않아요.
@@ -10,7 +10,6 @@ const pageLoaders = {
   calculator: () => import('./pages/Tools/Calculator.jsx'),
   ladder: () => import('./pages/Tools/Ladder.jsx'),
   split: () => import('./pages/Tools/Split.jsx'),
-  report: () => import('./pages/Report/Report.jsx'),
 };
 // 새로 배포되면 예전 화면 코드 파일이 사라져 열어 둔 앱에서 받기가 실패할 수 있어요. 그럴 땐 한 번만 새로고침해요.
 const RELOAD_KEY = 'inko.chunkReload';
@@ -29,7 +28,6 @@ const Tools = lazyPage(pageLoaders.tools);
 const Calculator = lazyPage(pageLoaders.calculator);
 const Ladder = lazyPage(pageLoaders.ladder);
 const Split = lazyPage(pageLoaders.split);
-const Report = lazyPage(pageLoaders.report);
 const prefetchPages = () => Object.values(pageLoaders).forEach((load) => load().catch(() => {}));
 import Auth from './pages/Auth/Auth.jsx';
 import HouseholdSetup from './pages/Onboarding/HouseholdSetup.jsx';
@@ -251,7 +249,7 @@ const App = () => {
     return () => { window.clearTimeout(expenseTimer); unsubscribe(); };
   }, [householdId, userId, profilesById, loadWorkspace, handleHouseholdUpdated]);
 
-  // 지출 예산은 따로 듣는 채널(지출 예산 화면에서만 쓰는 값이라 지출 채널과 나눠요).
+  // 지출 예산은 따로 듣는 채널(지출 채널과 나눠요).
   useEffect(() => {
     if (!householdId) return undefined;
     return subscribeToBudgetChanges(householdId, async () => {
@@ -516,6 +514,9 @@ const App = () => {
     highlightId: freshExpenseId, onStopRecurring: stopRecurringRule,
   };
 
+  // 대시보드에만 있는 지출 예산(DESIGN.md 3.25)
+  const budgetProps = { budgets, profilesById: householdContext.profilesById, userId, onSaveBudget: saveBudget, notify };
+
   return (
     <>
       <ScrollToTop />
@@ -525,7 +526,7 @@ const App = () => {
         <Route
           path="/"
           element={(
-            <Dashboard {...listPageProps} />
+            <Dashboard {...listPageProps} {...budgetProps} />
           )}
         />
         <Route
@@ -534,24 +535,8 @@ const App = () => {
             <Expenses {...listPageProps} />
           )}
         />
-        <Route
-          path="/report"
-          element={(
-            <Report
-              expenses={expenses}
-              plannedExpenses={plannedExpenses}
-              budgets={budgets}
-              household={household}
-              me={me}
-              partner={partner}
-              profilesById={householdContext.profilesById}
-              userId={userId}
-              onAddExpense={openNewExpense}
-              onSaveBudget={saveBudget}
-              notify={notify}
-            />
-          )}
-        />
+        {/* 예전 지출 예산 페이지 주소: 대시보드에 합쳤어요(12/23) */}
+        <Route path="/report" element={<Navigate to="/" replace />} />
         <Route path="/tools" element={<Tools household={household} me={me} partner={partner} />} />
         <Route path="/tools/calculator" element={<Calculator household={household} me={me} partner={partner} onRecordAmount={(amount) => openNewExpense(null, amount)} />} />
         <Route path="/tools/split" element={<Split household={household} me={me} partner={partner} onRecordAmount={(amount, memo) => openNewExpense(null, amount, memo)} />} />
@@ -583,7 +568,7 @@ const App = () => {
         <Route
           path="*"
           element={(
-            <Dashboard {...listPageProps} />
+            <Dashboard {...listPageProps} {...budgetProps} />
           )}
         />
       </Routes>
