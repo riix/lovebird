@@ -46,9 +46,11 @@
 .main-area { min-height: 100vh; min-height: 100dvh; margin-left: var(--sidebar-width); padding: var(--space-10) var(--space-10) var(--space-10); }
 .dashboard { display: flex; width: min(100%, var(--content-width)); flex-direction: column; gap: var(--card-gap); margin: 0 auto; }
 .split-main, .split-side { display: flex; min-width: 0; flex-direction: column; gap: var(--card-gap); }
+// 페이지 머리(DESIGN.md 3.2): 왼쪽 제목, 오른쪽 (검색)·월 이동. 하단 메뉴 네 페이지가 같은 크기·자리.
 .page-header { display: flex; min-height: 48px; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-2);
-  h1 { color: var(--color-text-strong); font-size: var(--font-size-2xl); font-weight: var(--font-weight-bold); letter-spacing: var(--tracking-tight); line-height: var(--leading-tight); }
+  h1 { color: var(--color-text-strong); font-size: var(--font-size-2xl); font-weight: var(--font-weight-bold); letter-spacing: var(--tracking-tight); line-height: var(--leading-tight); white-space: nowrap; }
 }
+.page-header-end { display: flex; flex: 0 0 auto; align-items: center; gap: var(--space-1); }
 
 // 카드 머리: 왼쪽 제목, 오른쪽 링크·보조
 .section-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-3);
@@ -93,7 +95,7 @@
     &:active { background: var(--color-surface-pressed); }
     &.is-active { color: var(--color-primary); }
   }
-  .page-header { min-height: 44px; margin: var(--space-1) 0 var(--space-1); h1 { font-size: var(--font-size-2xl); } }
+  .page-header { min-height: 44px; margin: var(--space-1) 0 var(--space-1); }
 
   // 하단 메뉴: 화면에서 떨어져 떠 있는 둥근 알약 유리. 목록이 알약 뒤로 비쳐 지나가요.
   .mobile-nav { position: fixed; right: var(--mobile-nav-inset-x); bottom: var(--mobile-nav-inset-bottom); left: var(--mobile-nav-inset-x); z-index: 10; display: flex; height: var(--mobile-nav-height); padding: 0 var(--space-1); border-radius: var(--radius-full); background: var(--material-bar-bg); box-shadow: var(--shadow-nav); backdrop-filter: var(--material-bar-blur); -webkit-backdrop-filter: var(--material-bar-blur); }

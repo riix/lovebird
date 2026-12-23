@@ -263,8 +263,9 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
       <div className="dashboard is-split">
         {/* PC(넓은 화면)에서만 두 칸: 왼쪽 머리말·총액·달력, 오른쪽 지출 목록·어디에 썼을까요 */}
         <div className="split-main">
-        <header className="page-header dashboard-header">
-          <MonthNav months={months} value={month} onChange={changeMonth} />
+        <header className="page-header">
+          <h1>대시보드</h1>
+          <div className="page-header-end"><MonthNav months={months} value={month} onChange={changeMonth} /></div>
         </header>
 
         {isPlanned ? (

@@ -46,6 +46,8 @@ const MonthNav = ({ months, value, onChange }) => {
   const index = months.indexOf(value);
   const prevMonth = index === -1 ? undefined : months[index + 1];
   const nextMonth = index > 0 ? months[index - 1] : undefined;
+  // '2025년 12월'이면 연도를 따로 감싸요(모바일은 달 위에 작게, 제목과 한 줄에 들어가게).
+  const [monthName, year] = formatShortMonth(value).split(' ').reverse();
 
   return (
     <div className="month-nav">
@@ -53,7 +55,7 @@ const MonthNav = ({ months, value, onChange }) => {
         <Icon name="chevronLeft" size={22} strokeWidth={2.2} />
       </button>
       <button type="button" className="month-title" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label={`${formatMonth(value)}, 월 선택`}>
-        {formatShortMonth(value)}<Icon name="caretDown" size={16} strokeWidth={0} />
+        {year && <span className="month-title-year">{year} </span>}{monthName}<Icon name="caretDown" size={16} strokeWidth={0} />
       </button>
       <button type="button" className="month-step" onClick={() => onChange(nextMonth)} disabled={!nextMonth} aria-label={nextMonth ? `다음 달 (${formatMonth(nextMonth)})` : '다음 달'}>
         <Icon name="chevronRight" size={22} strokeWidth={2.2} />
