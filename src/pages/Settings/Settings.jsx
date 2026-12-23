@@ -8,7 +8,7 @@ import { HOUSEHOLD_NAME_MAX_LENGTH, createHouseholdInvite, renameHousehold } fro
 import Icon from '../../components/layout/Icon.jsx';
 import AnniversaryMark from '../../components/anniversary/AnniversaryMark.jsx';
 import AnniversaryEditSheet from '../../components/anniversary/AnniversaryEditSheet.jsx';
-import { formatAnniversaryDate, formatMonthDay, formatDaysLeft, getOccurrences, addDays } from '../../utils/anniversary.js';
+import { HOLIDAYS, formatAnniversaryDate, formatMonthDay, formatDaysLeft, getOccurrences, addDays } from '../../utils/anniversary.js';
 import { formatWonApprox } from '../../utils/currency.js';
 import { localToday } from '../../utils/month.js';
 import { friendlyMessage } from '../../utils/errors.js';
@@ -55,10 +55,11 @@ const AnniversarySection = ({ anniversaries, onSave, onDelete, showHolidays, onS
       </div>
       <div className="repeat-field anniversary-holidays">
         <label className="repeat-toggle" htmlFor="show-holidays">
-          <span>설날·추석도 함께 보기</span>
-          <input id="show-holidays" type="checkbox" role="switch" checked={showHolidays} onChange={(event) => onShowHolidaysChange(event.target.checked)} />
+          <span>매년 챙기는 날</span>
+          <input id="show-holidays" type="checkbox" role="switch" aria-describedby="show-holidays-hint" checked={showHolidays} onChange={(event) => onShowHolidaysChange(event.target.checked)} />
           <i aria-hidden="true" />
         </label>
+        <p className="repeat-hint" id="show-holidays-hint">{HOLIDAYS.map((item) => item.name).join(', ')}</p>
       </div>
       {editing && (
         <AnniversaryEditSheet

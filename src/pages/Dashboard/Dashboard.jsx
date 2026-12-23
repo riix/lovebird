@@ -17,6 +17,7 @@ import useRevealOnScroll from '../../hooks/useRevealOnScroll.js';
 import MonthCalendar from '../../components/common/MonthCalendar.jsx';
 import useInView from '../../hooks/useInView.js';
 import AnniversaryStrip from '../../components/anniversary/AnniversaryStrip.jsx';
+import AnniversaryNames from '../../components/anniversary/AnniversaryNames.jsx';
 import AnniversarySheet from '../../components/anniversary/AnniversarySheet.jsx';
 import { addDays, daysBetween, getLinkedSpending, getMonthOccurrences, getOccurrences, groupByDate } from '../../utils/anniversary.js';
 
@@ -339,7 +340,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
         <>
         <section className="recent-section">
           <div className="section-heading">
-            <h2>{selectedDate ? `${selectedLabel} 지출` : '최근 지출'}{selectedDate && dayAnniversaries[selectedDate] && <span className="section-anniversary"> · {dayAnniversaries[selectedDate].join(', ')}</span>}</h2>
+            <h2>{selectedDate ? `${selectedLabel} 지출` : '최근 지출'}{selectedDate && <AnniversaryNames className="section-anniversary" items={dayAnniversaries[selectedDate]} />}</h2>
             <Link className="text-link" to="/expenses">전체 보기</Link>
           </div>
           {/* 날짜를 바꾸면 목록을 새로 그려 항목이 다시 차례로 떠오르게 해요. */}

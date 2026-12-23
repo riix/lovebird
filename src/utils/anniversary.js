@@ -2,7 +2,7 @@ import KoreanLunarCalendar from 'korean-lunar-calendar';
 import { lastDayOf } from './month.js';
 
 // 가족 기념일(DESIGN.md 3.18). 매년 반복되고, 음력이면 해마다 양력으로 바꿔요(윤달은 평달 기준).
-// 설날·추석은 등록하지 않아도 보여줘요(설정에서 끌 수 있음, 기기마다 저장).
+// 매년 챙기는 날(설날·어버이날·크리스마스 등)은 등록하지 않아도 보여줘요(설정에서 한꺼번에 끌 수 있음, 기기마다 저장).
 
 export const ANNIVERSARY_KINDS = [
   { id: 'birthday', label: '생일' },
@@ -12,11 +12,21 @@ export const ANNIVERSARY_KINDS = [
 ];
 export const ANNIVERSARY_NAME_MAX_LENGTH = 12;
 
-const HOLIDAYS = [
-  { id: 'holiday-seollal', name: '설날', month: 1, day: 1 },
-  { id: 'holiday-chuseok', name: '추석', month: 8, day: 15 },
+// 매년 챙기는 날: 한 해에 오는 순서. kind는 아이콘을 정해요(AnniversaryMark).
+export const HOLIDAYS = [
+  { id: 'holiday-seollal', name: '설날', kind: 'holiday-lunar', month: 1, day: 1, isLunar: true },
+  { id: 'holiday-valentine', name: '밸런타인데이', kind: 'holiday-couple', month: 2, day: 14, isLunar: false },
+  { id: 'holiday-white', name: '화이트데이', kind: 'holiday-couple', month: 3, day: 14, isLunar: false },
+  { id: 'holiday-children', name: '어린이날', kind: 'holiday', month: 5, day: 5, isLunar: false },
+  { id: 'holiday-parents', name: '어버이날', kind: 'holiday', month: 5, day: 8, isLunar: false },
+  { id: 'holiday-teachers', name: '스승의 날', kind: 'holiday', month: 5, day: 15, isLunar: false },
+  { id: 'holiday-spouses', name: '부부의 날', kind: 'holiday-couple', month: 5, day: 21, isLunar: false },
+  { id: 'holiday-chuseok', name: '추석', kind: 'holiday-lunar', month: 8, day: 15, isLunar: true },
+  { id: 'holiday-pepero', name: '빼빼로데이', kind: 'holiday-couple', month: 11, day: 11, isLunar: false },
+  { id: 'holiday-christmas', name: '크리스마스', kind: 'holiday', month: 12, day: 25, isLunar: false },
 ];
 
+// 예전 '설날·추석도 함께 보기' 스위치와 같은 값이라 그때 켜고 끈 그대로 이어져요.
 const HOLIDAYS_KEY = 'inko.showHolidays';
 export const readShowHolidays = () => {
   try { return window.localStorage.getItem(HOLIDAYS_KEY) !== '0'; } catch { return true; }
@@ -61,14 +71,14 @@ export const formatAnniversaryDate = ({ month, day, isLunar }) => `${isLunar ? '
 export const formatMonthDay = (date) => `${Number(date.slice(5, 7))}월 ${Number(date.slice(8, 10))}일`;
 export const formatLunarShort = ({ month, day }) => `음 ${month}.${day}`;
 
-// from~to(YYYY-MM-DD, 포함) 사이에 돌아오는 기념일. 날짜순.
+// from~to(YYYY-MM-DD, 포함) 사이에 돌아오는 가족 기념일과 매년 챙기는 날(holiday: true). 날짜순, 같은 날이면 가족 기념일 먼저.
 // 항목: { key, id, name, kind, date, isLunar, month, day, expectedAmount, holiday, anniversary }
 export const getOccurrences = (anniversaries, from, to, { holidays = true } = {}) => {
   const fromYear = Number(from.slice(0, 4));
   const toYear = Number(to.slice(0, 4));
   const sources = [
     ...anniversaries.map((item) => ({ ...item, holiday: false, anniversary: item })),
-    ...(holidays ? HOLIDAYS.map((item) => ({ ...item, kind: 'holiday', isLunar: true, expectedAmount: null, holiday: true })) : []),
+    ...(holidays ? HOLIDAYS.map((item) => ({ ...item, expectedAmount: null, holiday: true })) : []),
   ];
   const result = [];
   sources.forEach((item) => {
@@ -91,14 +101,14 @@ export const getOccurrences = (anniversaries, from, to, { holidays = true } = {}
       });
     }
   });
-  return result.sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name, 'ko'));
+  return result.sort((a, b) => a.date.localeCompare(b.date) || a.holiday - b.holiday || a.name.localeCompare(b.name, 'ko'));
 };
 
 export const getMonthOccurrences = (anniversaries, month, options) => getOccurrences(anniversaries, `${month}-01`, lastDayOf(month), options);
 
-// 날짜별 기념일 이름 묶음 { '2026-12-20': ['엄마 생신'] } (달력 표시·목록 머리말)
+// 날짜별 기념일 묶음 { '2026-12-20': [{ name: '엄마 생신', holiday: false }] } (달력 표시·목록 머리말)
 export const groupByDate = (occurrences) => occurrences.reduce((result, item) => {
-  (result[item.date] ||= []).push(item.name);
+  (result[item.date] ||= []).push({ name: item.name, holiday: item.holiday });
   return result;
 }, {});
 

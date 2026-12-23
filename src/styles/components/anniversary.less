@@ -1,6 +1,8 @@
-// 가족 기념일(DESIGN.md 3.18): 보라(--color-anniversary)로 나·상대방 색과 구분해요.
+// 가족 기념일(DESIGN.md 3.18): 보라(--color-anniversary)로 나·상대방 색과 구분해요. 매년 챙기는 날은 빨강(--color-holiday).
 
-.anniversary-mark { display: grid; flex: 0 0 auto; place-items: center; border-radius: 30%; background: var(--color-anniversary-soft); color: var(--color-anniversary); }
+.anniversary-mark { display: grid; flex: 0 0 auto; place-items: center; border-radius: 30%; background: var(--color-anniversary-soft); color: var(--color-anniversary);
+  &.is-holiday { background: var(--color-holiday-soft); color: var(--color-holiday); }
+}
 
 // 대시보드 기념일 줄: 총액 카드 아래 얇은 카드
 .anniversary-strip { display: flex; width: 100%; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border: 0; border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-card); color: var(--color-text); cursor: pointer; text-align: left;
@@ -21,9 +23,10 @@
 // 달력: 기념일 날짜 원 오른쪽 위 작은 보라 점
 .calendar-anniversary { position: absolute; top: 0; right: 0; width: 6px; height: 6px; border: 1.5px solid var(--color-surface); border-radius: 50%; background: var(--color-anniversary); box-sizing: content-box; }
 .calendar-day.has-anniversary .calendar-date { color: var(--color-anniversary); }
+.calendar-day.is-holiday { .calendar-date { color: var(--color-holiday); } .calendar-anniversary { background: var(--color-holiday); } }
 .calendar-day.has-anniversary.is-today .calendar-date { color: var(--color-on-strong); }
 .calendar-day.is-outside.has-anniversary { opacity: 1; .calendar-date { opacity: .75; } }
-.history-anniversary, .section-anniversary { color: var(--color-anniversary); }
+.anniversary-names { color: var(--color-anniversary); .is-holiday { color: var(--color-holiday); } }
 .section-anniversary { font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
 
 // 기념일 시트
@@ -56,7 +59,7 @@
   > span { color: var(--color-text-muted); font-size: var(--font-size-sm); > span { white-space: nowrap; } } // 줄은 · 사이에서만 바꿈
 }
 .anniversary-add { justify-content: center; gap: var(--space-1); color: var(--color-primary); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
-.anniversary-holidays { margin-top: var(--space-3); padding: 0 var(--space-1); .repeat-toggle { justify-content: space-between; } } // 글자는 섹션 제목 줄, 스위치는 카드 오른쪽 끝
+.anniversary-holidays { margin-top: var(--space-3); padding: 0 var(--space-1); .repeat-toggle { justify-content: space-between; } .repeat-hint { text-align: left; word-break: keep-all; } } // 글자는 섹션 제목 줄, 스위치는 카드 오른쪽 끝
 
 // 기념일 등록·수정 창
 .anniversary-kinds { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }

@@ -257,7 +257,7 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
 
   // 가족 기념일(DESIGN.md 3.18): 고른 날짜가 기념일 7일 전~당일이면 칩으로 제안해요.
   // 누르면 연결(작년 지출 비교용)하고, 메모가 비었으면 이름을, 카테고리를 안 바꿨으면 '기부·후원·경조사'를 채워요.
-  // 명절(설날·추석)은 연결 없이 메모·카테고리만 채워요. 이미 연결한 기념일은 날짜가 멀어도 보여요.
+  // 매년 챙기는 날(설날·어버이날 등)은 연결 없이 메모·카테고리만 채워요. 이미 연결한 기념일은 날짜가 멀어도 보여요.
   const nearby = useMemo(() => {
     if (planned || !date) return [];
     const list = getNearbyOccurrences(anniversaries, date, { holidays: showHolidays });
