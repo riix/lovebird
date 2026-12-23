@@ -89,7 +89,7 @@ const BudgetSheet = ({ month, budget, reference, members = [], onClose, onSave }
                   <b>{formatAmountField(total) || 0}원</b>
                 </div>
               )}
-              <p className="budget-hint">{monthName}부터 이 금액이에요. 지난달은 그대로예요.</p>
+              <p className="budget-hint">{monthName}부터 이 금액이고, 다음 달로 이어져요. 지난달은 그대로예요.</p>
               {reference?.last && (
                 <p className="budget-reference-text">
                   지난달({Number(reference.last.month.slice(5))}월) 지출은 <b>{formatWonApprox(reference.last.total)}</b>이에요.

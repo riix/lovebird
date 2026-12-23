@@ -5,7 +5,6 @@ import Icon from '../layout/Icon.jsx';
 import ExpenseDayList from '../expense/ExpenseDayList.jsx';
 import FixedExpenseSheet from '../expense/FixedExpenseSheet.jsx';
 import BudgetNote from './BudgetNote.jsx';
-import BudgetOutlook from './BudgetOutlook.jsx';
 import SpendCard from './SpendCard.jsx';
 import useSlidingPill from '../../hooks/useSlidingPill.js';
 import { categories } from '../../constants/categories.js';
@@ -16,7 +15,7 @@ import { getBudgetLeft } from '../../utils/report.js';
 const LIST_LIMIT = 5;
 
 // 탭 하나의 내용. 세 탭 모두 같은 순서: 쓴 돈 카드(대시보드 각자 칸과 같은 모양 + 예산 부가 설명) → 지출 목록(최근 5건 + 더 보기) → 카테고리별 → '지출 내역에서 보기'.
-// person이 없으면 합쳐서(탈퇴한 사람이 남긴 기록까지, 대시보드 총액과 같은 숫자)이고 맨 아래에 전망·계산 안내가 붙어요.
+// person이 없으면 합쳐서(탈퇴한 사람이 남긴 기록까지, 대시보드 총액과 같은 숫자)예요.
 const MonthView = ({ report, person, card, expenses, plannedExpenses, onEditBudget, onOpenFixed, onOpenExpenses }) => {
   const { month, isPast } = report;
   const inView = (expense) => expense.date.startsWith(month) && (!person || expense.userId === person.id);
@@ -63,7 +62,6 @@ const MonthView = ({ report, person, card, expenses, plannedExpenses, onEditBudg
       <button type="button" className="text-link category-sheet-more" onClick={onOpenExpenses}>
         지출 내역에서 보기<Icon name="chevronRight" size={14} strokeWidth={2.2} />
       </button>
-      {!person && <BudgetOutlook report={report} />}
     </div>
   );
 };

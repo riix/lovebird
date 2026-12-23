@@ -8,11 +8,12 @@ import { formatCurrency, formatWon, formatWonShort, formatWonApprox } from '../.
 import { byNewest, getDayTotals, groupExpensesByDate, getExpenseStats, getCategoryComparison, getDaysSinceLastRecord, getMonthInsights, getPersonDayTotal } from '../../utils/expenseStats.js';
 import { prefersReducedMotion } from '../../utils/motion.js';
 import { getCurrentMonth, formatShortMonth, getMonthOptions, getDataDateRange, getExpenseDateRange, getNextMonth, isFutureMonth, localToday, WEEKDAYS } from '../../utils/month.js';
-import { getBudgetFor, getBudgetLeft, getBudgetPeople, getBudgetReference, getCommentary, getMonthReport, getTrendCommentary, signOf } from '../../utils/report.js';
+import { getBudgetFor, getBudgetLeft, getBudgetPeople, getBudgetReference, getCommentary, getMonthReport, signOf } from '../../utils/report.js';
 import BudgetSheet from '../../components/report/BudgetSheet.jsx';
 import Odometer from '../../components/common/Odometer.jsx';
 import SpendCard, { LONG_AMOUNT } from '../../components/report/SpendCard.jsx';
 import MonthSheet from '../../components/report/MonthSheet.jsx';
+import BudgetOutlook from '../../components/report/BudgetOutlook.jsx';
 import BudgetCalc from '../../components/report/BudgetCalc.jsx';
 import Commentary from '../../components/report/Commentary.jsx';
 import FixedExpenseSheet from '../../components/expense/FixedExpenseSheet.jsx';
@@ -104,13 +105,12 @@ const BudgetLine = ({ report, onOpen, onSet }) => {
     </button>
   );
 };
-// 각자 칸 아래 '해설 보기 ⌄'(12/23 사용자 '토글로'): 펼치면 두 사람을 합친 계산 → 해설 문장 → '전망' 문장을 따로(12/23 사용자 '전망도 포함'. 지난달처럼 전망이 없으면 해설만). 접힘이 기본이고, 펼쳐 둔 경우만 기기에 저장해요.
+// 각자 칸 아래 '해설 보기 ⌄'(12/23 사용자 '토글로'): 펼치면 두 사람을 합친 계산 → 해설 문장 → '전망' 표와 문장(12/23 사용자 '전망도 포함'·'전망표도 대시보드에'. 지난달은 전망 없이 해설만). 접힘이 기본이고, 펼쳐 둔 경우만 기기에 저장해요.
 const COMMENTARY_KEY = 'inko.commentaryOpen';
 const readCommentaryOpen = () => { try { return window.localStorage.getItem(COMMENTARY_KEY) === '1'; } catch { return false; } };
 const CommentaryToggle = ({ report }) => {
   const [open, setOpen] = useState(readCommentaryOpen);
   const parts = useMemo(() => getCommentary(report), [report]);
-  const trendParts = useMemo(() => getTrendCommentary(report), [report]);
   const toggle = () => {
     const next = !open;
     setOpen(next);
@@ -122,7 +122,7 @@ const CommentaryToggle = ({ report }) => {
       <div className="total-commentary-body" id="total-commentary-text"><div>
         <BudgetCalc report={report} />
         <Commentary parts={parts} />
-        {trendParts.length > 0 && <div className="total-trend-commentary"><h3>전망</h3><Commentary parts={trendParts} /></div>}
+        <BudgetOutlook report={report} />
       </div></div>
     </div>
   );
