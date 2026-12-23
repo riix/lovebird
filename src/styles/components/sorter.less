@@ -1,0 +1,24 @@
+// 길게 눌러 순서 바꾸기(DESIGN.md 3.27): 대시보드 카드(CardSorter)와 미니앱 아이콘
+
+.sort-card { display: flex; min-width: 0; flex-direction: column; transition: opacity .2s var(--ease-out); &:empty { display: none; } }
+// 휴대폰에서 길게 누를 때 글자 선택·링크 메뉴가 먼저 뜨지 않게
+@media (pointer: coarse) { .sort-card, .tool-tile { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } }
+.dashboard.is-folded .sort-card { opacity: 0; }
+html.is-sorting { cursor: grabbing; user-select: none; -webkit-user-select: none; * { cursor: inherit !important; } .add-expense { visibility: hidden; } }
+
+// 접힌 카드 줄: 카드 위에 따로 그려요. 제목은 펼쳐질 때도 카드 맨 위에 머물러요. 하단 메뉴(z 10)보다는 아래.
+.sort-rows { position: fixed; inset: 0; z-index: 8; overflow: hidden; pointer-events: none; }
+.sort-row { position: absolute; top: 0; left: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: min(100%, 56px); align-items: center; overflow: hidden; padding: 0 var(--card-pad); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-card); color: var(--color-text-strong); animation: sort-row-in .16s ease-out;
+  transition: transform .28s var(--ease-out), width .28s var(--ease-out), height .28s var(--ease-out), opacity .28s ease-in, box-shadow .2s;
+  b { .ellipsis(); font-size: var(--font-size-lg); font-weight: var(--font-weight-bold); letter-spacing: var(--tracking-tight); }
+  svg { flex: 0 0 auto; color: var(--color-text-faint); }
+  &.is-dragging { z-index: 1; box-shadow: var(--shadow-float); transition: box-shadow .2s; }
+}
+.sort-rows.is-dropping .sort-row { opacity: 0; transition: transform .28s var(--ease-out), width .28s var(--ease-out), height .28s var(--ease-out), opacity .28s ease-in, box-shadow .2s; box-shadow: var(--shadow-card); }
+@keyframes sort-row-in { from { opacity: 0; } }
+
+// 미니앱 아이콘: 떠오른 아이콘은 손가락을 따라오고, 나머지는 비켜나요.
+.tools-grid.is-settled .tool-tile { animation: none !important; } // 자리를 옮긴 아이콘이 등장 효과를 다시 하지 않게
+.tools-grid.is-sorting .tool-tile { transition: translate .25s var(--ease-out), scale .2s var(--ease-out); }
+.tools-grid .tool-tile.is-lifted { position: relative; z-index: 1; scale: 1.1; .tool-mark { box-shadow: var(--shadow-float); } }
+.tools-grid.is-sorting .tool-tile.is-following { transition: scale .2s var(--ease-out); }
