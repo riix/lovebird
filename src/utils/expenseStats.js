@@ -47,45 +47,32 @@ const trendOf = (now, before) => {
   if (percent === 0) return { status: 'same', percent: 0 };
   return { status: percent > 0 ? 'up' : 'down', percent: Math.abs(percent) };
 };
-const sumByCategory = (expenses, from, to) => expenses
-  .filter((expense) => expense.date >= from && expense.date <= to)
+const sumByCategory = (expenses, month) => expenses
+  .filter((expense) => expense.date.startsWith(month))
   .reduce((result, expense) => {
     result[expense.category] = (result[expense.category] || 0) + expense.amount;
     result.$total += expense.amount;
     return result;
   }, { $total: 0 });
 
-// 이번 달이면 1일~오늘을 지난달 1일~같은 날(지난달 말일을 넘지 않게)과 비교하고,
-// 지난달을 보고 있으면 그 달 전체를 그 전 달 전체와 비교해요.
+// 지난달 비교는 늘 한 달 전체(1일~말일)가 기준이에요(12/23 사용자 '월별로 비교').
+// 이번 달은 아직 안 끝나서 증감 대신 지난달 한 달 금액을 알려 주고(status 'previous'),
+// 끝난 달은 그 달 전체를 그 전 달 전체와 비교해요.
+const compareMonths = (now, before, isCurrent) => (isCurrent ? { status: 'previous', amount: before } : trendOf(now, before));
 export const getCategoryComparison = (expenses, month, today = new Date()) => {
-  const todayMonth = `${today.getFullYear()}-${pad(today.getMonth() + 1)}`;
-  const isCurrent = month === todayMonth;
-  const endDay = isCurrent ? today.getDate() : daysInMonth(month);
-  const prevMonth = shiftMonth(month, -1);
-  const prevEndDay = Math.min(endDay, daysInMonth(prevMonth));
-  const current = sumByCategory(expenses, `${month}-01`, `${month}-${pad(endDay)}`);
-  const previous = sumByCategory(expenses, `${prevMonth}-01`, `${prevMonth}-${pad(prevEndDay)}`);
+  const isCurrent = month === `${today.getFullYear()}-${pad(today.getMonth() + 1)}`;
+  const current = sumByCategory(expenses, month);
+  const previous = sumByCategory(expenses, shiftMonth(month, -1));
 
   const compare = (categoryId) => {
     if (!previous.$total) return { status: 'no-history' };
     const before = previous[categoryId] || 0;
-    const now = current[categoryId] || 0;
     if (!before) return { status: 'new' };
-    return trendOf(now, before);
+    return compareMonths(current[categoryId] || 0, before, isCurrent);
   };
+  const total = previous.$total ? compareMonths(current.$total, previous.$total, isCurrent) : { status: 'no-history' };
 
-  return {
-    compare, hasHistory: previous.$total > 0, isCurrent, endDay, prevMonth, prevEndDay,
-    currentTotal: current.$total, previousTotal: previous.$total,
-  };
-};
-
-// 총액 추이: 비교 구간은 카테고리 비교와 같아요(이번 달이면 1일~오늘 vs 지난달 1일~같은 날).
-// 이미 구한 getCategoryComparison 결과를 넘기면 다시 계산하지 않아요.
-export const getTotalComparison = (expenses, month, today = new Date(), comparison = getCategoryComparison(expenses, month, today)) => {
-  const { currentTotal: now, previousTotal: before } = comparison;
-  if (!before) return { status: 'no-history' };
-  return trendOf(now, before);
+  return { compare, total, hasHistory: previous.$total > 0 };
 };
 
 // 사람별 마지막 기록 후 지난 날 수(오늘 기록했으면 0). 기록한 시각(createdAt) 기준이고, 없으면 지출 날짜로 봐요.

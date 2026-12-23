@@ -5,7 +5,7 @@ import AppShell from '../../components/layout/AppShell.jsx';
 import Icon from '../../components/layout/Icon.jsx';
 import { categories, getCategory } from '../../constants/categories.js';
 import { formatCurrency, formatWon, formatWonShort, formatWonApprox } from '../../utils/currency.js';
-import { byNewest, getDayTotals, groupExpensesByDate, getExpenseStats, getCategoryComparison, getTotalComparison, getDaysSinceLastRecord, getMonthInsights } from '../../utils/expenseStats.js';
+import { byNewest, getDayTotals, groupExpensesByDate, getExpenseStats, getCategoryComparison, getDaysSinceLastRecord, getMonthInsights } from '../../utils/expenseStats.js';
 import { prefersReducedMotion } from '../../utils/motion.js';
 import { getCurrentMonth, formatShortMonth, getMonthOptions, getDataDateRange, getExpenseDateRange, getNextMonth, isFutureMonth, localToday, WEEKDAYS } from '../../utils/month.js';
 import FixedExpenseSheet from '../../components/expense/FixedExpenseSheet.jsx';
@@ -54,6 +54,7 @@ const Odometer = ({ value }) => {
 };
 
 const TotalTrend = ({ result }) => {
+  if (result.status === 'previous') return <>지난달 한 달은 <em>{formatCurrency(result.amount)}원</em> 썼어요</>;
   if (result.status === 'same') return <>지난달과 같아요</>;
   const isUp = result.status === 'up';
   return (
@@ -128,7 +129,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
   const today = localToday();
   const stats = useMemo(() => getExpenseStats(expenses, month), [expenses, month]);
   const comparison = useMemo(() => getCategoryComparison(expenses, month), [expenses, month, today]); // eslint-disable-line react-hooks/exhaustive-deps
-  const totalTrend = getTotalComparison(expenses, month, undefined, comparison);
+  const totalTrend = comparison.total;
   const insights = useMemo(() => getMonthInsights(expenses, month), [expenses, month, today]); // eslint-disable-line react-hooks/exhaustive-deps
   const recordAge = useMemo(() => ({
     me: getDaysSinceLastRecord(expenses, 'me'),
@@ -352,7 +353,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
           <section ref={categoryRef} className={`category-section ${revealClass(categoryInView)}`} id="category-statistics">
             <div className="section-heading">
               <h2>{isCurrentMonth ? '이번 달' : monthLabel} 어디에 썼을까요</h2>
-              <span className="section-note">{!comparison.hasHistory ? '지난달 기록이 없어요' : comparison.isCurrent ? `지난달 ${comparison.prevEndDay}일까지와 비교` : '지난달과 비교'}</span>
+              <span className="section-note">{comparison.hasHistory ? '지난달과 비교' : '지난달 기록이 없어요'}</span>
             </div>
             <div className="category-list">
               {categoryRows.map((category, index) => (
