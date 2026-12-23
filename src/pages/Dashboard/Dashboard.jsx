@@ -163,7 +163,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
     .filter((category) => category.amount)
     .sort((a, b) => b.amount - a.amount);
   const topCategory = categoryRows[0] ? getCategory(categoryRows[0].id) : null;
-  // 지난달과 비교(DESIGN.md 3.16): 켜면 지난달 막대가 아래에 붙고, 지난달에만 쓴 카테고리도 0원으로 목록 끝에 나와요.
+  // 지난달과 비교(DESIGN.md 3.16): 켜기 전엔 지난달 이야기가 없고, 켜면 지난달 막대와 금액·차이가 아래에 붙고, 지난달에만 쓴 카테고리도 0원으로 목록 끝에 나와요.
   const comparing = compareOn && comparison.hasHistory;
   const previousOnlyRows = comparing ? categories
     .map((category) => ({ ...category, amount: 0 }))
@@ -391,7 +391,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
             </div>
             <div className={`category-list${comparing ? ' is-comparing' : ''}`}>
               {shownCategoryRows.map((category, index) => (
-                <button type="button" className={`category-row${comparison.hasHistory ? '' : ' no-trend'}`} key={category.id} style={{ '--reveal-order': index }} onClick={() => setOpenCategory({ id: category.id, month })} aria-haspopup="dialog">
+                <button type="button" className="category-row" key={category.id} style={{ '--reveal-order': index }} onClick={() => setOpenCategory({ id: category.id, month })} aria-haspopup="dialog">
                   <div className="category-main">
                     <div className="category-label"><span className="category-bullet" style={{ backgroundColor: category.color }} />{category.label}<b>{formatCurrency(category.amount)}원</b></div>
                     <div className="category-tracks">
@@ -399,7 +399,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
                       {comparison.hasHistory && <div className="category-track is-previous"><span style={{ width: comparing ? barWidth(comparison.previousAmount(category.id)) : 0, backgroundColor: category.color }} /></div>}
                     </div>
                   </div>
-                  {comparison.hasHistory && <CategoryTrend result={comparing ? comparison.diff(category.id) : comparison.compare(category.id)} />}
+                  {comparing && <CategoryTrend result={comparison.diff(category.id)} />}
                   <span className="category-row-chevron" aria-hidden="true"><Icon name="chevronRight" size={16} strokeWidth={2.2} /></span>
                 </button>
               ))}
