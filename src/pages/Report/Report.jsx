@@ -4,6 +4,7 @@ import Icon from '../../components/layout/Icon.jsx';
 import MonthNav from '../../components/common/MonthNav.jsx';
 import RollingNumber from '../../components/common/RollingNumber.jsx';
 import BudgetSheet from '../../components/report/BudgetSheet.jsx';
+import SortTabs from '../../components/common/SortTabs.jsx';
 import FixedExpenseSheet from '../../components/expense/FixedExpenseSheet.jsx';
 import SpentSheet from '../../components/report/SpentSheet.jsx';
 import { formatWon, formatWonApprox, formatWonShort } from '../../utils/currency.js';
@@ -14,6 +15,8 @@ const monthNumber = (month) => Number(month.slice(5));
 
 // 지출 예산(DESIGN.md 3.25): 한 달 지출 예산과 실제 지출을 한 장에 보여줘요.
 // 12/21 사용자: 수입은 나중에 따로 관리하기로 하고 수입 기록·DB를 지웠어요. 탭 없이 요약(쓴 돈·고정 지출) → 해설 → 전망(따로, 전망 해설 포함) → 꼬리말.
+const VIEW_OPTIONS = [{ value: 'sum', label: '합쳐서' }, { value: 'split', label: '나눠서' }];
+
 // 계산 줄 왼쪽 기호(12/21 사용자 '계산 순서대로 정렬, 수학 기호'): 없으면 빈 칸으로 줄 맞춤
 const Op = ({ children }) => <span className="calc-op">{children}</span>;
 
@@ -77,6 +80,25 @@ const Report = ({ expenses, plannedExpenses = [], budgets = [], household, me, p
     return { id, amount, name: known?.name || profilesById[id]?.nickname || '탈퇴한 사람', tone: known?.tone || 'gone' };
   }).sort((a, b) => (a.tone === 'me' ? -1 : b.tone === 'me' ? 1 : 0)) : [];
 
+  // 12/23 사용자 '개인별로도 함께도, 나눠서도 합쳐서도': 카드 위 '합쳐서 | 나눠서'. 나눠서는 같은 계산 순서로 줄마다 사람별 금액,
+  // 맨 아래 각자 남은 돈. 예산=각자 적은 칸(예전 합계 예산은 정한 사람), 쓴 돈=기록한 사람, 고정 지출=등록한 사람 몫.
+  const [view, setView] = useState('sum');
+  const canSplit = budgetMembers.length > 1;
+  const split = canSplit && view === 'split';
+  const people = budgetMembers.map((member) => {
+    const budgetAmount = budget ? (memberSplit.find((item) => item.id === member.id)?.amount || 0) : 0;
+    const spent = spentRows.filter((row) => row.userId === member.id).reduce((total, row) => total + row.amount, 0);
+    const fixed = report.isPast ? 0 : fixedUpcoming.filter((row) => row.userId === member.id).reduce((total, row) => total + row.amount, 0);
+    return { ...member, budget: budgetAmount, spent, fixed, left: budgetAmount ? budgetAmount - spent - fixed : null };
+  });
+  const personLine = (value) => (
+    <tr className="calc-split"><td colSpan={2}>
+      {people.map((person, index) => (
+        <Fragment key={person.id}>{index > 0 && ' · '}<span className={`expense-person${person.tone === 'me' ? '' : ` is-${person.tone}`}`}><i aria-hidden="true" />{person.name} {formatWon(value(person))}</span></Fragment>
+      ))}
+    </td></tr>
+  );
+
   return (
     <AppShell household={household} me={me} partner={partner} onAddExpense={onAddExpense}>
       <div className="dashboard inner-page report-page">
@@ -88,7 +110,10 @@ const Report = ({ expenses, plannedExpenses = [], budgets = [], household, me, p
 
         {/* 요약 카드(12/21 사용자: 쓴 돈·고정 지출은 한 묶음, 지금 속도로 본 추이는 따로) */}
         <section className={`report-overview${over ? ' is-short' : ''}`} aria-labelledby="report-summary-title">
-          <h2 className="report-overview-title" id="report-summary-title">{monthName} 지출 예산</h2>
+          <div className="report-overview-head">
+            <h2 className="report-overview-title" id="report-summary-title">{monthName} 지출 예산</h2>
+            {canSplit && <SortTabs options={VIEW_OPTIONS} value={view} onChange={setView} label="지출 예산 보기" />}
+          </div>
           {budget && (
             <div className="report-budget-line">
               <span><Op />한 달 지출 예산</span>
@@ -96,7 +121,7 @@ const Report = ({ expenses, plannedExpenses = [], budgets = [], household, me, p
               {isCurrent && <button type="button" className="report-overview-edit" onClick={() => setBudgetOpen(true)}>바꾸기</button>}
             </div>
           )}
-          {budget && memberSplit.length > 0 && (partner || memberSplit.length > 1) && (
+          {budget && !split && memberSplit.length > 0 && (partner || memberSplit.length > 1) && (
             <p className="report-budget-split">
               {memberSplit.map((member, index) => (
                 <Fragment key={member.id}>
@@ -105,6 +130,9 @@ const Report = ({ expenses, plannedExpenses = [], budgets = [], household, me, p
                 </Fragment>
               ))}
             </p>
+          )}
+          {budget && split && (
+            <table className="report-table is-calc report-split-budget"><tbody>{personLine((person) => person.budget)}</tbody></table>
           )}
           {!budget && (
             <div className="report-conclusion is-empty">
@@ -118,7 +146,9 @@ const Report = ({ expenses, plannedExpenses = [], budgets = [], household, me, p
           <table className="report-table is-calc">
             <tbody>
               <tr className="is-link" onClick={openSpent}><th scope="row"><Op>{budget ? '−' : ''}</Op><button type="button" className="calc-link" onClick={(event) => { event.stopPropagation(); openSpent(); }}>{report.isPast ? '쓴 돈' : '지금까지 쓴 돈'}<Icon name="chevronRight" size={14} strokeWidth={2.4} /></button></th><td>{formatWon(report.spent)}</td></tr>
+              {split && personLine((person) => person.spent)}
               {!report.isPast && <tr className="is-link" onClick={() => setFixedOpen(true)}><th scope="row"><Op>{budget ? '−' : '+'}</Op><button type="button" className="calc-link" onClick={(event) => { event.stopPropagation(); setFixedOpen(true); }}>남은 고정 지출<Icon name="chevronRight" size={14} strokeWidth={2.4} /></button></th><td>{formatWon(report.plannedFixed)}</td></tr>}
+              {split && !report.isPast && personLine((person) => person.fixed)}
               {!budget && !report.isPast && <tr className="report-total"><th scope="row"><Op>=</Op>정해진 지출</th><td>{formatWon(report.committed)}</td></tr>}
             </tbody>
           </table>
@@ -126,6 +156,18 @@ const Report = ({ expenses, plannedExpenses = [], budgets = [], household, me, p
             <div className="report-conclusion is-result">
               <span><Op>=</Op>{conclusionLabel}</span>
               {bigNumber}
+            </div>
+          )}
+          {/* 나눠서: 각자 남은 돈(예산을 안 적은 사람은 '예산 없음') */}
+          {split && budget && (
+            <div className="report-people">
+              {people.map((person) => (
+                <div key={person.id} className={`report-person is-${person.tone}${person.left !== null && person.left < 0 ? ' is-over' : ''}`}>
+                  <span className={`expense-person${person.tone === 'me' ? '' : ` is-${person.tone}`}`}><i aria-hidden="true" />{person.name}</span>
+                  <small>{person.left === null ? '예산을 안 적었어요' : person.left < 0 ? '예산을 넘은 돈' : '예산에서 남은 돈'}</small>
+                  <b>{person.left === null ? '예산 없음' : formatWon(Math.abs(person.left))}</b>
+                </div>
+              ))}
             </div>
           )}
 
