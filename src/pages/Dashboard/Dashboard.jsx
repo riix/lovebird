@@ -283,7 +283,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
         <section className="total-section" aria-labelledby="total-title">
           <div className="total-head">
             <div className="total-main">
-              <span id="total-title" className="total-topline">{monthLabel} 함께 쓴 돈</span>
+              <span id="total-title" className="total-topline">함께 쓴 돈</span>
               <div className={`total-amount${stats.total >= LONG_AMOUNT ? ' is-long' : ''}`}>
                 <Odometer key={`${month}-${stats.total}`} value={stats.total} />
                 <span className="won-label">원</span>
