@@ -10,6 +10,8 @@ const DRAG_START_PX = 10; // 이만큼 움직여야 가로·세로 방향을 정
 const COMMIT_RATIO = 0.3; // 놓을 때 내다본 위치가 폭의 30%를 넘으면 넘겨요
 const ENTER_PX = 48; // 화살표·휠로 넘길 때 새 달이 들어오기 시작하는 거리
 const WHEEL_LOCK_MS = 450;
+const DOUBLE_TAP_MS = 350; // 같은 날짜를 이 안에 두 번 누르면 '두 번 누르기'(12/23 사용자: 그날 지출 기록 창)
+let lastTap = { date: null, time: 0 };
 const DAY_MS = 86400000;
 
 const pad = (value) => String(value).padStart(2, '0');
@@ -32,7 +34,7 @@ const readCollapsed = () => {
 // 날짜 한 칸: (접힘이면 요일) · 숫자 · 기록한 사람 점(나 초록·상대방 분홍) · 그날 합계
 // 다음 달 미리 보기: 기록이 없는 날에 나갈 예정 고정 지출 합계(plannedTotals)를 흐리게 보여줘요. 고를 수는 없어요.
 // 가족 기념일(dayAnniversaries): 날짜 원 오른쪽 위에 작은 보라 하트, 읽기 이름에 기념일을 붙여요.
-const DayCell = ({ date, today, thisWeek, selectedDate, dayTotals, dayPeople, plannedTotals, dayAnniversaries, onSelect, showWeekday, outside }) => {
+const DayCell = ({ date, today, thisWeek, selectedDate, dayTotals, dayPeople, plannedTotals, dayAnniversaries, onSelect, onDoubleSelect, showWeekday, outside }) => {
   const amount = dayTotals[date] || 0;
   const planned = amount ? 0 : plannedTotals[date] || 0;
   const people = dayPeople[date] || {};
@@ -60,7 +62,14 @@ const DayCell = ({ date, today, thisWeek, selectedDate, dayTotals, dayPeople, pl
       disabled={outside}
       aria-pressed={date === selectedDate}
       aria-label={`${Number(date.slice(5, 7))}월 ${day}일 ${WEEKDAYS[weekday]}요일${date === today ? ' 오늘' : ''}, ${amount ? `${formatCurrency(amount)}원${who ? ` (${who})` : ''}` : planned ? `고정 지출 ${formatCurrency(planned)}원 예정` : '지출 없음'}${anniversaryNames ? `, ${anniversaryNames.join(', ')}` : ''}`}
-      onClick={() => onSelect(date === selectedDate ? null : date)}
+      onClick={() => {
+        const now = Date.now();
+        const double = onDoubleSelect && lastTap.date === date && now - lastTap.time < DOUBLE_TAP_MS;
+        lastTap = double ? { date: null, time: 0 } : { date, time: now };
+        // 두 번 누르기: 첫 번째에서 고른 날을 그대로 두고(두 번째 누름으로 풀리지 않게) 기록 창을 열어요.
+        if (double) { onSelect(date); onDoubleSelect(date); return; }
+        onSelect(date === selectedDate ? null : date);
+      }}
     >
       {showWeekday && <span className="calendar-weekday">{WEEKDAYS[weekday]}</span>}
       <span className="calendar-date">{day}{anniversaryNames && <i className="calendar-anniversary" aria-hidden="true" />}</span>
@@ -159,7 +168,7 @@ const DayStrip = ({ month, selectedDate, onSelect, cellProps, isOutside }) => {
 // 기본은 접힘(고른 달 1일~말일이 가로로 흐르는 날짜 줄), 화살표로 펼치면 한 달 칸이고 좌우로 넘기면 앞뒤 달로 가요.
 // alwaysExpanded: 늘 펼친 한 달 칸으로만 보여요(접기 버튼 없음, PC 지출 내역 왼쪽).
 // months: 갈 수 있는 달(최신순, 고정 지출이 있으면 다음 달 포함). plannedTotals: 다음 달 반복일별 예정 합계. dateRange: 고를 수 있는 날({ min, max }), 밖의 날은 흐리게 막아요. dayTotals·dayPeople: 날짜별 합계와 기록한 사람({ me, partner }).
-const MonthCalendar = ({ month, months = [], dateRange, onMonthChange, dayTotals, dayPeople = {}, plannedTotals = {}, dayAnniversaries = {}, selectedDate, onSelect, alwaysExpanded = false }) => {
+const MonthCalendar = ({ month, months = [], dateRange, onMonthChange, dayTotals, dayPeople = {}, plannedTotals = {}, dayAnniversaries = {}, selectedDate, onSelect, onDoubleSelect, alwaysExpanded = false }) => {
   const [storedCollapsed, setCollapsed] = useState(readCollapsed);
   const collapsed = alwaysExpanded ? false : storedCollapsed;
   const [slide, setSlide] = useState(null); // { month, from, velocity }: 넘겨 들어온 달이 들어오기 시작할 위치와 속도
@@ -175,7 +184,7 @@ const MonthCalendar = ({ month, months = [], dateRange, onMonthChange, dayTotals
   const lastDay = new Date(year, monthIndex + 1, 0).getDate();
   const firstWeekday = new Date(year, monthIndex, 1).getDay();
   const today = localToday();
-  const cellProps = { today, dayTotals, dayPeople, plannedTotals, dayAnniversaries };
+  const cellProps = { today, dayTotals, dayPeople, plannedTotals, dayAnniversaries, onDoubleSelect };
   const isOutside = (date) => (dateRange ? date < dateRange.min || date > dateRange.max : !months.includes(date.slice(0, 7)) && !date.startsWith(month));
 
   const cells = [

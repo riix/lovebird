@@ -72,7 +72,7 @@
   &:last-child { color: var(--color-saturday); }
 }
 .calendar-week { border-radius: var(--radius-md); &.is-this-week { background: var(--color-surface-muted); } }
-.calendar-day { display: flex; min-width: 0; height: 72px; flex-direction: column; align-items: center; gap: var(--space-hair); padding: var(--space-1) 0 0; border: 0; background: transparent; color: var(--color-text-faint); cursor: pointer; .tnum(); -webkit-tap-highlight-color: transparent;
+.calendar-day { display: flex; min-width: 0; height: 72px; flex-direction: column; align-items: center; gap: var(--space-hair); padding: var(--space-1) 0 0; border: 0; background: transparent; color: var(--color-text-faint); cursor: pointer; .tnum(); -webkit-tap-highlight-color: transparent; touch-action: manipulation; // 두 번 누르기가 확대로 먹히지 않게
   &.is-blank { cursor: default; }
   &.is-outside { cursor: default; opacity: .4; }
   &.is-outside.is-planned { opacity: 1; }
