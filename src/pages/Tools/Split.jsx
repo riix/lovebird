@@ -3,16 +3,17 @@ import AppShell from '../../components/layout/AppShell.jsx';
 import Icon from '../../components/layout/Icon.jsx';
 import ToolHeader from './ToolHeader.jsx';
 import Collapse from '../../components/tools/Collapse.jsx';
+import AmountField from '../../components/common/AmountField.jsx';
 import RollingNumber from '../../components/common/RollingNumber.jsx';
 import { fadeReset } from '../../utils/motion.js';
 import ConfirmDialog from '../../components/common/ConfirmDialog.jsx';
+import { formatAmountField } from '../../utils/currency.js';
+import { evaluateAmount, getAmountError, MAX_AMOUNT } from '../../utils/amountExpression.js';
 import { MAX_PEOPLE, MIN_PEOPLE, minTransfers, shareText, summarize } from '../../utils/split.js';
 
 const STORAGE_KEY = 'inko.split';
 const NAME_MAX = 8;
 const PLACE_MAX = 10;
-const AMOUNT_DIGITS = 9;
-const MAX_AMOUNT = 999999999;
 const US = ['me', 'partner']; // 우리 몫 = 나 + 상대방
 
 const won = (value) => `${value.toLocaleString('ko-KR')}원`;
@@ -20,11 +21,14 @@ const won = (value) => `${value.toLocaleString('ko-KR')}원`;
 const readSaved = () => {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    return saved?.people?.length >= MIN_PEOPLE && saved.places?.length ? saved : null;
+    if (!(saved?.people?.length >= MIN_PEOPLE && saved.places?.length)) return null;
+    // 금액 계산을 넣기 전에 저장한 내용에는 amountText가 없어요.
+    return { ...saved, places: saved.places.map((place) => ({ ...place, amountText: place.amountText ?? formatAmountField(place.amount) })) };
   } catch { return null; }
 };
 
-const newPlace = (id, payer) => ({ id, name: '', amount: '', payer, excluded: [] });
+// amountText: 금액 칸에 보이는 글자(식일 수 있음), amount: 계산한 금액(계산할 수 없으면 빈 글자)
+const newPlace = (id, payer) => ({ id, name: '', amount: '', payer, excluded: [], amountText: '' });
 
 const defaultSetup = (me, partner) => ({
   people: [{ id: 'me', name: me?.nickname || '나' }, partner ? { id: 'partner', name: partner.nickname || '상대방' } : { id: 'p1', name: '' }],
@@ -104,7 +108,10 @@ const Split = ({ household, me, partner, onRecordAmount }) => {
     if (people.every((person) => excluded.includes(person.id))) return; // 한 명은 남겨요
     editPlace(place.id, { excluded });
   };
-  const setAmount = (place, value) => editPlace(place.id, { amount: value.replace(/\D/g, '').replace(/^0+/, '').slice(0, AMOUNT_DIGITS) });
+  const setAmount = (place, amountText) => {
+    const amount = evaluateAmount(amountText);
+    editPlace(place.id, { amountText, amount: getAmountError(amount) ? '' : String(amount) });
+  };
 
   // 결과
   const summary = useMemo(() => summarize(people, places), [people, places]);
@@ -179,10 +186,7 @@ const Split = ({ household, me, partner, onRecordAmount }) => {
                     <input className="text-input split-place-name" value={place.name} placeholder={`${i + 1}차`} aria-label={`${i + 1}번째 쓴 곳 이름`} onChange={(event) => editPlace(place.id, { name: Array.from(event.target.value).slice(0, PLACE_MAX).join('') })} />
                     {places.length - leavingPlaces > 1 && !leaving.includes(place.id) && <button type="button" className="split-remove" onClick={() => leave(place.id)} aria-label={`${placeName(place, i)} 지우기`}><Icon name="close" size={16} strokeWidth={2.2} /></button>}
                   </div>
-                  <label className="split-amount">
-                    <input inputMode="numeric" value={place.amount ? Number(place.amount).toLocaleString('ko-KR') : ''} placeholder="0" aria-label={`${placeName(place, i)} 금액`} onChange={(event) => setAmount(place, event.target.value)} />
-                    <span>원</span>
-                  </label>
+                  <AmountField className="split-amount" id={`split-amount-${place.id}`} label="금액" inputLabel={`${placeName(place, i)} 금액`} value={place.amountText} onChange={(value) => setAmount(place, value)} />
                   <p className="split-label">낸 사람</p>
                   <PeopleChips kind="payer" people={people} labelOf={labelOf} isOn={(id) => place.payer === id} onPick={(id) => editPlace(place.id, { payer: id })} />
                   <p className="split-label">함께한 사람 <span>{memberCount}명{place.amount ? ` · 1인 약 ${won(Math.round(Number(place.amount) / memberCount / 10) * 10)}` : ''}</span></p>

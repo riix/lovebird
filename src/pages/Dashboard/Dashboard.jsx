@@ -220,6 +220,8 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
   // 지출 기록 창에서 고를 수 없는 날(두 달 전 1일보다 이른 날)은 추가 링크를 숨겨요.
   const addRange = getExpenseDateRange();
   const canAddOnSelected = selectedDate && selectedDate >= addRange.min && selectedDate <= addRange.max;
+  // 달력에서 날짜를 골라 뒀으면 기록 버튼도 그 날짜로 열어요(12/23 사용자). 기록할 수 없는 날이면 고르지 않았을 때처럼 오늘.
+  const addExpense = () => onAddExpense(canAddOnSelected ? selectedDate : null);
   const monthLabel = formatShortMonth(month);
   // 고정 지출을 모두 끄면 다음 달은 목록에서 빠지니 이번 달로 돌아와요.
   useEffect(() => {
@@ -292,7 +294,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
 
 
   return (
-    <AppShell household={household} me={me} partner={partner} onAddExpense={onAddExpense}>
+    <AppShell household={household} me={me} partner={partner} onAddExpense={addExpense}>
       <div className="dashboard is-split">
         {/* PC(넓은 화면)에서만 두 칸: 왼쪽 머리말·총액·달력, 오른쪽 지출 목록·어디에 썼을까요 */}
         <div className="split-main">
@@ -436,7 +438,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
           }}
         />
       )}
-      <button className="add-expense" aria-label="지출 추가" onClick={() => onAddExpense()}><Icon name="plus" size={22} /><span>지출 기록</span></button>
+      <button className="add-expense" aria-label="지출 추가" onClick={addExpense}><Icon name="plus" size={22} /><span>지출 기록</span></button>
     </AppShell>
   );
 };

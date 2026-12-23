@@ -1,5 +1,10 @@
 // 금액 칸 사칙연산(DESIGN.md 3.7): '12,000+3,500×2'처럼 적은 식을 다듬고 계산해요. 계산은 계산기와 같은 규칙(곱셈·나눗셈 먼저)이에요.
 import { evaluate, OPERATORS } from './calculator.js';
+import { formatWon } from './currency.js';
+
+// 금액은 9자리(억 단위, 최대 999,999,999원)까지만 적을 수 있어요.
+export const MAX_AMOUNT_DIGITS = 9;
+export const MAX_AMOUNT = 10 ** MAX_AMOUNT_DIGITS - 1;
 
 const TOKEN = { '+': '+', '−': '-', '×': '*', '÷': '/' };
 const comma = (digits) => digits.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
@@ -38,4 +43,12 @@ export const evaluateAmount = (value) => {
   const tokens = value.replaceAll(',', '').split(/([+−×÷])/).filter(Boolean).map((part) => TOKEN[part] ?? part);
   const result = evaluate(tokens);
   return result === null ? null : Math.round(result);
+};
+
+// 저장할 수 없는 금액이면 이유를, 괜찮으면 빈 글자를 돌려줘요.
+export const getAmountError = (amount) => {
+  if (amount === null) return '0으로 나눌 수 없어요.';
+  if (amount > MAX_AMOUNT) return `${formatWon(MAX_AMOUNT)}까지 입력할 수 있어요.`;
+  if (amount < 1) return '1원부터 입력할 수 있어요.';
+  return '';
 };
