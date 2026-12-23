@@ -17,8 +17,14 @@
   .category-bullet { width: 8px; height: 8px; flex: 0 0 auto; border-radius: 50%; }
   b { margin-left: auto; color: var(--color-text-strong); font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); .tnum(); }
 }
-.category-track { grid-area: track; height: 6px; overflow: hidden; border-radius: var(--radius-full); background: var(--color-surface-muted);
+.category-tracks { grid-area: track; min-width: 0; }
+.category-track { height: 6px; overflow: hidden; border-radius: var(--radius-full); background: var(--color-surface-muted);
   span { display: block; height: 100%; border-radius: inherit; }
+  // 지난달 막대: 평소엔 접혀 있다가 '지난달과 비교'를 켜면 이번 달 막대 아래로 펼쳐져요(같은 색을 옅게).
+  &.is-previous { height: 0; transition: height .25s var(--ease-out), margin-top .25s var(--ease-out);
+    span { opacity: .4; }
+  }
+  .is-comparing &.is-previous { height: 6px; margin-top: var(--space-1); }
 }
 .category-trend { grid-area: trend; display: flex; align-items: center; justify-content: flex-end; gap: var(--space-hair); color: var(--color-text-muted); font-size: var(--font-size-sm); white-space: nowrap; .tnum();
   &.is-up { color: var(--color-trend-up); }

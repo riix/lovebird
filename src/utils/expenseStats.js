@@ -72,7 +72,7 @@ export const getCategoryComparison = (expenses, month, today = new Date()) => {
   };
   const total = previous.$total ? compareMonths(current.$total, previous.$total, isCurrent) : { status: 'no-history' };
 
-  return { compare, total, hasHistory: previous.$total > 0 };
+  return { compare, total, hasHistory: previous.$total > 0, previousAmount: (categoryId) => previous[categoryId] || 0 };
 };
 
 // 사람별 마지막 기록 후 지난 날 수(오늘 기록했으면 0). 기록한 시각(createdAt) 기준이고, 없으면 지출 날짜로 봐요.
