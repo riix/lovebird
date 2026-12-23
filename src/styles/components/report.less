@@ -56,22 +56,22 @@
   b { grid-column: 2; grid-row: 2; font-size: var(--font-size-lg); font-weight: var(--font-weight-bold); color: var(--color-text-strong); .tnum(); }
   small { grid-column: 1; grid-row: 2; color: var(--color-text-muted); font-size: var(--font-size-sm); }
 }
-// 계산 줄의 '남은 고정 지출 ›': 누르면 남은 고정 지출 시트
-.calc-link { display: inline-flex; align-items: center; white-space: nowrap; gap: var(--space-1); padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
-  svg { opacity: .7; }
-}
-
 /* ── 한 달 시트(DESIGN.md 3.26): 합쳐서 | 나 | 상대방 탭 ── */
 .month-view-tabs.period-tabs { grid-template-columns: repeat(3, minmax(0, 1fr));
   button { display: flex; min-width: 0; align-items: center; justify-content: center; gap: var(--space-1); }
   span:not(.tab-pill) { .ellipsis(); }
   i { width: 8px; height: 8px; flex: 0 0 auto; border-radius: 50%; background: var(--color-me); &.is-partner { background: var(--color-partner); } }
 }
-// 계산: 회색 칸 안 표, 결과 줄만 크게
-.month-view-calc { padding: var(--space-2) var(--space-4); border-radius: var(--radius-md); background: var(--color-surface-muted);
-  .report-table { font-size: var(--font-size-sm); th, td { vertical-align: middle; } }
+// 쓴 돈 카드: 대시보드 각자 칸(.total-person)과 같은 모양, 폭만 넓게. 아래 1px 줄 뒤 부가 설명
+.month-view-card { padding: var(--space-4);
   .pill-link { background: var(--color-surface); } // 회색 칸 위라 흰 알약
+  &.is-all .total-person-name i { display: none; }
 }
-.budget-calc-label { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+.budget-note { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-1); padding-top: var(--space-3); border-top: 1px solid var(--color-border); color: var(--color-text); font-size: var(--font-size-sm); line-height: 1.6; word-break: keep-all;
+  p { margin: 0; }
+  b { color: var(--color-text-strong); font-weight: var(--font-weight-bold); .tnum(); &.is-left { color: var(--color-primary); } &.is-over { color: var(--color-danger); } }
+}
+.budget-note-line { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.budget-note-fixed { width: 100%; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; font: inherit; text-align: left; svg { flex: 0 0 auto; color: var(--color-text-muted); } }
 .month-view-categories { margin: 0; padding: 0; list-style: none; li { padding: var(--space-2) 0; } .category-track { margin-top: var(--space-2); } }
 .month-view-more { display: flex; width: 100%; align-items: center; justify-content: center; gap: var(--space-hair); padding: var(--space-3) 0 var(--space-1); }

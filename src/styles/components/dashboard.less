@@ -64,11 +64,14 @@ button.total-person { border: 0; cursor: pointer; font: inherit; text-align: lef
   b { margin-left: auto; color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
 }
 .total-person-amount.is-long .odometer { font-size: var(--font-size-sm); } // 1억 원 이상
-.total-person-percent { display: inline-flex; align-items: baseline; .odometer { font-size: inherit; font-weight: inherit; } }
-.total-person-bar { width: 100%; height: 4px; overflow: hidden; border-radius: var(--radius-full); background: var(--color-surface-pressed);
-  span { display: block; height: 100%; border-radius: inherit; background: var(--color-me); transform-origin: left center; animation: total-rule-grow 1.1s var(--ease-out) both; }
+.total-person-percents { display: inline-flex; gap: var(--space-2); }
+.total-person-percent { display: inline-flex; align-items: baseline; .odometer { font-size: inherit; font-weight: inherit; }
+  i { width: 8px; height: 8px; margin-right: var(--space-1); border-radius: 50%; background: var(--color-me); } // 합쳐서: 비율 앞 사람 색 점
+  &.is-partner i { background: var(--color-partner); }
 }
-.total-person.is-partner .total-person-bar span { background: var(--color-partner); }
+.total-person-bar { display: flex; width: 100%; height: 4px; overflow: hidden; border-radius: var(--radius-full); background: var(--color-surface-pressed);
+  span { display: block; height: 100%; border-radius: inherit; background: var(--color-me); &.is-partner { background: var(--color-partner); } transform-origin: left center; animation: total-rule-grow 1.1s var(--ease-out) both; }
+}
 // 각자 예산에서 남은 돈: 비율·막대 아래 한 줄(예산을 적은 사람만)
 .total-person-left { font-size: var(--font-size-sm); line-height: var(--leading-tight);
   b { color: var(--color-text-strong); font-weight: var(--font-weight-bold); white-space: nowrap; .tnum(); }
