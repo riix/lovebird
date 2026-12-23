@@ -11,6 +11,7 @@ import { getCurrentMonth, formatShortMonth, getMonthOptions, getDataDateRange, g
 import { getBudgetFor, getBudgetLeft, getBudgetPeople, getBudgetReference, getCommentary, getMonthReport, signOf } from '../../utils/report.js';
 import BudgetSheet from '../../components/report/BudgetSheet.jsx';
 import Odometer from '../../components/common/Odometer.jsx';
+import PersonDots from '../../components/common/PersonDots.jsx';
 import SpendCard, { LONG_AMOUNT } from '../../components/report/SpendCard.jsx';
 import MonthSheet from '../../components/report/MonthSheet.jsx';
 import BudgetOutlook from '../../components/report/BudgetOutlook.jsx';
@@ -81,12 +82,19 @@ const NextFixed = ({ next, count, onOpen }) => (
 
 // 총액 카드의 예산 줄(DESIGN.md 3.25): 막대(쓴 돈 진하게, 이번 달 남은 고정 지출 옅게) + '예산에서 남은 돈 +2,788,330원 ›'. 누르면 한 달 시트 '합쳐서'.
 // 예산은 각자 칸을 눌러 여는 한 달 시트의 내 탭에서 바꿔요(12/23 사용자).
-// 예산이 없으면 이번 달만 '이번 달 예산 정하기'(바로 적는 시트), 지난달은 아무것도 안 보여요.
+// 예산이 없으면 빈 막대로 자리를 지키고(12/23 사용자), 이번 달은 '이번 달 예산 정하기'(바로 적는 시트), 지난달은 '예산 없음'.
 const BudgetLine = ({ report, onOpen, onSet }) => {
   const { budget } = report;
   if (!budget) {
-    if (report.isPast) return null;
-    return <button type="button" className="total-budget is-empty" onClick={onSet} aria-haspopup="dialog"><span>이번 달 예산 정하기</span><Icon name="chevronRight" size={16} strokeWidth={2.2} /></button>;
+    return (
+      <button type="button" className={`total-budget ${report.isPast ? 'is-none' : 'is-empty'}`} onClick={report.isPast ? onOpen : onSet} aria-haspopup="dialog">
+        <span className="total-budget-bar" aria-hidden="true" />
+        <span className="total-budget-text">
+          {report.isPast ? <><span>예산에서 남은 돈</span><b>예산 없음</b></> : <span>이번 달 예산 정하기</span>}
+          <Icon name="chevronRight" size={16} strokeWidth={2.2} />
+        </span>
+      </button>
+    );
   }
   const left = getBudgetLeft(report);
   const over = left < 0;
@@ -163,7 +171,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
     .filter((category) => category.amount)
     .sort((a, b) => b.amount - a.amount);
   const topCategory = categoryRows[0] ? getCategory(categoryRows[0].id) : null;
-  // 지난달과 비교(DESIGN.md 3.16): 켜면 지난달 막대가 아래에 붙고, 지난달에만 쓴 카테고리도 0원으로 목록 끝에 나와요.
+  // 지난달과 비교(DESIGN.md 3.16): 켜기 전엔 지난달 이야기가 없고, 켜면 지난달 막대와 금액·차이가 아래에 붙고, 지난달에만 쓴 카테고리도 0원으로 목록 끝에 나와요.
   const comparing = compareOn && comparison.hasHistory;
   const previousOnlyRows = comparing ? categories
     .map((category) => ({ ...category, amount: 0 }))
@@ -175,18 +183,19 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
   const barWidth = (amount) => (amount ? `${Math.min(100, Math.max(comparing ? 2 : 8, (amount / maxCategory) * 100))}%` : 0);
   const meAmount = stats.people.me || 0;
   const partnerAmount = stats.people.partner || 0;
-  const minePercent = stats.total ? Math.round((meAmount / stats.total) * 100) : 0;
-  // 탈퇴한 사람이 남긴 기록(people.gone)은 누구의 몫에도 넣지 않아요.
-  const partnerPercent = !stats.total ? 0 : stats.people.gone ? Math.round((partnerAmount / stats.total) * 100) : 100 - minePercent;
-  // 각자 칸과 한 달 시트 맨 위 카드에 같은 값으로 써요. 혼자 쓰면 총액 카드의 예산 줄과 같은 숫자라 남은 돈은 넣지 않아요.
-  const cardOf = (tone, name, amount, percent) => ({
-    name, amount, shares: [{ tone, percent }],
-    left: partner ? budgetPeople.find((person) => person.tone === tone)?.left : null,
-    days: recordAge[tone], todayAmount: getPersonDayTotal(expenses, tone, today),
-  });
+  // 각자 칸과 한 달 시트 맨 위 카드에 같은 값으로 써요. 혼자 쓰면 총액 카드의 예산 줄과 같은 내용이라 남은 돈·예산 안내 줄은 넣지 않아요.
+  const cardOf = (tone, name, amount) => {
+    const { budget = 0, left = null } = budgetPeople.find((person) => person.tone === tone) || {};
+    return {
+      name, tone, amount, budget,
+      left: partner ? left : null,
+      note: !partner || budget ? null : tone === 'me' && !report.isPast ? '예산을 정해 주세요' : '예산 없음',
+      days: recordAge[tone], todayAmount: getPersonDayTotal(expenses, tone, today),
+    };
+  };
   const spendCards = {
-    me: cardOf('me', me?.nickname || '나', meAmount, minePercent),
-    partner: partner ? cardOf('partner', partner.nickname, partnerAmount, partnerPercent) : null,
+    me: cardOf('me', me?.nickname || '나', meAmount),
+    partner: partner ? cardOf('partner', partner.nickname, partnerAmount) : null,
   };
   // 나갈 예정: 다음 달 미리 보기용(plannedExpenses)과 이번 달 남은 반복일(remaining). 달력은 둘 다 흐리게 보여줘요.
   const plannedExpenses = allPlanned.filter((expense) => isFutureMonth(expense.date.slice(0, 7)));
@@ -312,7 +321,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
         <section className="total-section" aria-labelledby="total-title">
           <div className="total-head">
             <div className="total-main">
-              <span id="total-title" className="total-topline">함께 쓴 돈</span>
+              <span id="total-title" className="total-topline">{partner && <PersonDots tone="both" />}함께 쓴 돈</span>
               <div className={`total-amount${stats.total >= LONG_AMOUNT ? ' is-long' : ''}`}>
                 <Odometer key={`${month}-${stats.total}`} value={stats.total} />
                 <span className="won-label">원</span>
@@ -393,7 +402,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
             </div>
             <div className={`category-list${comparing ? ' is-comparing' : ''}`}>
               {shownCategoryRows.map((category, index) => (
-                <button type="button" className={`category-row${comparison.hasHistory ? '' : ' no-trend'}`} key={category.id} style={{ '--reveal-order': index }} onClick={() => setOpenCategory({ id: category.id, month })} aria-haspopup="dialog">
+                <button type="button" className="category-row" key={category.id} style={{ '--reveal-order': index }} onClick={() => setOpenCategory({ id: category.id, month })} aria-haspopup="dialog">
                   <div className="category-main">
                     <div className="category-label"><span className="category-bullet" style={{ backgroundColor: category.color }} />{category.label}<b>{formatCurrency(category.amount)}원</b></div>
                     <div className="category-tracks">
@@ -401,7 +410,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
                       {comparison.hasHistory && <div className="category-track is-previous"><span style={{ width: comparing ? barWidth(comparison.previousAmount(category.id)) : 0, backgroundColor: category.color }} /></div>}
                     </div>
                   </div>
-                  {comparison.hasHistory && <CategoryTrend result={comparing ? comparison.diff(category.id) : comparison.compare(category.id)} />}
+                  {comparing && <CategoryTrend result={comparison.diff(category.id)} />}
                   <span className="category-row-chevron" aria-hidden="true"><Icon name="chevronRight" size={16} strokeWidth={2.2} /></span>
                 </button>
               ))}

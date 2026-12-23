@@ -3,7 +3,7 @@ import Commentary from './Commentary.jsx';
 import { formatWon, formatWonApprox, formatWonShort } from '../../utils/currency.js';
 import { getTrendCommentary } from '../../utils/report.js';
 
-// 전망(단순 참고용, 12/21 사용자): 표 → 전망 문장 → 계산 방법. 대시보드 '해설 보기'의 맨 아래에 있어요(12/23 사용자 '전망표도 대시보드에'). 지난달은 없어요.
+// 전망(단순 참고용, 12/21 사용자): 표 → 전망 문장. 대시보드 '해설 보기'의 맨 아래에 있어요(12/23 사용자 '전망표도 대시보드에'). 지난달은 없어요.
 const BudgetOutlook = ({ report }) => {
   const { budget, daysLeft, early } = report;
   const commentary = useMemo(() => getTrendCommentary(report), [report]);
@@ -36,10 +36,6 @@ const BudgetOutlook = ({ report }) => {
       )}
       {early && <p className="budget-outlook-empty">아직 달 초라 쓰는 속도로 전망하기 어려워요. 5일이 지나고 기록이 3건 넘게 쌓이면 보여 드려요.</p>}
       {commentary.length > 0 && <Commentary parts={commentary} />}
-      <div className="budget-outlook-note">
-        <p>쓸 돈 예상은 고정 지출은 그대로, 그 밖의 지출은 지금까지의 하루 평균으로 말일까지 늘려 계산해요.</p>
-        <p>5일이 지나기 전이나 기록이 3건보다 적으면 지금까지 쓴 돈과 남은 고정 지출만 더해요.</p>
-      </div>
     </section>
   );
 };

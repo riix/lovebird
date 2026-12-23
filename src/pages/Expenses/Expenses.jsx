@@ -217,7 +217,7 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
               />
               {query && <button type="button" className="amount-clear" aria-label="지우기" onClick={clearQuery}><Icon name="close" size={16} strokeWidth={2.4} /></button>}
             </label>
-            <button type="button" className="search-close" onClick={closeSearch}>닫기</button>
+            <button type="button" className="sheet-close search-close" onClick={closeSearch} aria-label="닫기"><Icon name="close" size={18} strokeWidth={2.2} /></button>
           </div>
         )}
 

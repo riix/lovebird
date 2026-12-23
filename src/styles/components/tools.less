@@ -14,15 +14,20 @@
 .tool-tile.is-split { --tool-color: var(--color-partner); }
 .tool-tile.is-ladder { --tool-color: var(--color-anniversary); }
 
-// 미니앱 안 화면 머리: ‹ 뒤로 + 제목 + 오른쪽 초기화
-.tool-header { display: flex; min-height: 48px; align-items: center; gap: var(--space-1); margin: var(--space-1) 0 var(--space-1) calc(-1 * var(--space-2));
-  h1 { color: var(--color-text-strong); font-size: var(--font-size-2xl); font-weight: var(--font-weight-bold); letter-spacing: var(--tracking-tight); }
+// 미니앱 안 화면 머리: '미니앱 › 계산기' + 오른쪽 초기화. 크기·자리는 .page-header 그대로.
+.tool-path { display: flex; min-width: 0; align-items: center; gap: var(--space-1); > svg { flex: 0 0 auto; color: var(--color-text-faint); } }
+.tool-path-parent { display: inline-flex; min-height: 44px; align-items: center; border-radius: var(--radius-sm); color: var(--color-text-muted); font-size: var(--font-size-2xl); font-weight: var(--font-weight-bold); letter-spacing: var(--tracking-tight); line-height: var(--leading-tight); white-space: nowrap; -webkit-tap-highlight-color: transparent;
+  @media (hover: hover) { &:hover { color: var(--color-text-strong); } }
 }
-.tool-reset { display: inline-flex; height: var(--control-height-sm); align-items: center; gap: var(--space-1); margin-left: auto; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-full); background: var(--color-surface); box-shadow: var(--shadow-card); color: var(--color-text-muted); cursor: pointer; font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); -webkit-tap-highlight-color: transparent;
+// 좁은 휴대폰: '미니앱 › 회비 계산기'와 초기화가 한 줄에 들어가게 앞 글자만 줄여요.
+@media (max-width: 359px) {
+  .tool-header { gap: var(--space-1); }
+  .tool-path-parent { font-size: var(--font-size-lg); }
+}
+.tool-reset { display: inline-flex; height: var(--control-height-sm); align-items: center; flex: 0 0 auto; gap: var(--space-1); margin-left: auto; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-full); background: var(--color-surface); box-shadow: var(--shadow-card); color: var(--color-text-muted); cursor: pointer; font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); -webkit-tap-highlight-color: transparent;
   &:active { background: var(--color-surface-pressed); }
   &:disabled { background: transparent; box-shadow: none; color: var(--color-text-faint); cursor: default; }
 }
-.tool-back { display: grid; width: 40px; height: 40px; place-items: center; border: 0; border-radius: 50%; background: transparent; color: var(--color-text-strong); cursor: pointer; &:active { background: var(--color-surface-pressed); } }
 
 // 계산기: 위 숫자 칸(카드), 아래 키패드
 .calc { display: flex; max-width: 420px; flex-direction: column; gap: var(--space-3); }
@@ -96,6 +101,7 @@
   .text-link { margin-left: auto; padding: 0; border: 0; background: transparent; color: var(--color-primary); cursor: pointer; font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); }
 }
 .ladder-actions { display: flex; gap: var(--space-2); margin-top: var(--space-4); > button { flex: 1; min-height: var(--control-height); font-size: var(--font-size-sm); } }
+.ladder-edit { display: flex; min-height: 44px; align-items: center; margin: var(--space-2) auto 0; }
 @media @mobile { .ladder-setup, .ladder-play { max-width: none; } }
 
 // 회비 계산기(DESIGN.md 3.19): 함께한 사람 → 지출처(곳마다 금액·낸 사람·함께한 사람) → 정산 결과
