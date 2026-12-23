@@ -1,6 +1,6 @@
 import { formatWon, formatWonApprox, formatWonShort } from './currency.js';
 
-// 지출 예산 페이지(DESIGN.md 3.25)의 숫자와 해설 문장.
+// 지출 예산(대시보드 예산 줄·지출 예산 시트, DESIGN.md 3.25)의 숫자와 해설 문장.
 const daysInMonth = (month) => new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 0)).getUTCDate();
 const sum = (rows) => rows.reduce((total, row) => total + row.amount, 0);
 
@@ -47,6 +47,30 @@ export const getMonthReport = ({ month, today, expenses, plannedExpenses, budget
     budgetLeft,
     budgetDaily: budget && !isPast && daysLeft > 0 && budgetLeft > 0 ? Math.floor(budgetLeft / daysLeft / 1000) * 1000 : null,
   };
+};
+
+// 결과 금액 부호(12/23 사용자 '합산 금액은 기호 추가'): 남으면 +, 넘으면 −, 0은 부호 없음
+export const signOf = (amount) => (amount > 0 ? '+' : amount < 0 ? '−' : '');
+
+// 예산에서 남은 돈(합계). 이번 달: 예산 − 쓴 돈 − 남은 고정 지출, 지난달: 예산 − 쓴 돈. 예산이 없으면 null.
+export const getBudgetLeft = (report) => (report.budget ? (report.isPast ? report.budgetGap : report.budgetLeft) : null);
+
+// 사람 id → 적은 예산. 칸을 나누기 전 예산(합계 하나)은 정한 사람 칸으로 봐요(DB와 같음).
+export const getMemberAmounts = (budget) => {
+  if (!budget) return {};
+  return budget.memberAmounts || (budget.updatedBy ? { [budget.updatedBy]: budget.amount } : {});
+};
+
+// 각자 몫(지출 예산 시트 '나눠서'·대시보드 각자 칸): 예산=각자 적은 칸, 쓴 돈=기록한 사람, 고정 지출=등록한 사람. 예산을 안 적었으면 left는 null.
+export const getBudgetPeople = ({ report, members, expenses, plannedExpenses }) => {
+  const amounts = getMemberAmounts(report.budget);
+  const mine = (rows, id) => sum(rows.filter((row) => row.userId === id && row.date.startsWith(report.month)));
+  return members.map((member) => {
+    const budget = amounts[member.id] || 0;
+    const spent = mine(expenses, member.id);
+    const fixed = report.isPast ? 0 : mine(plannedExpenses, member.id);
+    return { ...member, budget, spent, fixed, left: budget ? budget - spent - fixed : null };
+  });
 };
 
 // 예상 금액은 만 원 단위, 지난달(확정)은 원 단위.

@@ -18,14 +18,15 @@ import { addDays, getOccurrences, groupByDate } from '../../utils/anniversary.js
 import { createKoreanMatcher } from '../../utils/hangul.js';
 import { isUsingKeyboard } from '../../hooks/useFocusReturn.js';
 
+const PERSON_PARAMS = ['me', 'partner'];
 const SORT_OPTIONS = [{ value: 'latest', label: '최신순' }, { value: 'oldest', label: '오래된순' }, { value: 'amount', label: '고액순' }];
 
 const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = [], showHolidays = true, household, me, partner, onAddExpense, onEditExpense, onDeleteExpense, onStopRecurring, highlightId }) => {
-  // 카테고리 상세 시트의 '지출 내역에서 보기'로 오면 ?category=food&month=2026-12 로 그 카테고리·달을 골라 둬요.
+  // 카테고리 상세 시트의 '지출 내역에서 보기'로 오면 ?category=food&month=2026-12, 대시보드 각자 시트에서 오면 ?person=me&month=2026-12 로 골라 둬요.
   const [searchParams, setSearchParams] = useSearchParams();
   const [month, setMonth] = useState(() => (/^\d{4}-\d{2}$/.test(searchParams.get('month') || '') ? searchParams.get('month') : getCurrentMonth()));
   const [category, setCategory] = useState(() => (categories.some((item) => item.id === searchParams.get('category')) ? searchParams.get('category') : 'all'));
-  const [person, setPerson] = useState('all');
+  const [person, setPerson] = useState(() => (PERSON_PARAMS.includes(searchParams.get('person')) ? searchParams.get('person') : 'all'));
   const [selectedDate, setSelectedDate] = useState(null);
   const [sort, setSort] = useState('latest'); // 목록 정렬: latest·oldest(날짜 묶음) / amount(한 줄씩 금액 큰 순)
   const changeMonth = (value) => { setMonth(value); setSelectedDate(null); };
@@ -64,7 +65,7 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
     const nextCategory = searchParams.get('category');
     if (/^\d{4}-\d{2}$/.test(nextMonth)) changeMonth(nextMonth);
     if (categories.some((item) => item.id === nextCategory)) setCategory(nextCategory);
-    setPerson('all');
+    setPerson(PERSON_PARAMS.includes(searchParams.get('person')) ? searchParams.get('person') : 'all');
     setSearchOpen(false);
     setQuery('');
     setSearchParams({}, { replace: true });

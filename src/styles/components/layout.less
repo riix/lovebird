@@ -46,7 +46,7 @@
 .main-area { min-height: 100vh; min-height: 100dvh; margin-left: var(--sidebar-width); padding: var(--space-10) var(--space-10) var(--space-10); }
 .dashboard { display: flex; width: min(100%, var(--content-width)); flex-direction: column; gap: var(--card-gap); margin: 0 auto; }
 .split-main, .split-side { display: flex; min-width: 0; flex-direction: column; gap: var(--card-gap); }
-// 페이지 머리(DESIGN.md 3.2): 왼쪽 제목, 오른쪽 (검색)·월 이동. 하단 메뉴 네 페이지가 같은 크기·자리.
+// 페이지 머리(DESIGN.md 3.2): 왼쪽 제목, 오른쪽 (검색)·월 이동. 하단 메뉴 페이지가 같은 크기·자리.
 .page-header { display: flex; min-height: 48px; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-2);
   h1 { color: var(--color-text-strong); font-size: var(--font-size-2xl); font-weight: var(--font-weight-bold); letter-spacing: var(--tracking-tight); line-height: var(--leading-tight); white-space: nowrap; }
 }
@@ -102,7 +102,7 @@
   .mobile-nav a { position: relative; z-index: 1; display: flex; min-width: 0; height: 100%; flex: 1 1 auto; padding: 0 var(--space-1); white-space: nowrap; align-items: center; justify-content: center; flex-direction: column; gap: var(--space-hair); color: var(--color-text-muted); font-size: var(--font-size-xs); font-weight: var(--font-weight-medium); touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none;
     &.is-active { color: var(--color-primary); font-weight: var(--font-weight-bold); }
   }
-  // 탭 4칸은 글자 길이만큼 폭을 나눠요(긴 이름도 한 줄로 들어가게). 320px보다 좁을 때만 두 줄.
+  // 탭은 글자 길이만큼 폭을 나눠요(긴 이름도 한 줄로 들어가게). 320px보다 좁을 때만 두 줄.
   @media (max-width: 319px) { .mobile-nav a { white-space: normal; text-align: center; line-height: 1.15; } }
   // 지금 탭: 아이콘과 글자를 함께 감싸는 옅은 초록 캡슐(useSlidingPill이 스프링으로 옮겨요)
   .mobile-nav .tab-pill { border-radius: var(--radius-full); background: var(--color-primary-soft); }
