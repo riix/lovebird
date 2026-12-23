@@ -6,7 +6,7 @@ import Icon from '../../components/layout/Icon.jsx';
 import { categories, getCategory } from '../../constants/categories.js';
 import ExpenseDayList from '../../components/expense/ExpenseDayList.jsx';
 import { formatCurrency, formatWonApprox } from '../../utils/currency.js';
-import { getCurrentMonth, formatShortMonth, getMonthOptions, getDataDateRange, isFutureMonth, localToday } from '../../utils/month.js';
+import { getCurrentMonth, formatShortMonth, getMonthOptions, getDataDateRange, getDefaultExpenseDate, isFutureMonth, localToday } from '../../utils/month.js';
 import { byNewest, getDayTotals, groupExpensesByDate } from '../../utils/expenseStats.js';
 import { prefersReducedMotion } from '../../utils/motion.js';
 import MonthNav from '../../components/common/MonthNav.jsx';
@@ -31,6 +31,8 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
   const [selectedDate, setSelectedDate] = useState(null);
   const [sort, setSort] = useState('latest'); // 목록 정렬: latest·oldest(날짜 묶음) / amount(한 줄씩 금액 큰 순)
   const changeMonth = (value) => { setMonth(value); setSelectedDate(null); };
+  // 새 지출 창은 보고 있는 달로 열어요. 찾는 중엔 달이 감춰져 있으니 오늘로 열어요.
+  const addExpense = () => onAddExpense(searching ? null : getDefaultExpenseDate(month));
 
   // 메모 검색(DESIGN.md 3.21): 평소엔 머리말의 돋보기만, 누르면 검색 칸이 펼쳐져요.
   // 글자를 넣으면 고른 달이 아니라 모든 기록에서 찾고(나갈 예정 제외), 칩·기록한 사람과 함께 걸러 달별로 묶어 보여줘요.
@@ -159,7 +161,7 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
   const partnerName = partner?.nickname || '상대방';
 
   return (
-    <AppShell household={household} me={me} partner={partner} onAddExpense={onAddExpense}>
+    <AppShell household={household} me={me} partner={partner} onAddExpense={addExpense}>
       <div className="dashboard inner-page expenses-page is-split">
         {/* PC(넓은 화면)에서만 두 칸: 왼쪽(스크롤해도 붙어 있음) 월 이동·요약·필터·달력, 오른쪽 날짜별 목록 */}
         <div className="split-main">
@@ -201,7 +203,7 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
         <div className="expense-summary">
           <div><span>{category === 'all' ? '건수' : getCategory(category).label}</span><b>{count}<small>건</small></b></div>
           <div><span>{isPlanned ? '나갈 예정' : '지출 합계'}</span><b>{formatCurrency(total)}<small>원</small></b></div>
-          <button className="button-primary compact-button" onClick={onAddExpense}><Icon name="plus" size={17} /> 추가</button>
+          <button className="button-primary compact-button" onClick={addExpense}><Icon name="plus" size={17} /> 추가</button>
         </div>
         )}
 
@@ -267,7 +269,7 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
                 <>
                   <h2>{isPlanned ? '나갈 예정인 고정 지출이 없어요' : `${Number(month.slice(5))}월 기록이 아직 없어요`}</h2>
                   {!isPlanned && <p>쓴 돈을 바로 적어 두면 둘이 함께 볼 수 있어요.</p>}
-                  {!isPlanned && <button className="button-secondary" onClick={onAddExpense}>지출 기록하기</button>}
+                  {!isPlanned && <button className="button-secondary" onClick={addExpense}>지출 기록하기</button>}
                 </>
               ) : (
                 <>
@@ -290,7 +292,7 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
         </footer>
         </div>
       </div>
-      <button className="add-expense" aria-label="지출 추가" onClick={onAddExpense}><Icon name="plus" size={22} /><span>지출 기록</span></button>
+      <button className="add-expense" aria-label="지출 추가" onClick={addExpense}><Icon name="plus" size={22} /><span>지출 기록</span></button>
     </AppShell>
   );
 };
