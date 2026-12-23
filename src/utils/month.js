@@ -72,6 +72,17 @@ export const getExpenseDateRange = () => {
   };
 };
 
+// 고른 달(YYYY-MM)에서 새 지출 창을 열 때의 기본 날짜: 그 달의 오늘과 같은 일(없는 날이면 말일).
+// 기록할 수 없는 달(두 달 전보다 이르거나 다음 달)이면 오늘이에요.
+export const getDefaultExpenseDate = (monthValue) => {
+  const today = localToday();
+  const last = lastDayOf(monthValue);
+  const sameDay = `${monthValue}-${today.slice(8)}`;
+  const date = sameDay > last ? last : sameDay;
+  const { min, max } = getExpenseDateRange();
+  return date >= min && date <= max ? date : today;
+};
+
 export const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 // 'YYYY-MM-DD'의 요일 글자('일'~'토')
 export const weekdayOf = (date) => WEEKDAYS[new Date(`${date}T00:00:00Z`).getUTCDay()];
