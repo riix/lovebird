@@ -1,30 +1,11 @@
-// 지출 예산 시트(DESIGN.md 3.25): 제목·기준 줄 → 요약(주색 카드) → 해설(옅은 칸) → 전망(옅은 칸) → 꼬리말.
-.report-sheet-body { display: flex; flex-direction: column; gap: var(--space-3); > * { flex: 0 0 auto; } }
-.report-basis { margin: var(--space-1) 0 0; color: var(--color-text-muted); font-size: var(--font-size-sm); .tnum(); }
-
-.report-section { padding: var(--card-pad); border-radius: var(--radius-lg); background: var(--color-surface-muted); }
-.report-section-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-3);
-  .report-section-title { margin-bottom: 0; }
-  .text-link { gap: var(--space-1); }
-}
-// 절 제목: 주색 번호 + 제목 + 오른쪽으로 이어지는 가는 줄
+// 한 달 시트의 전망 칸(DESIGN.md 3.26)
+.report-section { margin-top: var(--space-5); padding: var(--card-pad); border-radius: var(--radius-lg); background: var(--color-surface-muted); }
+// 절 제목: 제목 + 오른쪽으로 이어지는 가는 줄
 .report-section-title { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); color: var(--color-text-strong); font-size: var(--font-size-md); font-weight: var(--font-weight-bold);
-  i { color: var(--color-primary); font-style: normal; .tnum(); }
   &::after { content: ''; flex: 1 1 auto; height: 1px; margin-left: var(--space-1); background: var(--color-border); }
 }
 
-// 1 요약: 결론(큰 숫자) + 표
-.report-conclusion { display: flex; flex-direction: column; gap: var(--space-1); margin-bottom: var(--space-4);
-  > span { color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
-  strong { display: inline-flex; align-items: baseline; gap: var(--space-1); color: var(--color-primary);
-    .odometer { font-size: var(--font-size-display); }
-    small { font-size: var(--font-size-xl); font-weight: var(--font-weight-bold); }
-  }
-  &.is-short strong { color: var(--color-danger); }
-  &.is-empty { align-items: flex-start; gap: var(--space-3); > span { color: var(--color-text); font-size: var(--font-size-md); } }
-}
-.report-cta { display: inline-flex; align-items: center; gap: var(--space-1); padding: 0 var(--space-5); }
-
+// 계산 표·전망 표
 .report-table { width: 100%; border-collapse: collapse; font-size: var(--font-size-md); .tnum();
   th, td { padding: var(--space-2) 0; border-top: 1px solid var(--color-border); vertical-align: top; }
   tr:first-child th, tr:first-child td { border-top: 0; }
@@ -34,6 +15,7 @@
   td { padding-left: var(--space-3); color: var(--color-text-strong); font-weight: var(--font-weight-semibold); text-align: right; white-space: nowrap; }
   td.is-short { color: var(--color-danger); }
   td.is-left { color: var(--color-primary); }
+  td.is-muted { color: var(--color-text-muted); font-weight: var(--font-weight-medium); }
   // 합계 줄: 위 2px 줄, 굵게
   .report-total th, .report-total td { padding-top: var(--space-3); border-top: 2px solid var(--color-text-strong); font-weight: var(--font-weight-bold); }
   .report-total td { font-size: var(--font-size-lg); }
@@ -42,11 +24,7 @@
 // 계산 줄(12/21 사용자 '계산 순서대로, 수학 기호'): 이름 왼쪽 고정 폭 칸에 + − × ÷ =, 연한 색
 .calc-op { display: inline-block; width: 20px; margin-left: -20px; color: var(--color-text-muted); font-weight: var(--font-weight-medium); text-align: left; }
 .report-table.is-calc th { padding-left: 20px; }
-// 결과(큰 숫자): 표 아래 2px 줄 다음 '= 예산에서 남은 돈'
-.report-conclusion.is-result { margin: 0; padding: var(--space-3) 0 0 20px; border-top: 2px solid var(--color-text-strong); strong { align-self: flex-end; } } // 큰 숫자는 다른 금액처럼 오른쪽 정렬(12/21 사용자)
-.report-conclusion strong .report-sign { margin-right: calc(var(--space-1) * -1); font-size: var(--font-size-display); line-height: 1; } // 결과 금액 부호(+ 남음, − 넘음), 숫자와 같은 크기
-
-// 2 해설: 금액만 굵게
+// 해설: 금액만 굵게
 .report-commentary { margin: 0; color: var(--color-text); font-size: var(--font-size-md); line-height: 1.7; word-break: keep-all;
   b { color: var(--color-text-strong); font-weight: var(--font-weight-bold); }
 }
@@ -59,40 +37,7 @@
 .budget-hint { margin-top: var(--space-2); color: var(--color-text-muted); font-size: var(--font-size-sm); }
 .budget-actions { display: flex; gap: var(--space-2); .button-secondary { flex: 0 0 auto; padding: 0 var(--space-5); } .button-primary { flex: 1 1 auto; } }
 
-// 요약(맨 위): 아래 번호 절(흰 카드)과 다른 디자인. 주색으로 채운 카드에 흰 글자, 모자라면 빨강 카드.
-.report-overview { padding: var(--card-pad); border-radius: var(--radius-lg); background: var(--color-primary); box-shadow: var(--shadow-card); color: var(--color-on-strong);
-  &.is-short { background: var(--color-danger); }
-  .report-overview-title { margin-bottom: var(--space-3); color: inherit; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); opacity: .85; }
-  .calc-op { color: inherit; opacity: .7; }
-  .report-budget-line > span, .report-budget-split { padding-left: 20px; }
-  .report-conclusion.is-result { border-top-color: var(--color-on-strong); }
-  .report-conclusion { > span { color: inherit; opacity: .85; } strong, &.is-short strong { color: inherit; } &.is-empty > span { color: inherit; opacity: 1; } }
-  .report-cta { background: var(--color-on-strong); color: var(--color-primary); }
-  .report-table {
-    th, td { border-top-color: color-mix(in srgb, var(--color-on-strong) 22%, transparent); }
-    th { color: inherit; small { color: inherit; opacity: .78; } }
-    td, td.is-left, td.is-short { color: inherit; }
-    td.is-muted { color: inherit; opacity: .7; font-weight: var(--font-weight-medium); }
-    .report-total th, .report-total td { border-top: 2px solid var(--color-on-strong); }
-  }
-  // 맨 위 예산 줄: 라벨 · 금액 · '바꾸기'(금액 바로 옆, 12/21 사용자)
-  .report-budget-line { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-4);
-    span { flex: 1 1 auto; font-size: var(--font-size-md); font-weight: var(--font-weight-medium); }
-    b { font-size: var(--font-size-lg); font-weight: var(--font-weight-bold); .tnum(); }
-  }
-  .report-overview-edit { flex: 0 0 auto; min-height: 28px; margin: -2px 0; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-full); background: color-mix(in srgb, var(--color-on-strong) 18%, transparent); color: inherit; font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); cursor: pointer; }
-  // 두 사람 칸으로 나눈 예산: 예산 줄 바로 아래 '●나 N · ●상대 N'(12/21 사용자 '합산으로 처리')
-  .report-budget-split { margin: calc(var(--space-3) * -1) 0 var(--space-4); font-size: var(--font-size-sm); opacity: .85; .tnum(); }
-  .report-overview-note, .report-budget-split {
-    .expense-person i { background: var(--color-on-strong); }
-    .expense-person.is-partner i { background: var(--color-partner); }
-    .expense-person.is-gone i { background: color-mix(in srgb, var(--color-on-strong) 50%, transparent); }
-  }
-  .report-overview-note { margin: var(--space-3) 0 0; font-size: var(--font-size-sm); opacity: .85; }
-}
-.report-section .report-table td.is-muted { color: var(--color-text-muted); font-weight: var(--font-weight-medium); }
-
-// 추이(단순 참고용): 요약 카드 밖 옅은 칸. 숫자는 보통 굵기·기본 글자색으로 낮춰요.
+// 추이(단순 참고용): 숫자는 보통 굵기·기본 글자색으로 낮춰요.
 .report-trend .report-table { font-size: var(--font-size-sm); td { color: var(--color-text); font-weight: var(--font-weight-medium); } }
 .report-trend-commentary { margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--color-border); font-size: var(--font-size-sm); }
 .report-trend-empty { margin: 0; color: var(--color-text-muted); font-size: var(--font-size-sm); line-height: 1.6; }
@@ -111,44 +56,22 @@
   b { grid-column: 2; grid-row: 2; font-size: var(--font-size-lg); font-weight: var(--font-weight-bold); color: var(--color-text-strong); .tnum(); }
   small { grid-column: 1; grid-row: 2; color: var(--color-text-muted); font-size: var(--font-size-sm); }
 }
-// 요약 카드 줄 누르기(12/21 사용자): '지금까지 쓴 돈' → 지출 내역 페이지, '남은 고정 지출' → 고정 지출 시트
-.report-table tr.is-link { cursor: pointer; }
-.calc-link { display: inline-flex; align-items: center; gap: var(--space-1); padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+// 계산 줄의 '남은 고정 지출 ›': 누르면 남은 고정 지출 시트
+.calc-link { display: inline-flex; align-items: center; white-space: nowrap; gap: var(--space-1); padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
   svg { opacity: .7; }
 }
-// 합쳐서 | 나눠서(12/23 사용자): 카드 제목 오른쪽 작은 탭, 나눠서는 줄마다 사람별 금액 + 맨 아래 각자 남은 돈
-.report-overview-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-3);
-  .report-overview-title { margin-bottom: 0; }
-}
-.report-overview {
-  .sort-tabs { color: inherit; .tab-pill { background: color-mix(in srgb, var(--color-on-strong) 22%, transparent); } button { color: inherit; opacity: .75; } button.is-active { opacity: 1; } }
-  .report-area .expense-person i { background: var(--color-on-strong); }
-  .report-area .expense-person.is-partner i { background: var(--color-partner); }
-}
-// 나눠서(12/23 사용자 '각자 영역으로'): 사람마다 영역. 자리가 되면(PC) 나란히, 아니면 위아래. 넘은 사람 영역만 붉게.
-.report-areas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: var(--space-3); }
-.report-area { padding: var(--space-4); border-radius: var(--radius-md); background: color-mix(in srgb, var(--color-on-strong) 12%, transparent);
-  &.is-over { background: var(--color-danger); }
-  .report-area-name { display: flex; align-items: center; margin: 0 0 var(--space-3); font-size: var(--font-size-md); font-weight: var(--font-weight-bold); }
-  .report-budget-line { margin-bottom: var(--space-2); span { font-size: var(--font-size-sm); white-space: nowrap; } b { font-size: var(--font-size-md); white-space: nowrap; } }
-  .report-conclusion.is-result strong { font-size: var(--font-size-2xl); font-weight: var(--font-weight-bold); .tnum(); }
-}
-// 아주 좁은 화면(320px): 시트·영역 여백을 줄이고 '바꾸기'는 자리가 없으면 다음 줄 오른쪽으로
-@media @narrow {
-  .month-sheet.report-sheet { padding-right: var(--space-4); padding-left: var(--space-4); }
-  .report-area { padding: var(--space-3); .report-budget-line { flex-wrap: wrap; } .report-overview-edit { margin-left: auto; } .calc-link { white-space: nowrap; } }
-}
 
-/* ── 한 사람의 한 달 시트(DESIGN.md 3.26) ── */
-.person-sheet .sheet-heading h2 { display: flex; min-width: 0; align-items: center; gap: var(--space-2); i { width: 10px; height: 10px; flex: 0 0 auto; border-radius: 50%; background: var(--color-me); } &.is-partner i { background: var(--color-partner); } }
-.person-sheet-total { display: grid; grid-template-columns: 1fr auto; row-gap: var(--space-2);
-  > b, > strong { text-align: right; }
-  > strong { color: var(--color-primary); font-size: var(--font-size-md); font-weight: var(--font-weight-bold); .tnum(); &.is-over { color: var(--color-danger); } }
+/* ── 한 달 시트(DESIGN.md 3.26): 합쳐서 | 나 | 상대방 탭 ── */
+.month-view-tabs.period-tabs { grid-template-columns: repeat(3, minmax(0, 1fr));
+  button { display: flex; min-width: 0; align-items: center; justify-content: center; gap: var(--space-1); }
+  span:not(.tab-pill) { .ellipsis(); }
+  i { width: 8px; height: 8px; flex: 0 0 auto; border-radius: 50%; background: var(--color-me); &.is-partner { background: var(--color-partner); } }
 }
-.person-fixed { display: flex; width: 100%; align-items: center; gap: var(--space-1); margin-top: var(--space-3); padding: var(--space-3) var(--space-4); border: 0; border-radius: var(--radius-md); background: var(--color-surface-muted); color: var(--color-text); cursor: pointer; font-size: var(--font-size-sm); text-align: left;
-  small { color: var(--color-text-muted); font-size: inherit; }
-  b { margin-left: auto; color: var(--color-text-strong); font-weight: var(--font-weight-semibold); .tnum(); }
-  svg { flex: 0 0 auto; color: var(--color-text-muted); }
+// 계산: 회색 칸 안 표, 결과 줄만 크게
+.month-view-calc { padding: var(--space-2) var(--space-4); border-radius: var(--radius-md); background: var(--color-surface-muted);
+  .report-table { font-size: var(--font-size-sm); th, td { vertical-align: middle; } }
+  .pill-link { background: var(--color-surface); } // 회색 칸 위라 흰 알약
 }
-.person-categories { margin: 0; padding: 0; list-style: none; li { padding: var(--space-2) 0; } .category-track { margin-top: var(--space-2); } }
-.person-more { display: flex; width: 100%; align-items: center; justify-content: center; gap: var(--space-hair); padding: var(--space-3) 0 var(--space-1); }
+.budget-calc-label { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+.month-view-categories { margin: 0; padding: 0; list-style: none; li { padding: var(--space-2) 0; } .category-track { margin-top: var(--space-2); } }
+.month-view-more { display: flex; width: 100%; align-items: center; justify-content: center; gap: var(--space-hair); padding: var(--space-3) 0 var(--space-1); }

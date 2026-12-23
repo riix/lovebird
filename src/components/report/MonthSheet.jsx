@@ -1,0 +1,131 @@
+import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import BottomSheet from '../common/BottomSheet.jsx';
+import Icon from '../layout/Icon.jsx';
+import ExpenseDayList from '../expense/ExpenseDayList.jsx';
+import FixedExpenseSheet from '../expense/FixedExpenseSheet.jsx';
+import BudgetCalc from './BudgetCalc.jsx';
+import BudgetOutlook from './BudgetOutlook.jsx';
+import useSlidingPill from '../../hooks/useSlidingPill.js';
+import { categories } from '../../constants/categories.js';
+import { formatWon } from '../../utils/currency.js';
+import { byNewest, getDayTotals, groupExpensesByDate } from '../../utils/expenseStats.js';
+import { getBudgetLeft } from '../../utils/report.js';
+
+const LIST_LIMIT = 5;
+
+// 탭 하나의 내용. 세 탭 모두 같은 순서: 계산 → 지출 목록(최근 5건 + 더 보기) → 카테고리별 → '지출 내역에서 보기'.
+// person이 없으면 합쳐서(탈퇴한 사람이 남긴 기록까지, 대시보드 총액과 같은 숫자)이고 맨 아래에 전망·계산 안내가 붙어요.
+const MonthView = ({ report, person, expenses, plannedExpenses, onEditBudget, onOpenFixed, onOpenExpenses }) => {
+  const { month, isPast } = report;
+  const inView = (expense) => expense.date.startsWith(month) && (!person || expense.userId === person.id);
+  const rows = useMemo(() => expenses.filter(inView).sort(byNewest), [expenses, person?.id, month]); // eslint-disable-line react-hooks/exhaustive-deps
+  const upcoming = useMemo(() => plannedExpenses.filter(inView), [plannedExpenses, person?.id, month]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 목록이 길어도 카테고리별이 금방 보이게 최근 5건만 먼저(날짜 머리말 합계는 그날 전체)
+  const [showAll, setShowAll] = useState(false);
+  const shownRows = showAll ? rows : rows.slice(0, LIST_LIMIT);
+  const { dayTotals } = useMemo(() => getDayTotals(rows), [rows]);
+  const categoryRows = categories
+    .map((category) => ({ ...category, amount: rows.reduce((sum, row) => sum + (row.category === category.id ? row.amount : 0), 0) }))
+    .filter((category) => category.amount)
+    .sort((a, b) => b.amount - a.amount);
+  const numbers = person || { budget: report.budget?.amount || 0, spent: report.spent, fixed: report.plannedFixed, left: getBudgetLeft(report) };
+  const editLabel = numbers.budget ? '바꾸기' : '정하기';
+
+  return (
+    <div className="month-sheet-body">
+      <div className="month-view-calc">
+        <BudgetCalc
+          isPast={isPast}
+          budget={numbers.budget}
+          spent={numbers.spent}
+          fixed={numbers.fixed}
+          left={numbers.left}
+          emptyBudget={isPast ? '없음' : '아직 안 정했어요'}
+          budgetAction={onEditBudget && <button type="button" className="text-link pill-link" onClick={onEditBudget} aria-haspopup="dialog" aria-label={`내 지출 예산 ${editLabel}`}>{editLabel}</button>}
+          onOpenFixed={upcoming.length ? () => onOpenFixed(upcoming) : undefined}
+        />
+      </div>
+      <section className="fixed-sheet-group category-sheet-list">
+        <h3><span>지출 목록 <small>{rows.length}건</small></span></h3>
+        {rows.length
+          ? <ExpenseDayList days={Object.entries(groupExpensesByDate(shownRows))} dayTotals={dayTotals} />
+          : <p className="dashboard-empty">{Number(month.slice(5))}월에는 적은 지출이 없어요.</p>}
+        {rows.length > shownRows.length && (
+          <button type="button" className="text-link month-view-more" onClick={() => setShowAll(true)}>{rows.length - shownRows.length}건 더 보기<Icon name="chevronDown" size={16} strokeWidth={2.2} /></button>
+        )}
+      </section>
+      {categoryRows.length > 0 && (
+        <section className="fixed-sheet-group">
+          <h3><span>카테고리별</span></h3>
+          <ul className="month-view-categories">
+            {categoryRows.map((category) => (
+              <li key={category.id}>
+                <div className="category-label"><span className="category-bullet" style={{ backgroundColor: category.color }} />{category.label}<b>{formatWon(category.amount)}</b></div>
+                <div className="category-track" aria-hidden="true"><span style={{ width: `${Math.max(2, (category.amount / categoryRows[0].amount) * 100)}%`, backgroundColor: category.color }} /></div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <button type="button" className="text-link category-sheet-more" onClick={onOpenExpenses}>
+        지출 내역에서 보기<Icon name="chevronRight" size={14} strokeWidth={2.2} />
+      </button>
+      {!person && <BudgetOutlook report={report} />}
+    </div>
+  );
+};
+
+// 한 달 시트(DESIGN.md 3.26, 12/23 사용자 '공통 UI로 합쳐서 | 리촤드 | 짝꿍 탭'): 대시보드의 예산 줄은 '합쳐서', 각자 칸은 그 사람 탭으로 열려요.
+// 지출은 보기만 하고, 예산은 이번 달 내 탭에서만 바꿔요(각자 자기 예산만). 혼자 쓰면 탭 없이 하나만 보이고 거기서 바꿔요.
+// people: getBudgetPeople(나 먼저). initialTab: 'all' | 'me' | 'partner'
+const MonthSheet = ({ report, people, initialTab = 'all', expenses, plannedExpenses = [], onEditBudget, onClose }) => {
+  const navigate = useNavigate();
+  const [tab, setTab] = useState(initialTab);
+  const [fixedRows, setFixedRows] = useState(null);
+  const monthName = `${Number(report.month.slice(5))}월`;
+  const hasTabs = people.length > 1;
+  const person = hasTabs ? people.find((item) => item.tone === tab) : undefined;
+  const current = person ? person.tone : 'all';
+  const canEdit = !report.isPast && (person ? person.tone === 'me' : !hasTabs);
+  const { containerRef, pillRef } = useSlidingPill({ target: '.is-active', deps: [current, hasTabs] });
+
+  return (
+    <>
+      <BottomSheet labelledBy="month-view-title" onClose={onClose}>
+        {(close) => (
+          <>
+            <div className="sheet-heading">
+              <h2 id="month-view-title">{monthName} 한 달</h2>
+              <button type="button" className="sheet-close" onClick={() => close()} aria-label="닫기"><Icon name="close" size={18} strokeWidth={2.2} /></button>
+            </div>
+            {hasTabs && (
+              <div className="period-tabs month-view-tabs" role="tablist" aria-label="누구의 한 달" ref={containerRef}>
+                <span className="tab-pill" ref={pillRef} aria-hidden="true" />
+                {[{ tone: 'all', name: '합쳐서' }, ...people].map((item) => (
+                  <button key={item.tone} type="button" role="tab" aria-selected={current === item.tone} className={current === item.tone ? 'is-active' : ''} onClick={() => setTab(item.tone)}>
+                    {item.tone !== 'all' && <i className={`is-${item.tone}`} aria-hidden="true" />}<span>{item.name}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            {/* key: 탭을 바꾸면 맨 위부터, '더 보기'는 접힌 채로 */}
+            <MonthView
+              key={current}
+              report={report}
+              person={person}
+              expenses={expenses}
+              plannedExpenses={plannedExpenses}
+              onEditBudget={canEdit ? onEditBudget : undefined}
+              onOpenFixed={setFixedRows}
+              onOpenExpenses={() => close(() => navigate(`/expenses?${person ? `person=${person.tone}&` : ''}month=${report.month}`))}
+            />
+          </>
+        )}
+      </BottomSheet>
+      {fixedRows && <FixedExpenseSheet month={report.month} title={`${person ? `${person.name} · ` : ''}${monthName} 남은 고정 지출`} done={[]} upcoming={fixedRows} onClose={() => setFixedRows(null)} />}
+    </>
+  );
+};
+
+export default MonthSheet;

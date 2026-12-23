@@ -515,7 +515,7 @@ const App = () => {
   };
 
   // 대시보드에만 있는 지출 예산(DESIGN.md 3.25)
-  const budgetProps = { budgets, profilesById: householdContext.profilesById, userId, onSaveBudget: saveBudget, notify };
+  const budgetProps = { budgets, userId, onSaveBudget: saveBudget, notify };
 
   return (
     <>

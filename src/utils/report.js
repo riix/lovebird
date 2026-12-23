@@ -1,6 +1,6 @@
 import { formatWon, formatWonApprox, formatWonShort } from './currency.js';
 
-// 지출 예산(대시보드 예산 줄·지출 예산 시트, DESIGN.md 3.25)의 숫자와 해설 문장.
+// 지출 예산(대시보드 예산 줄·한 달 시트, DESIGN.md 3.25·3.26)의 숫자와 해설 문장.
 const daysInMonth = (month) => new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 0)).getUTCDate();
 const sum = (rows) => rows.reduce((total, row) => total + row.amount, 0);
 
@@ -61,7 +61,7 @@ export const getMemberAmounts = (budget) => {
   return budget.memberAmounts || (budget.updatedBy ? { [budget.updatedBy]: budget.amount } : {});
 };
 
-// 각자 몫(지출 예산 시트 '나눠서'·대시보드 각자 칸): 예산=각자 적은 칸, 쓴 돈=기록한 사람, 고정 지출=등록한 사람. 예산을 안 적었으면 left는 null.
+// 각자 몫(한 달 시트의 각자 탭·대시보드 각자 칸): 예산=각자 적은 칸, 쓴 돈=기록한 사람, 고정 지출=등록한 사람. 예산을 안 적었으면 left는 null.
 export const getBudgetPeople = ({ report, members, expenses, plannedExpenses }) => {
   const amounts = getMemberAmounts(report.budget);
   const mine = (rows, id) => sum(rows.filter((row) => row.userId === id && row.date.startsWith(report.month)));
