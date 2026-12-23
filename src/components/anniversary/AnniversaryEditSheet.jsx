@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import AmountField from '../common/AmountField.jsx';
 import BottomSheet from '../common/BottomSheet.jsx';
 import SortTabs from '../common/SortTabs.jsx';
 import ConfirmDialog from '../common/ConfirmDialog.jsx';
@@ -8,10 +9,10 @@ import { ANNIVERSARY_KINDS, ANNIVERSARY_NAME_MAX_LENGTH, START_YEAR_MIN, addDays
 import { localToday, weekdayOf } from '../../utils/month.js';
 import { friendlyMessage } from '../../utils/errors.js';
 import { formatAmountField } from '../../utils/currency.js';
+import { evaluateAmount, getAmountError } from '../../utils/amountExpression.js';
 
 const CALENDAR_OPTIONS = [{ value: 'solar', label: '양력' }, { value: 'lunar', label: '음력' }];
 const MONTHS = Array.from({ length: 12 }, (_, index) => index + 1);
-const MAX_AMOUNT = 999999999;
 // 연도 칸이 무엇을 묻는지: 종류마다 달라요.
 const YEAR_LABELS = { birthday: '태어난 해', wedding: '결혼한 해', memorial: '돌아가신 해', other: '시작한 해' };
 const COUNT_EXAMPLES = { birthday: '몇 번째 생일', wedding: '몇 주년', memorial: '몇 주기', other: '몇 주년' };
@@ -51,8 +52,9 @@ const AnniversaryEditSheet = ({ anniversary, onSave, onDelete, onClose }) => {
     const trimmed = name.trim();
     if (!trimmed) { setError('이름을 입력해 주세요.'); return; }
     if (!yearValid) { setError(`연도는 ${START_YEAR_MIN}년부터 올해까지 네 자리로 적어 주세요.`); return; }
-    const expectedAmount = amount ? Number(amount.replaceAll(',', '')) : null;
-    if (expectedAmount !== null && (!Number.isSafeInteger(expectedAmount) || expectedAmount < 1 || expectedAmount > MAX_AMOUNT)) { setError('예상 금액을 다시 확인해 주세요.'); return; }
+    const expectedAmount = amount ? evaluateAmount(amount) : null;
+    const amountError = amount ? getAmountError(expectedAmount) : '';
+    if (amountError) { setError(amountError); return; }
     setSaving(true);
     setError('');
     try {
@@ -106,12 +108,7 @@ const AnniversaryEditSheet = ({ anniversary, onSave, onDelete, onClose }) => {
                   ? `양력으로는 ${startDate.slice(0, 4)}년 ${formatMonthDay(startDate)}이에요`
                   : !startYear && `${YEAR_LABELS[kind]}를 적으면 ${COUNT_EXAMPLES[kind]}인지도 보여드려요`}
               </p>
-              <label className="field-label" htmlFor="anniversary-amount">예상 지출 <span>선택</span></label>
-              <div className="amount-input-wrap anniversary-amount">
-                <input id="anniversary-amount" inputMode="numeric" autoComplete="off" placeholder="0" value={amount} onChange={(event) => setAmount(formatAmountField(event.target.value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 9)))} />
-                <span>원</span>
-              </div>
-              <p className="repeat-hint">그 달에 미리 알려드려요. 쓴 돈 합계에는 넣지 않아요.</p>
+              <AmountField className="anniversary-amount" id="anniversary-amount" label={<>예상 지출 <span>선택</span></>} value={amount} onChange={setAmount} hint="그 달에 미리 알려드려요. 쓴 돈 합계에는 넣지 않아요." />
               {error && <p className="form-error" role="alert">{error}</p>}
               <div className="expense-sheet-actions anniversary-actions">
                 {anniversary && <button type="button" className="button-secondary" onClick={() => setConfirmDelete(true)} disabled={saving}>삭제</button>}

@@ -115,10 +115,13 @@
 .split-place-head { display: flex; align-items: center; gap: var(--space-1); margin-right: calc(var(--space-1) * -1);
   .split-place-name { flex: 1; height: 36px; padding: 0; border: 0; color: var(--color-text-strong); font-size: var(--font-size-md); font-weight: var(--font-weight-bold); &:focus { outline: 0; } }
 }
-.split-amount { display: flex; align-items: baseline; gap: var(--space-1); padding-bottom: var(--space-2); border-bottom: 2px solid var(--color-border);
-  &:focus-within { border-color: var(--color-primary); }
-  input { min-width: 0; flex: 1; padding: 0; border: 0; background: transparent; color: var(--color-text-strong); font-size: var(--font-size-2xl); font-weight: var(--font-weight-bold); .tnum(); outline: 0; &::placeholder { color: var(--color-text-faint); } }
-  span { color: var(--color-text-muted); font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); }
+// 금액 칸이 여러 개라 연산자 버튼은 지금 적는 칸에만 보여요. 자리는 늘 있어서 나타나도 아래가 밀리지 않아요.
+.split-amount {
+  .amount-head { margin-bottom: 0; }
+  .amount-operators { visibility: hidden; button { background: var(--color-surface); &:hover { background: var(--color-surface-pressed); } } }
+  &:focus-within .amount-operators { visibility: visible; }
+  // 좁은 휴대폰은 칸이 좁아 식(48,000+12,500)의 앞이 잘리지 않게 한 단계 작게
+  @media @narrow { .amount-input-wrap input { font-size: var(--font-size-xl); } }
 }
 .split-label { margin: var(--space-4) 0 var(--space-2); color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold);
   span { margin-left: var(--space-1); color: var(--color-text-muted); font-weight: var(--font-weight-medium); .tnum(); }

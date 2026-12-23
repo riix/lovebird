@@ -30,8 +30,12 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
   const [selectedDate, setSelectedDate] = useState(null);
   const [sort, setSort] = useState('latest'); // 목록 정렬: latest·oldest(날짜 묶음) / amount(한 줄씩 금액 큰 순)
   const changeMonth = (value) => { setMonth(value); setSelectedDate(null); };
-  // 새 지출 창은 보고 있는 달로 열어요. 찾는 중엔 달이 감춰져 있으니 오늘로 열어요.
-  const addExpense = () => onAddExpense(searching ? null : getDefaultExpenseDate(month));
+  const canAddOn = (date) => {
+    const range = getExpenseDateRange();
+    return Boolean(date) && date >= range.min && date <= range.max;
+  };
+  // 새 지출 창은 달력에서 고른 날짜로, 고르지 않았으면(기록할 수 없는 날이어도) 보고 있는 달로 열어요. 찾는 중엔 달이 감춰져 있으니 오늘로 열어요.
+  const addExpense = () => onAddExpense(searching ? null : canAddOn(selectedDate) ? selectedDate : getDefaultExpenseDate(month));
 
   // 메모 검색(DESIGN.md 3.21): 평소엔 머리말의 돋보기만, 누르면 검색 칸이 펼쳐져요.
   // 글자를 넣으면 고른 달이 아니라 모든 기록에서 찾고(나갈 예정 제외), 칩·기록한 사람과 함께 걸러 달별로 묶어 보여줘요.
@@ -160,10 +164,7 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
 
   // 달력에서 날짜를 고르면 오른쪽 목록을 그날(없으면 그 전 가장 가까운 날)로 옮겨요.
   // 12/23 사용자: 달력 날짜를 두 번 누르면 그날로 정해진 지출 기록 창(기록할 수 있는 날만)
-  const addExpenseOn = (date) => {
-    const range = getExpenseDateRange();
-    if (date >= range.min && date <= range.max) onAddExpense(date);
-  };
+  const addExpenseOn = (date) => { if (canAddOn(date)) onAddExpense(date); };
   const selectDate = (date) => {
     if (date && !date.startsWith(month)) setMonth(date.slice(0, 7));
     if (sort === 'amount') setSort('latest'); // 날짜로 옮기려면 날짜 묶음이 있어야 해요
