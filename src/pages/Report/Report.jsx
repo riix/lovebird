@@ -15,7 +15,10 @@ const monthNumber = (month) => Number(month.slice(5));
 
 // 지출 예산(DESIGN.md 3.25): 한 달 지출 예산과 실제 지출을 한 장에 보여줘요.
 // 12/21 사용자: 수입은 나중에 따로 관리하기로 하고 수입 기록·DB를 지웠어요. 탭 없이 요약(쓴 돈·고정 지출) → 해설 → 전망(따로, 전망 해설 포함) → 꼬리말.
-const VIEW_OPTIONS = [{ value: 'sum', label: '합쳐서' }, { value: 'split', label: '나눠서' }];
+// 나눠서가 기본(12/23 사용자 '나눠서를 기본값')
+const VIEW_OPTIONS = [{ value: 'split', label: '나눠서' }, { value: 'sum', label: '합쳐서' }];
+// 결과 금액 부호(12/23 사용자 '합산 금액은 기호 추가'): 남으면 +, 넘으면 −, 0은 부호 없음
+const signOf = (amount) => (amount > 0 ? '+' : amount < 0 ? '−' : '');
 
 // 계산 줄 왼쪽 기호(12/21 사용자 '계산 순서대로 정렬, 수학 기호'): 없으면 빈 칸으로 줄 맞춤
 const Op = ({ children }) => <span className="calc-op">{children}</span>;
@@ -68,7 +71,7 @@ const Report = ({ expenses, plannedExpenses = [], budgets = [], household, me, p
   const bigNumber = budget ? (() => {
     const text = formatWon(Math.abs(left));
     const [, digits, unit] = text.match(/^([\d,.]+)\s*(.*)$/) || [null, text, ''];
-    return <strong key={`${month}-${left}`}><RollingNumber text={digits} /><small>{unit}</small></strong>;
+    return <strong key={`${month}-${left}`}>{signOf(left) && <span className="report-sign">{signOf(left)}</span>}<RollingNumber text={digits} /><small>{unit}</small></strong>;
   })() : null;
 
   const budgetSetter = budget?.updatedBy ? (budget.updatedBy === userId ? me : profilesById[budget.updatedBy]) : null;
@@ -84,7 +87,7 @@ const Report = ({ expenses, plannedExpenses = [], budgets = [], household, me, p
 
   // 12/23 사용자 '개인별로도 함께도, 나눠서도 합쳐서도': 카드 위 '합쳐서 | 나눠서'. 나눠서는 같은 계산 순서로 줄마다 사람별 금액,
   // 맨 아래 각자 남은 돈. 예산=각자 적은 칸(예전 합계 예산은 정한 사람), 쓴 돈=기록한 사람, 고정 지출=등록한 사람 몫.
-  const [view, setView] = useState('sum');
+  const [view, setView] = useState('split');
   const canSplit = budgetMembers.length > 1;
   const split = canSplit && view === 'split';
   const people = budgetMembers.map((member) => {
@@ -130,7 +133,7 @@ const Report = ({ expenses, plannedExpenses = [], budgets = [], household, me, p
                   </table>
                   <div className="report-conclusion is-result">
                     <span><Op>=</Op>{person.left === null ? (report.isPast ? '쓴 돈' : '정해진 지출') : person.left < 0 ? '예산을 넘은 돈' : '예산에서 남은 돈'}</span>
-                    <strong>{formatWon(person.left === null ? person.spent + person.fixed : Math.abs(person.left))}</strong>
+                    <strong>{person.left !== null && signOf(person.left)}{formatWon(person.left === null ? person.spent + person.fixed : Math.abs(person.left))}</strong>
                   </div>
                 </div>
               ))}
