@@ -76,6 +76,17 @@ export const getBudgetPeople = ({ report, members, expenses, plannedExpenses }) 
   });
 };
 
+// 한 사람 몫만 담은 report: 계산표(BudgetCalc)와 해설(getCommentary)을 그 사람 금액으로 보여 줄 때 써요(한 달 시트의 각자 탭).
+export const getPersonReport = (report, { budget, spent, fixed, left }) => ({
+  ...report,
+  budget: budget ? { amount: budget } : null,
+  spent,
+  plannedFixed: fixed,
+  committed: spent + fixed,
+  budgetLeft: report.isPast ? null : left,
+  budgetGap: report.isPast ? left : null,
+});
+
 // 예상 금액은 만 원 단위, 지난달(확정)은 원 단위.
 export const reportMoney = (report, amount) => (report.isPast ? formatWon(Math.abs(amount)) : formatWonApprox(Math.abs(amount)));
 
