@@ -8,9 +8,12 @@ import { formatCurrency, formatWon, formatWonShort, formatWonApprox } from '../.
 import { byNewest, getDayTotals, groupExpensesByDate, getExpenseStats, getCategoryComparison, getDaysSinceLastRecord, getMonthInsights, getPersonDayTotal } from '../../utils/expenseStats.js';
 import { prefersReducedMotion } from '../../utils/motion.js';
 import { getCurrentMonth, formatShortMonth, getMonthOptions, getDataDateRange, getExpenseDateRange, getNextMonth, isFutureMonth, localToday, WEEKDAYS } from '../../utils/month.js';
-import { getBudgetFor, getBudgetLeft, getBudgetPeople, getBudgetReference, getCommentary, getMonthReport, getTrendCommentary, signOf } from '../../utils/report.js';
+import { getBudgetFor, getBudgetLeft, getBudgetPeople, getBudgetReference, getCommentary, getMonthReport, signOf } from '../../utils/report.js';
 import BudgetSheet from '../../components/report/BudgetSheet.jsx';
+import Odometer from '../../components/common/Odometer.jsx';
+import SpendCard, { LONG_AMOUNT } from '../../components/report/SpendCard.jsx';
 import MonthSheet from '../../components/report/MonthSheet.jsx';
+import BudgetOutlook from '../../components/report/BudgetOutlook.jsx';
 import BudgetCalc from '../../components/report/BudgetCalc.jsx';
 import Commentary from '../../components/report/Commentary.jsx';
 import FixedExpenseSheet from '../../components/expense/FixedExpenseSheet.jsx';
@@ -25,39 +28,6 @@ import AnniversaryStrip from '../../components/anniversary/AnniversaryStrip.jsx'
 import AnniversaryNames from '../../components/anniversary/AnniversaryNames.jsx';
 import AnniversarySheet from '../../components/anniversary/AnniversarySheet.jsx';
 import { addDays, daysBetween, getLinkedSpending, getMonthOccurrences, getOccurrences, groupByDate } from '../../utils/anniversary.js';
-
-const ODOMETER_STAGGER = 0.14; // seconds between columns, starting from the ones place
-
-// Each column is its own wheel: columns switch on one at a time from the ones place
-// leftward, and each rolls up from 9 through 0 to its own digit (0: 9→0, 4: 9→0→…→4). They overlap rather than wait.
-// The parent remounts it (key) on each new total, so a month change replays it.
-const Odometer = ({ value }) => {
-  const digits = String(Math.max(0, Math.round(value))).split('').reverse(); // ones first
-  const cells = [];
-  digits.forEach((digit, place) => {
-    const delay = `${place * ODOMETER_STAGGER}s`;
-    if (place > 0 && place % 3 === 0) {
-      cells.unshift(<span className="odometer-separator" key={`c${place}`} style={{ animationDelay: delay }}>,</span>);
-    }
-    cells.unshift(
-      <span className="odometer-digit-window" key={`d${place}`} style={{ animationDelay: delay }}>
-        <span
-          className="odometer-digit-strip"
-          style={{ transform: `translateY(-${(Number(digit) + 1) * 1.1}em)`, animationDelay: delay }}
-        >
-          {'90123456789'.split('').map((label, index) => <span key={index}>{label}</span>)}
-        </span>
-      </span>,
-    );
-  });
-
-  return (
-    <span className="odometer">
-      <span className="sr-only">{formatCurrency(value)}</span>
-      <span className="odometer-visual" aria-hidden="true">{cells}</span>
-    </span>
-  );
-};
 
 const TotalTrend = ({ result }) => {
   if (result.status === 'previous') return <>지난달 한 달은 <em>{formatCurrency(result.amount)}원</em> 썼어요</>;
@@ -93,19 +63,6 @@ const SummaryTicker = ({ lines }) => {
       <p key={`${current.key}-${index}`}>{current.node}</p>
     </div>
   );
-};
-
-const STALE_RECORD_DAYS = 3;
-// 1억 원 이상이면 총액·각자 금액 글자를 줄이고 옆 버튼·비율은 다음 줄로 내려요.
-const LONG_AMOUNT = 100000000;
-// 각자 칸 막대 아래: 오늘 기록했으면 오늘 쓴 돈(지난 날짜 지출만 적었으면 '오늘 기록했어요'), 아니면 마지막 기록 후 지난 날(3일 이상이면 강조), 기록이 없으면 시작 안내.
-const RecordAge = ({ days, todayAmount }) => {
-  if (days === null) return <span className="total-person-age">아직 기록이 없어요</span>;
-  if (days === 0 && todayAmount > 0) return <span className="total-person-age">오늘 {formatCurrency(todayAmount)}원 썼어요</span>;
-  if (days === 0) return <span className="total-person-age">오늘 기록했어요</span>;
-  if (days === 1) return <span className="total-person-age">어제 기록했어요</span>;
-  if (days >= STALE_RECORD_DAYS) return <span className="total-person-age is-stale">기록한 지 {days}일이나 지났어요</span>;
-  return <span className="total-person-age">기록한 지 {days}일 지났어요</span>;
 };
 
 // 총액 아래 다음 고정 지출 한 줄: '3일 뒤 관리비 414,370원이 나가요 · 남은 2건 ›'. 누르면 이번 달 고정 지출 시트.
@@ -148,18 +105,12 @@ const BudgetLine = ({ report, onOpen, onSet }) => {
     </button>
   );
 };
-// 각자 칸의 남은 돈(12/23 사용자: 비율은 그대로 두고 한 줄 더하기). 예산을 안 적은 사람은 줄이 없어요.
-const PersonLeft = ({ left }) => (left === null || left === undefined ? null : (
-  <span className={`total-person-left${left < 0 ? ' is-over' : ''}`}>{left < 0 ? '넘은 돈' : '남은 돈'} <b>{signOf(left)}{formatWonApprox(Math.abs(left))}</b></span>
-));
-
-// 각자 칸 아래 '해설 보기 ⌄'(12/23 사용자 '토글로'): 펼치면 두 사람을 합친 계산 → 해설 문장 → '전망' 문장을 따로(12/23 사용자 '전망도 포함'. 지난달처럼 전망이 없으면 해설만). 접힘이 기본이고, 펼쳐 둔 경우만 기기에 저장해요.
+// 각자 칸 아래 '해설 보기 ⌄'(12/23 사용자 '토글로'): 펼치면 두 사람을 합친 계산 → 해설 문장 → '전망' 표와 문장(12/23 사용자 '전망도 포함'·'전망표도 대시보드에'. 지난달은 전망 없이 해설만). 접힘이 기본이고, 펼쳐 둔 경우만 기기에 저장해요.
 const COMMENTARY_KEY = 'inko.commentaryOpen';
 const readCommentaryOpen = () => { try { return window.localStorage.getItem(COMMENTARY_KEY) === '1'; } catch { return false; } };
 const CommentaryToggle = ({ report }) => {
   const [open, setOpen] = useState(readCommentaryOpen);
   const parts = useMemo(() => getCommentary(report), [report]);
-  const trendParts = useMemo(() => getTrendCommentary(report), [report]);
   const toggle = () => {
     const next = !open;
     setOpen(next);
@@ -169,9 +120,9 @@ const CommentaryToggle = ({ report }) => {
     <div className={`total-commentary${open ? ' is-open' : ''}`}>
       <button type="button" className="text-link" onClick={toggle} aria-expanded={open} aria-controls="total-commentary-text">{open ? '해설 접기' : '해설 보기'}<Icon name="chevronDown" size={16} strokeWidth={2.2} /></button>
       <div className="total-commentary-body" id="total-commentary-text"><div>
-        {(report.budget || !report.isPast) && <BudgetCalc isPast={report.isPast} budget={report.budget?.amount || 0} spent={report.spent} fixed={report.plannedFixed} left={getBudgetLeft(report)} />}
+        <BudgetCalc report={report} />
         <Commentary parts={parts} />
-        {trendParts.length > 0 && <div className="total-trend-commentary"><h3>전망</h3><Commentary parts={trendParts} /></div>}
+        <BudgetOutlook report={report} />
       </div></div>
     </div>
   );
@@ -202,8 +153,6 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
     partner && { id: partner.id, name: partner.nickname, tone: 'partner' },
   ].filter(Boolean), [me, partner, userId]);
   const budgetPeople = useMemo(() => getBudgetPeople({ report, members: budgetMembers, expenses, plannedExpenses: allPlanned }), [report, budgetMembers, expenses, allPlanned]);
-  // 혼자 쓰면 총액 카드의 예산 줄과 같은 숫자라 각자 칸에는 넣지 않아요.
-  const personLeft = (tone) => (partner ? budgetPeople.find((person) => person.tone === tone)?.left : null);
   const insights = useMemo(() => getMonthInsights(expenses, month), [expenses, month, today]); // eslint-disable-line react-hooks/exhaustive-deps
   const recordAge = useMemo(() => ({
     me: getDaysSinceLastRecord(expenses, 'me'),
@@ -229,6 +178,16 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
   const minePercent = stats.total ? Math.round((meAmount / stats.total) * 100) : 0;
   // 탈퇴한 사람이 남긴 기록(people.gone)은 누구의 몫에도 넣지 않아요.
   const partnerPercent = !stats.total ? 0 : stats.people.gone ? Math.round((partnerAmount / stats.total) * 100) : 100 - minePercent;
+  // 각자 칸과 한 달 시트 맨 위 카드에 같은 값으로 써요. 혼자 쓰면 총액 카드의 예산 줄과 같은 숫자라 남은 돈은 넣지 않아요.
+  const cardOf = (tone, name, amount, percent) => ({
+    name, amount, shares: [{ tone, percent }],
+    left: partner ? budgetPeople.find((person) => person.tone === tone)?.left : null,
+    days: recordAge[tone], todayAmount: getPersonDayTotal(expenses, tone, today),
+  });
+  const spendCards = {
+    me: cardOf('me', me?.nickname || '나', meAmount, minePercent),
+    partner: partner ? cardOf('partner', partner.nickname, partnerAmount, partnerPercent) : null,
+  };
   // 나갈 예정: 다음 달 미리 보기용(plannedExpenses)과 이번 달 남은 반복일(remaining). 달력은 둘 다 흐리게 보여줘요.
   const plannedExpenses = allPlanned.filter((expense) => isFutureMonth(expense.date.slice(0, 7)));
   const remaining = allPlanned.filter((expense) => expense.date.startsWith(getCurrentMonth()));
@@ -322,8 +281,6 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
   const recentRef = useRevealOnScroll([listedKey]);
   const revealClass = (inView) => `chart-reveal${inView ? ' is-inview' : ''}`;
 
-  const myName = me?.nickname || '나';
-  const partnerName = partner?.nickname || '상대방';
 
   return (
     <AppShell household={household} me={me} partner={partner} onAddExpense={onAddExpense}>
@@ -365,19 +322,11 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
           <BudgetLine report={report} onOpen={() => setMonthTab('all')} onSet={() => setBudgetEditOpen(true)} />
           <div className="total-split">
             <button type="button" className="total-person is-mine" onClick={() => setMonthTab('me')} aria-haspopup="dialog">
-              <span className="total-person-name"><i />{myName}<Icon name="chevronRight" size={14} strokeWidth={2.2} /></span>
-              <span className={`total-person-amount${meAmount >= LONG_AMOUNT ? ' is-long' : ''}`}><Odometer key={`${month}-me-${meAmount}`} value={meAmount} /><small>원</small><b className="total-person-percent"><Odometer key={`${month}-me-p-${minePercent}`} value={minePercent} />%</b></span>
-              <span className="total-person-bar" aria-hidden="true"><span key={`${month}-${minePercent}`} style={{ width: `${minePercent}%` }} /></span>
-              <PersonLeft left={personLeft('me')} />
-              <RecordAge days={recordAge.me} todayAmount={getPersonDayTotal(expenses, 'me', today)} />
+              <SpendCard {...spendCards.me} rollKey={month} linked />
             </button>
             {partner ? (
               <button type="button" className="total-person is-partner" onClick={() => setMonthTab('partner')} aria-haspopup="dialog">
-                <span className="total-person-name"><i />{partnerName}<Icon name="chevronRight" size={14} strokeWidth={2.2} /></span>
-                <span className={`total-person-amount${partnerAmount >= LONG_AMOUNT ? ' is-long' : ''}`}><Odometer key={`${month}-partner-${partnerAmount}`} value={partnerAmount} /><small>원</small><b className="total-person-percent"><Odometer key={`${month}-partner-p-${partnerPercent}`} value={partnerPercent} />%</b></span>
-                <span className="total-person-bar" aria-hidden="true"><span key={`${month}-${partnerPercent}`} style={{ width: `${partnerPercent}%` }} /></span>
-                <PersonLeft left={personLeft('partner')} />
-                <RecordAge days={recordAge.partner} todayAmount={getPersonDayTotal(expenses, 'partner', today)} />
+                <SpendCard {...spendCards.partner} rollKey={month} linked />
               </button>
             ) : (
               <Link className="total-person is-invite" to="/settings">
@@ -461,7 +410,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
         )}
         </div>
       </div>
-      {monthTab && <MonthSheet report={report} people={budgetPeople} initialTab={monthTab} expenses={expenses} plannedExpenses={allPlanned} onEditBudget={() => setBudgetEditOpen(true)} onClose={() => setMonthTab(null)} />}
+      {monthTab && <MonthSheet report={report} people={budgetPeople} cards={spendCards} initialTab={monthTab} expenses={expenses} plannedExpenses={allPlanned} onEditBudget={() => setBudgetEditOpen(true)} onClose={() => setMonthTab(null)} />}
       {openCategory && <CategorySheet categoryId={openCategory.id} month={openCategory.month} expenses={expenses} onClose={() => setOpenCategory(null)} />}
       {anniversaryOpen && <AnniversarySheet title={isCurrentMonth ? '다가오는 기념일' : `${Number(month.slice(5))}월 기념일`} occurrences={sheetOccurrences} today={today} spending={spending} onClose={() => setAnniversaryOpen(false)} />}
       {fixedOpen && <FixedExpenseSheet month={getCurrentMonth()} done={fixedDone} upcoming={remaining} onClose={() => setFixedOpen(false)} />}

@@ -4,8 +4,8 @@ import BottomSheet from '../common/BottomSheet.jsx';
 import Icon from '../layout/Icon.jsx';
 import ExpenseDayList from '../expense/ExpenseDayList.jsx';
 import FixedExpenseSheet from '../expense/FixedExpenseSheet.jsx';
-import BudgetCalc from './BudgetCalc.jsx';
-import BudgetOutlook from './BudgetOutlook.jsx';
+import BudgetNote from './BudgetNote.jsx';
+import SpendCard from './SpendCard.jsx';
 import useSlidingPill from '../../hooks/useSlidingPill.js';
 import { categories } from '../../constants/categories.js';
 import { formatWon } from '../../utils/currency.js';
@@ -14,9 +14,9 @@ import { getBudgetLeft } from '../../utils/report.js';
 
 const LIST_LIMIT = 5;
 
-// 탭 하나의 내용. 세 탭 모두 같은 순서: 계산 → 지출 목록(최근 5건 + 더 보기) → 카테고리별 → '지출 내역에서 보기'.
-// person이 없으면 합쳐서(탈퇴한 사람이 남긴 기록까지, 대시보드 총액과 같은 숫자)이고 맨 아래에 전망·계산 안내가 붙어요.
-const MonthView = ({ report, person, expenses, plannedExpenses, onEditBudget, onOpenFixed, onOpenExpenses }) => {
+// 탭 하나의 내용. 세 탭 모두 같은 순서: 쓴 돈 카드(대시보드 각자 칸과 같은 모양 + 예산 부가 설명) → 지출 목록(최근 5건 + 더 보기) → 카테고리별 → '지출 내역에서 보기'.
+// person이 없으면 합쳐서(탈퇴한 사람이 남긴 기록까지, 대시보드 총액과 같은 숫자)예요.
+const MonthView = ({ report, person, card, expenses, plannedExpenses, onEditBudget, onOpenFixed, onOpenExpenses }) => {
   const { month, isPast } = report;
   const inView = (expense) => expense.date.startsWith(month) && (!person || expense.userId === person.id);
   const rows = useMemo(() => expenses.filter(inView).sort(byNewest), [expenses, person?.id, month]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -30,21 +30,12 @@ const MonthView = ({ report, person, expenses, plannedExpenses, onEditBudget, on
     .filter((category) => category.amount)
     .sort((a, b) => b.amount - a.amount);
   const numbers = person || { budget: report.budget?.amount || 0, spent: report.spent, fixed: report.plannedFixed, left: getBudgetLeft(report) };
-  const editLabel = numbers.budget ? '바꾸기' : '정하기';
 
   return (
     <div className="month-sheet-body">
-      <div className="month-view-calc">
-        <BudgetCalc
-          isPast={isPast}
-          budget={numbers.budget}
-          spent={numbers.spent}
-          fixed={numbers.fixed}
-          left={numbers.left}
-          emptyBudget={isPast ? '없음' : '아직 안 정했어요'}
-          budgetAction={onEditBudget && <button type="button" className="text-link pill-link" onClick={onEditBudget} aria-haspopup="dialog" aria-label={`내 지출 예산 ${editLabel}`}>{editLabel}</button>}
-          onOpenFixed={upcoming.length ? () => onOpenFixed(upcoming) : undefined}
-        />
+      <div className={`total-person month-view-card${person ? ` is-${person.tone === 'me' ? 'mine' : 'partner'}` : ' is-all'}`}>
+        <SpendCard {...card} rollKey={month} />
+        <BudgetNote isPast={isPast} {...numbers} fixedCount={upcoming.length} onEditBudget={onEditBudget} onOpenFixed={() => onOpenFixed(upcoming)} />
       </div>
       <section className="fixed-sheet-group category-sheet-list">
         <h3><span>지출 목록 <small>{rows.length}건</small></span></h3>
@@ -71,15 +62,14 @@ const MonthView = ({ report, person, expenses, plannedExpenses, onEditBudget, on
       <button type="button" className="text-link category-sheet-more" onClick={onOpenExpenses}>
         지출 내역에서 보기<Icon name="chevronRight" size={14} strokeWidth={2.2} />
       </button>
-      {!person && <BudgetOutlook report={report} />}
     </div>
   );
 };
 
 // 한 달 시트(DESIGN.md 3.26, 12/23 사용자 '공통 UI로 합쳐서 | 리촤드 | 짝꿍 탭'): 대시보드의 예산 줄은 '합쳐서', 각자 칸은 그 사람 탭으로 열려요.
 // 지출은 보기만 하고, 예산은 이번 달 내 탭에서만 바꿔요(각자 자기 예산만). 혼자 쓰면 탭 없이 하나만 보이고 거기서 바꿔요.
-// people: getBudgetPeople(나 먼저). initialTab: 'all' | 'me' | 'partner'
-const MonthSheet = ({ report, people, initialTab = 'all', expenses, plannedExpenses = [], onEditBudget, onClose }) => {
+// people: getBudgetPeople(나 먼저). cards: 대시보드 각자 칸의 값 { me, partner }. initialTab: 'all' | 'me' | 'partner'
+const MonthSheet = ({ report, people, cards, initialTab = 'all', expenses, plannedExpenses = [], onEditBudget, onClose }) => {
   const navigate = useNavigate();
   const [tab, setTab] = useState(initialTab);
   const [fixedRows, setFixedRows] = useState(null);
@@ -88,6 +78,17 @@ const MonthSheet = ({ report, people, initialTab = 'all', expenses, plannedExpen
   const person = hasTabs ? people.find((item) => item.tone === tab) : undefined;
   const current = person ? person.tone : 'all';
   const canEdit = !report.isPast && (person ? person.tone === 'me' : !hasTabs);
+  // 합쳐서 카드: 쓴 돈은 대시보드 총액, 막대는 두 사람 몫을 나눠 칠해요.
+  const members = [cards.me, cards.partner].filter(Boolean);
+  const recordDays = members.map((item) => item.days).filter((days) => days !== null);
+  const card = person ? cards[person.tone] : {
+    name: '함께 쓴 돈',
+    amount: report.spent,
+    shares: members.flatMap((item) => item.shares),
+    left: getBudgetLeft(report),
+    days: recordDays.length ? Math.min(...recordDays) : null,
+    todayAmount: members.reduce((sum, item) => sum + item.todayAmount, 0),
+  };
   const { containerRef, pillRef } = useSlidingPill({ target: '.is-active', deps: [current, hasTabs] });
 
   return (
@@ -114,6 +115,7 @@ const MonthSheet = ({ report, people, initialTab = 'all', expenses, plannedExpen
               key={current}
               report={report}
               person={person}
+              card={card}
               expenses={expenses}
               plannedExpenses={plannedExpenses}
               onEditBudget={canEdit ? onEditBudget : undefined}

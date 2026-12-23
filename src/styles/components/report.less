@@ -1,10 +1,3 @@
-// 한 달 시트의 전망 칸(DESIGN.md 3.26)
-.report-section { margin-top: var(--space-5); padding: var(--card-pad); border-radius: var(--radius-lg); background: var(--color-surface-muted); }
-// 절 제목: 제목 + 오른쪽으로 이어지는 가는 줄
-.report-section-title { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); color: var(--color-text-strong); font-size: var(--font-size-md); font-weight: var(--font-weight-bold);
-  &::after { content: ''; flex: 1 1 auto; height: 1px; margin-left: var(--space-1); background: var(--color-border); }
-}
-
 // 계산 표·전망 표
 .report-table { width: 100%; border-collapse: collapse; font-size: var(--font-size-md); .tnum();
   th, td { padding: var(--space-2) 0; border-top: 1px solid var(--color-border); vertical-align: top; }
@@ -29,18 +22,11 @@
   b { color: var(--color-text-strong); font-weight: var(--font-weight-bold); }
 }
 
-.report-footer { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-2) 0 var(--space-4); color: var(--color-text-muted); font-size: var(--font-size-xs); line-height: 1.6; word-break: keep-all; }
-
 // 예산 시트
 // 참고 문장(12/21 사용자): 지난달 쓴 돈·고정비·비고정비. 옅은 회색 칸.
 .budget-reference-text { margin: var(--space-4) 0 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--color-surface-muted); color: var(--color-text); font-size: var(--font-size-sm); line-height: 1.6; word-break: keep-all; b { color: var(--color-text-strong); font-weight: var(--font-weight-semibold); } }
 .budget-hint { margin-top: var(--space-2); color: var(--color-text-muted); font-size: var(--font-size-sm); }
 .budget-actions { display: flex; gap: var(--space-2); .button-secondary { flex: 0 0 auto; padding: 0 var(--space-5); } .button-primary { flex: 1 1 auto; } }
-
-// 추이(단순 참고용): 숫자는 보통 굵기·기본 글자색으로 낮춰요.
-.report-trend .report-table { font-size: var(--font-size-sm); td { color: var(--color-text); font-weight: var(--font-weight-medium); } }
-.report-trend-commentary { margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--color-border); font-size: var(--font-size-sm); }
-.report-trend-empty { margin: 0; color: var(--color-text-muted); font-size: var(--font-size-sm); line-height: 1.6; }
 
 // 지출 예산 시트: 두 사람 칸(이름 앞 색 점) + 합계 줄
 .budget-question { margin: 0 0 var(--space-3); font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); }
@@ -56,22 +42,22 @@
   b { grid-column: 2; grid-row: 2; font-size: var(--font-size-lg); font-weight: var(--font-weight-bold); color: var(--color-text-strong); .tnum(); }
   small { grid-column: 1; grid-row: 2; color: var(--color-text-muted); font-size: var(--font-size-sm); }
 }
-// 계산 줄의 '남은 고정 지출 ›': 누르면 남은 고정 지출 시트
-.calc-link { display: inline-flex; align-items: center; white-space: nowrap; gap: var(--space-1); padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
-  svg { opacity: .7; }
-}
-
 /* ── 한 달 시트(DESIGN.md 3.26): 합쳐서 | 나 | 상대방 탭 ── */
 .month-view-tabs.period-tabs { grid-template-columns: repeat(3, minmax(0, 1fr));
   button { display: flex; min-width: 0; align-items: center; justify-content: center; gap: var(--space-1); }
   span:not(.tab-pill) { .ellipsis(); }
   i { width: 8px; height: 8px; flex: 0 0 auto; border-radius: 50%; background: var(--color-me); &.is-partner { background: var(--color-partner); } }
 }
-// 계산: 회색 칸 안 표, 결과 줄만 크게
-.month-view-calc { padding: var(--space-2) var(--space-4); border-radius: var(--radius-md); background: var(--color-surface-muted);
-  .report-table { font-size: var(--font-size-sm); th, td { vertical-align: middle; } }
+// 쓴 돈 카드: 대시보드 각자 칸(.total-person)과 같은 모양, 폭만 넓게. 아래 1px 줄 뒤 부가 설명
+.month-view-card { padding: var(--space-4);
   .pill-link { background: var(--color-surface); } // 회색 칸 위라 흰 알약
+  &.is-all .total-person-name i { display: none; }
 }
-.budget-calc-label { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+.budget-note { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-1); padding-top: var(--space-3); border-top: 1px solid var(--color-border); color: var(--color-text); font-size: var(--font-size-sm); line-height: 1.6; word-break: keep-all;
+  p { margin: 0; }
+  b { color: var(--color-text-strong); font-weight: var(--font-weight-bold); .tnum(); &.is-left { color: var(--color-primary); } &.is-over { color: var(--color-danger); } }
+}
+.budget-note-line { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.budget-note-fixed { width: 100%; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; font: inherit; text-align: left; svg { flex: 0 0 auto; color: var(--color-text-muted); } }
 .month-view-categories { margin: 0; padding: 0; list-style: none; li { padding: var(--space-2) 0; } .category-track { margin-top: var(--space-2); } }
 .month-view-more { display: flex; width: 100%; align-items: center; justify-content: center; gap: var(--space-hair); padding: var(--space-3) 0 var(--space-1); }
