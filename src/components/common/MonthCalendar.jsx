@@ -33,7 +33,7 @@ const readCollapsed = () => {
 
 // 날짜 한 칸: (접힘이면 요일) · 숫자 · 기록한 사람 점(나 초록·상대방 분홍) · 그날 합계
 // 다음 달 미리 보기: 기록이 없는 날에 나갈 예정 고정 지출 합계(plannedTotals)를 흐리게 보여줘요. 고를 수는 없어요.
-// 가족 기념일(dayAnniversaries): 날짜 원 오른쪽 위에 작은 보라 하트, 읽기 이름에 기념일을 붙여요.
+// 가족 기념일(dayAnniversaries): 날짜 원 오른쪽 위에 작은 보라 점, 매년 챙기는 날만 있는 날은 빨간 점. 읽기 이름에 기념일을 붙여요.
 const DayCell = ({ date, today, thisWeek, selectedDate, dayTotals, dayPeople, plannedTotals, dayAnniversaries, onSelect, onDoubleSelect, showWeekday, outside }) => {
   const amount = dayTotals[date] || 0;
   const planned = amount ? 0 : plannedTotals[date] || 0;
@@ -50,8 +50,9 @@ const DayCell = ({ date, today, thisWeek, selectedDate, dayTotals, dayPeople, pl
   if (thisWeek) classes.push('is-this-week');
   if (outside) classes.push('is-outside');
   if (planned) classes.push('is-planned');
-  const anniversaryNames = dayAnniversaries[date];
-  if (anniversaryNames) classes.push('has-anniversary');
+  const marked = dayAnniversaries[date];
+  if (marked) classes.push('has-anniversary');
+  if (marked?.every((item) => item.holiday)) classes.push('is-holiday');
   const who = [people.me && '나', people.partner && '상대방'].filter(Boolean).join('·');
   return (
     <button
@@ -61,7 +62,7 @@ const DayCell = ({ date, today, thisWeek, selectedDate, dayTotals, dayPeople, pl
       data-date={date}
       disabled={outside}
       aria-pressed={date === selectedDate}
-      aria-label={`${Number(date.slice(5, 7))}월 ${day}일 ${WEEKDAYS[weekday]}요일${date === today ? ' 오늘' : ''}, ${amount ? `${formatCurrency(amount)}원${who ? ` (${who})` : ''}` : planned ? `고정 지출 ${formatCurrency(planned)}원 예정` : '지출 없음'}${anniversaryNames ? `, ${anniversaryNames.join(', ')}` : ''}`}
+      aria-label={`${Number(date.slice(5, 7))}월 ${day}일 ${WEEKDAYS[weekday]}요일${date === today ? ' 오늘' : ''}, ${amount ? `${formatCurrency(amount)}원${who ? ` (${who})` : ''}` : planned ? `고정 지출 ${formatCurrency(planned)}원 예정` : '지출 없음'}${marked ? `, ${marked.map((item) => item.name).join(', ')}` : ''}`}
       onClick={() => {
         const now = Date.now();
         const double = onDoubleSelect && lastTap.date === date && now - lastTap.time < DOUBLE_TAP_MS;
@@ -72,7 +73,7 @@ const DayCell = ({ date, today, thisWeek, selectedDate, dayTotals, dayPeople, pl
       }}
     >
       {showWeekday && <span className="calendar-weekday">{WEEKDAYS[weekday]}</span>}
-      <span className="calendar-date">{day}{anniversaryNames && <i className="calendar-anniversary" aria-hidden="true" />}</span>
+      <span className="calendar-date">{day}{marked && <i className="calendar-anniversary" aria-hidden="true" />}</span>
       <span className="calendar-people" aria-hidden="true">{people.me && <i className="is-me" />}{people.partner && <i className="is-partner" />}</span>
       <span className="calendar-amount">{amount > 0 ? formatDayAmount(amount) : planned > 0 ? formatDayAmount(planned) : ''}</span>
     </button>

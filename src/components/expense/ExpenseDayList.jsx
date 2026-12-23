@@ -5,6 +5,7 @@ import CategoryIcon from './CategoryIcon.jsx';
 import { getCategory } from '../../constants/categories.js';
 import { formatCurrency } from '../../utils/currency.js';
 import { formatDay, localToday } from '../../utils/month.js';
+import AnniversaryNames from '../anniversary/AnniversaryNames.jsx';
 import { addDays } from '../../utils/anniversary.js';
 import { collapseOut, flashHighlight, prefersReducedMotion } from '../../utils/motion.js';
 import { isUsingKeyboard } from '../../hooks/useFocusReturn.js';
@@ -70,7 +71,7 @@ const RecurringMark = ({ recurring, label, onStop }) => {
 // 본인 지출은 수정·삭제할 수 있어요. planned(이번 달 남은·다음 달 예정 고정 지출) 항목은 흐리게, 본인 것은 '수정·반복 끄기', 상대방 것은 ↻ 말풍선(끄기)만.
 // days: [[date, rows], ...] 보여줄 순서대로. flat이면 날짜 머리말 없이 rows를 그 순서대로 한 줄씩(날짜는 줄 안에). dayTotals: 날짜별 합계(없으면 rows 합계).
 // data-reveal: 감싼 쪽이 useRevealOnScroll로 화면에 들어올 때 차례로 떠오르게 해요(대시보드·지출 내역 공통).
-// dayNotes: 날짜별 가족 기념일 이름({ date: ['엄마 생신'] }), 머리말에 ' · 엄마 생신'으로 붙여요.
+// dayNotes: 날짜별 기념일({ date: [{ name: '엄마 생신', holiday: false }] }), 머리말에 ' · 엄마 생신'으로 붙여요.
 // highlightId: 방금 기록한 지출 id. 목록에 있으면 그 자리로 스크롤하고 옅은 초록으로 잠깐 빛나요(키보드로 쓰는 중이면 포커스도).
 // onOpenCategory(카테고리 id, 'YYYY-MM'): 있으면 왼쪽 카테고리 아이콘이 버튼이 되어 그 지출이 있는 달의 카테고리 상세 시트를 열어요.
 const ExpenseDayList = ({ days, dayTotals = {}, dayNotes = {}, showGaps = false, flat = false, highlightId = null, onEditExpense, onDeleteExpense, onStopRecurring, onOpenCategory }) => {
@@ -182,7 +183,7 @@ const ExpenseDayList = ({ days, dayTotals = {}, dayNotes = {}, showGaps = false,
             {gapLabel && <div className="history-gap" role="separator" data-reveal><b aria-hidden="true">...</b><span>{gapLabel}</span></div>}
             <div className="history-day" data-date={date}>
               <div className="history-date" data-reveal>
-                <h3>{heading.label}{heading.relative && <span> · {heading.relative}</span>}{dayNotes[date] && <span className="history-anniversary"> · {dayNotes[date].join(', ')}</span>}</h3>
+                <h3>{heading.label}{heading.relative && <span> · {heading.relative}</span>}<AnniversaryNames items={dayNotes[date]} /></h3>
                 <small>{formatCurrency(total)}원</small>
               </div>
               <div className="history-rows">
