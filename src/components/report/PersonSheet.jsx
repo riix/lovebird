@@ -6,17 +6,23 @@ import ExpenseDayList from '../expense/ExpenseDayList.jsx';
 import FixedExpenseSheet from '../expense/FixedExpenseSheet.jsx';
 import { categories } from '../../constants/categories.js';
 import { formatCurrency, formatWon } from '../../utils/currency.js';
-import { byNewest, groupExpensesByDate } from '../../utils/expenseStats.js';
+import { byNewest, getDayTotals, groupExpensesByDate } from '../../utils/expenseStats.js';
 import { signOf } from '../../utils/report.js';
 
+const LIST_LIMIT = 5;
+
 // 한 사람의 한 달 시트(DESIGN.md 3.26): 대시보드 각자 칸을 누르면 열려요. 보기만 해요.
-// 위: 쓴 돈·예산에서 남은 돈. 스크롤 영역: 남은 고정 지출(누르면 그 사람 것만 시트) → 카테고리별 → 날짜별 지출 → '지출 내역에서 보기'.
+// 위: 쓴 돈·예산에서 남은 돈. 스크롤 영역: 남은 고정 지출(누르면 그 사람 것만 시트) → 날짜별 지출(최근 5건 + 더 보기) → 카테고리별 → '지출 내역에서 보기'.
 // person: getBudgetPeople의 한 사람({ id, name, tone, spent, fixed, left })
 const PersonSheet = ({ person, month, expenses, plannedExpenses = [], onClose }) => {
   const navigate = useNavigate();
   const [fixedOpen, setFixedOpen] = useState(false);
   const isMine = (expense) => expense.userId === person.id && expense.date.startsWith(month);
   const rows = useMemo(() => expenses.filter(isMine).sort(byNewest), [expenses, person.id, month]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 목록이 길어도 카테고리별이 금방 보이게 최근 5건만 먼저(날짜 머리말 합계는 그날 전체)
+  const [showAll, setShowAll] = useState(false);
+  const shownRows = showAll ? rows : rows.slice(0, LIST_LIMIT);
+  const { dayTotals } = useMemo(() => getDayTotals(rows), [rows]);
   const upcoming = useMemo(() => plannedExpenses.filter(isMine), [plannedExpenses, person.id, month]); // eslint-disable-line react-hooks/exhaustive-deps
   const categoryRows = categories
     .map((category) => ({ ...category, amount: rows.reduce((sum, row) => sum + (row.category === category.id ? row.amount : 0), 0) }))
@@ -48,6 +54,15 @@ const PersonSheet = ({ person, month, expenses, plannedExpenses = [], onClose })
                   <Icon name="chevronRight" size={16} strokeWidth={2.2} />
                 </button>
               )}
+              <section className="fixed-sheet-group category-sheet-list">
+                <h3><span>지출 목록 <small>{rows.length}건</small></span></h3>
+                {rows.length
+                  ? <ExpenseDayList days={Object.entries(groupExpensesByDate(shownRows))} dayTotals={dayTotals} />
+                  : <p className="dashboard-empty">{monthName}에는 적은 지출이 없어요.</p>}
+                {rows.length > shownRows.length && (
+                  <button type="button" className="text-link person-more" onClick={() => setShowAll(true)}>{rows.length - shownRows.length}건 더 보기<Icon name="chevronDown" size={16} strokeWidth={2.2} /></button>
+                )}
+              </section>
               {categoryRows.length > 0 && (
                 <section className="fixed-sheet-group">
                   <h3><span>카테고리별</span></h3>
@@ -61,12 +76,6 @@ const PersonSheet = ({ person, month, expenses, plannedExpenses = [], onClose })
                   </ul>
                 </section>
               )}
-              <section className="fixed-sheet-group category-sheet-list">
-                <h3><span>지출 목록 <small>{rows.length}건</small></span></h3>
-                {rows.length
-                  ? <ExpenseDayList days={Object.entries(groupExpensesByDate(rows))} />
-                  : <p className="dashboard-empty">{monthName}에는 적은 지출이 없어요.</p>}
-              </section>
               <button type="button" className="text-link category-sheet-more" onClick={() => close(() => navigate(`/expenses?person=${person.tone}&month=${month}`))}>
                 지출 내역에서 보기<Icon name="chevronRight" size={14} strokeWidth={2.2} />
               </button>
