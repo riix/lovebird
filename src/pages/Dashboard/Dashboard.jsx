@@ -8,10 +8,11 @@ import { formatCurrency, formatWon, formatWonShort, formatWonApprox } from '../.
 import { byNewest, getDayTotals, groupExpensesByDate, getExpenseStats, getCategoryComparison, getDaysSinceLastRecord, getMonthInsights, getPersonDayTotal } from '../../utils/expenseStats.js';
 import { prefersReducedMotion } from '../../utils/motion.js';
 import { getCurrentMonth, formatShortMonth, getMonthOptions, getDataDateRange, getExpenseDateRange, getNextMonth, isFutureMonth, localToday, WEEKDAYS } from '../../utils/month.js';
-import { getBudgetFor, getBudgetLeft, getBudgetPeople, getBudgetReference, getCommentary, getMonthReport, signOf } from '../../utils/report.js';
+import { getBudgetFor, getBudgetLeft, getBudgetPeople, getBudgetReference, getCommentary, getMonthReport, getTrendCommentary, signOf } from '../../utils/report.js';
 import BudgetSheet from '../../components/report/BudgetSheet.jsx';
 import BudgetDetailSheet from '../../components/report/BudgetDetailSheet.jsx';
 import PersonSheet from '../../components/report/PersonSheet.jsx';
+import BudgetCalc from '../../components/report/BudgetCalc.jsx';
 import Commentary from '../../components/report/Commentary.jsx';
 import FixedExpenseSheet from '../../components/expense/FixedExpenseSheet.jsx';
 import CategorySheet from '../../components/expense/CategorySheet.jsx';
@@ -123,8 +124,9 @@ const NextFixed = ({ next, count, onOpen }) => (
 );
 
 // 총액 카드의 예산 줄(DESIGN.md 3.25): 막대(쓴 돈 진하게, 이번 달 남은 고정 지출 옅게) + '예산에서 남은 돈 +2,788,330원 ›'. 누르면 지출 예산 시트.
+// 이번 달은 이름 옆 '바꾸기'(내 예산을 아직 안 적었으면 '정하기')로 바로 예산 적는 시트(12/23 사용자).
 // 예산이 없으면 이번 달만 '이번 달 예산 정하기'(바로 적는 시트), 지난달은 아무것도 안 보여요.
-const BudgetLine = ({ report, onOpen, onSet }) => {
+const BudgetLine = ({ report, hasMine, onOpen, onSet }) => {
   const { budget } = report;
   if (!budget) {
     if (report.isPast) return null;
@@ -134,17 +136,21 @@ const BudgetLine = ({ report, onOpen, onSet }) => {
   const over = left < 0;
   const share = (amount) => `${Math.min(100, (amount / budget.amount) * 100)}%`;
   return (
-    <button type="button" className={`total-budget${over ? ' is-over' : ''}`} onClick={onOpen} aria-haspopup="dialog">
+    <div className={`total-budget${over ? ' is-over' : ''}`}>
       <span className="total-budget-bar" aria-hidden="true">
         <i className="is-committed" style={{ width: share(report.committed) }} />
         <i style={{ width: share(report.spent) }} />
       </span>
-      <span className="total-budget-text">
-        <span>{over ? '예산을 넘은 돈' : '예산에서 남은 돈'}</span>
-        <b>{signOf(left)}{formatWon(Math.abs(left))}</b>
-        <Icon name="chevronRight" size={16} strokeWidth={2.2} />
-      </span>
-    </button>
+      <div className="total-budget-text">
+        <span id="total-budget-label">{over ? '예산을 넘은 돈' : '예산에서 남은 돈'}</span>
+        {!report.isPast && <button type="button" className="text-link pill-link total-budget-edit" onClick={onSet} aria-haspopup="dialog" aria-label={hasMine ? '내 지출 예산 바꾸기' : '내 지출 예산 정하기'}>{hasMine ? '바꾸기' : '정하기'}</button>}
+        {/* 누르는 칸은 '바꾸기'를 뺀 줄 전체(막대 포함) */}
+        <button type="button" className="total-budget-open" onClick={onOpen} aria-haspopup="dialog" aria-describedby="total-budget-label">
+          <b>{signOf(left)}{formatWon(Math.abs(left))}</b>
+          <Icon name="chevronRight" size={16} strokeWidth={2.2} />
+        </button>
+      </div>
+    </div>
   );
 };
 // 각자 칸의 남은 돈(12/23 사용자: 비율은 그대로 두고 한 줄 더하기). 예산을 안 적은 사람은 줄이 없어요.
@@ -152,12 +158,13 @@ const PersonLeft = ({ left }) => (left === null || left === undefined ? null : (
   <span className={`total-person-left${left < 0 ? ' is-over' : ''}`}>{left < 0 ? '넘은 돈' : '남은 돈'} <b>{signOf(left)}{formatWonApprox(Math.abs(left))}</b></span>
 ));
 
-// 각자 칸 아래 '해설 보기 ⌄'(12/23 사용자 '토글로'): 지출 예산 시트의 해설과 같은 문장. 접힘이 기본이고, 펼쳐 둔 경우만 기기에 저장해요.
+// 각자 칸 아래 '해설 보기 ⌄'(12/23 사용자 '토글로'): 펼치면 두 사람을 합친 계산 → 지출 예산 시트의 해설과 같은 문장 → '전망' 문장을 따로(12/23 사용자 '전망도 포함'. 지난달처럼 전망이 없으면 해설만). 접힘이 기본이고, 펼쳐 둔 경우만 기기에 저장해요.
 const COMMENTARY_KEY = 'inko.commentaryOpen';
 const readCommentaryOpen = () => { try { return window.localStorage.getItem(COMMENTARY_KEY) === '1'; } catch { return false; } };
 const CommentaryToggle = ({ report }) => {
   const [open, setOpen] = useState(readCommentaryOpen);
   const parts = useMemo(() => getCommentary(report), [report]);
+  const trendParts = useMemo(() => getTrendCommentary(report), [report]);
   const toggle = () => {
     const next = !open;
     setOpen(next);
@@ -166,7 +173,11 @@ const CommentaryToggle = ({ report }) => {
   return (
     <div className={`total-commentary${open ? ' is-open' : ''}`}>
       <button type="button" className="text-link" onClick={toggle} aria-expanded={open} aria-controls="total-commentary-text">{open ? '해설 접기' : '해설 보기'}<Icon name="chevronDown" size={16} strokeWidth={2.2} /></button>
-      <div className="total-commentary-body" id="total-commentary-text"><div><Commentary parts={parts} /></div></div>
+      <div className="total-commentary-body" id="total-commentary-text"><div>
+        <BudgetCalc report={report} />
+        <Commentary parts={parts} />
+        {trendParts.length > 0 && <div className="total-trend-commentary"><h3>전망</h3><Commentary parts={trendParts} /></div>}
+      </div></div>
     </div>
   );
 };
@@ -358,7 +369,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
           </div>
           {isCurrentMonth && remaining.length > 0 && <NextFixed next={remaining[0]} count={remaining.length} onOpen={() => setFixedOpen(true)} />}
           <SummaryTicker key={month} lines={summaryLines} />
-          <BudgetLine report={report} onOpen={() => setBudgetDetailOpen(true)} onSet={() => setBudgetEditOpen(true)} />
+          <BudgetLine report={report} hasMine={Boolean(budgetPeople.find((person) => person.tone === 'me')?.budget)} onOpen={() => setBudgetDetailOpen(true)} onSet={() => setBudgetEditOpen(true)} />
           <div className="total-split">
             <button type="button" className="total-person is-mine" onClick={() => setOpenPerson('me')} aria-haspopup="dialog">
               <span className="total-person-name"><i />{myName}<Icon name="chevronRight" size={14} strokeWidth={2.2} /></span>
