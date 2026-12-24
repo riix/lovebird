@@ -15,7 +15,8 @@ const CALENDAR_OPTIONS = [{ value: 'solar', label: '양력' }, { value: 'lunar',
 const MONTHS = Array.from({ length: 12 }, (_, index) => index + 1);
 // 연도 칸이 무엇을 묻는지: 종류마다 달라요.
 const YEAR_LABELS = { birthday: '태어난 해', wedding: '결혼한 해', memorial: '돌아가신 해', other: '시작한 해' };
-const COUNT_EXAMPLES = { birthday: '몇 번째 생일', wedding: '몇 주년', memorial: '몇 주기', other: '몇 주년' };
+// 연도를 적으면 몇 번째인지 보여주는 종류만(결혼기념일·기타는 디데이만)
+const COUNT_EXAMPLES = { birthday: '몇 번째 생일', memorial: '몇 주기' };
 
 // 기념일 등록·수정 창(설정). 이름·종류·양력/음력·연도(선택)·월일·예상 금액(선택). 수정이면 아래에 지우기.
 const AnniversaryEditSheet = ({ anniversary, onSave, onDelete, onClose }) => {
@@ -38,7 +39,7 @@ const AnniversaryEditSheet = ({ anniversary, onSave, onDelete, onClose }) => {
   const yearValid = !year || (Number(year) >= START_YEAR_MIN && Number(year) <= thisYear);
   const startYear = year && yearValid ? Number(year) : null;
 
-  // 다음에 돌아오는 날(양력): '다음은 12월 27일(일)이에요 · 10주년'
+  // 다음에 돌아오는 날(양력): '다음은 12월 27일(일)이에요 · 70번째 생신'
   const next = useMemo(() => {
     const today = localToday();
     const [first] = getOccurrences([{ id: 'preview', name, kind, startYear, month, day: safeDay, isLunar }], today, addDays(today, 400), { holidays: false });
@@ -68,7 +69,7 @@ const AnniversaryEditSheet = ({ anniversary, onSave, onDelete, onClose }) => {
   };
 
   return (
-    <BottomSheet className="expense-sheet anniversary-edit-sheet" labelledBy="anniversary-edit-title" dismissible={!dirty} onClose={onClose}>
+    <BottomSheet className="expense-sheet anniversary-edit-sheet is-narrow" labelledBy="anniversary-edit-title" dismissible={!dirty} onClose={onClose}>
       {(close) => (
         <>
           <div className="sheet-heading">
@@ -107,9 +108,9 @@ const AnniversaryEditSheet = ({ anniversary, onSave, onDelete, onClose }) => {
               <p className="repeat-hint" id="anniversary-year-hint">
                 {isLunar && startDate
                   ? `양력으로는 ${startDate.slice(0, 4)}년 ${formatMonthDay(startDate)}이에요`
-                  : !startYear && `${YEAR_LABELS[kind]}를 적으면 ${COUNT_EXAMPLES[kind]}인지도 보여드려요`}
+                  : !startYear && COUNT_EXAMPLES[kind] && `${YEAR_LABELS[kind]}를 적으면 ${COUNT_EXAMPLES[kind]}인지도 보여드려요`}
               </p>
-              <AmountField ref={amountRef} operatorsBeside className="anniversary-amount" id="anniversary-amount" label={<>예상 지출 <span>선택</span></>} value={amount} onChange={setAmount} hint="그 달에 미리 알려드려요. 쓴 돈 합계에는 넣지 않아요." />
+              <AmountField ref={amountRef} className="anniversary-amount" id="anniversary-amount" label={<>예상 지출 <span>선택</span></>} value={amount} onChange={setAmount} hint="그 달에 미리 알려드려요. 쓴 돈 합계에는 넣지 않아요." />
               {error && <p className="form-error" role="alert">{error}</p>}
               <div className="expense-sheet-actions anniversary-actions">
                 {anniversary && <button type="button" className="button-secondary" onClick={() => setConfirmDelete(true)} disabled={saving}>지우기</button>}

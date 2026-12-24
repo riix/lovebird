@@ -555,7 +555,7 @@ const App = () => {
         <Route path="/tools" element={<Tools household={household} me={me} partner={partner} />} />
         <Route path="/tools/calculator" element={<Calculator household={household} me={me} partner={partner} onRecordAmount={(amount) => openNewExpense(null, amount)} />} />
         <Route path="/tools/split" element={<Split household={household} me={me} partner={partner} onRecordAmount={(amount, memo) => openNewExpense(null, amount, memo)} />} />
-        <Route path="/tools/ladder" element={<Ladder household={household} me={me} partner={partner} onRecordResult={(memo) => openNewExpense(null, null, memo)} />} />
+        <Route path="/tools/ladder" element={<Ladder household={household} me={me} partner={partner} onNotify={notify} onRecordResult={(memo) => openNewExpense(null, null, memo)} />} />
         <Route
           path="/settings"
           element={(

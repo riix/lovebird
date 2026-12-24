@@ -14,6 +14,7 @@ export const saveTickerLines = (count) => {
 };
 
 // 대시보드 뉴스티커(DESIGN.md 3.31): 그달 이야기를 한 줄씩 아래→위로 밀어 올려요. 누르면 문구를 고르는 시트.
+// onOpen이 없으면 시트 맨 위 미리보기: 똑같이 돌지만 누를 수 없고, 화면 읽기는 건너뛰어요(바로 아래 목록에 같은 문장이 있어요).
 // lines: [{ key, node }], count: 한 번에 보이는 줄 수. 줄이 count 이하이거나 모션 줄이기면 돌지 않아요.
 const NewsTicker = ({ lines, count: picked, label, onOpen }) => {
   const count = lines.length > 1 ? picked : 1; // 문구가 하나뿐이면 3줄씩이어도 1줄씩 모습(긴 문구가 잘리지 않고 두 줄까지)
@@ -36,10 +37,10 @@ const NewsTicker = ({ lines, count: picked, label, onOpen }) => {
   const shown = rolls
     ? Array.from({ length: count + (step ? 1 : 0) }, (_, index) => first + index)
     : lines.slice(0, count).map((_, index) => index);
-  return (
-    <button type="button" className={`news-ticker${count > 1 ? ' is-multi' : ''}`} onClick={onOpen} aria-haspopup="dialog" onPointerEnter={(event) => setHovered(event.pointerType === 'mouse')} onPointerLeave={() => setHovered(false)} onFocus={() => setFocused(isUsingKeyboard())} onBlur={() => setFocused(false)}>
-      {/* 화면 읽기: 도는 줄 대신 첫 문구만 읽어요 */}
-      <span className="sr-only">{label}, {lines.length}가지. {lines[0].node}</span>
+  const className = `news-ticker${count > 1 ? ' is-multi' : ''}`;
+  const hover = { onPointerEnter: (event) => setHovered(event.pointerType === 'mouse'), onPointerLeave: () => setHovered(false) };
+  const rolling = (
+    <>
       <span className="news-mark" aria-hidden="true"><Icon name="megaphone" size={18} strokeWidth={1.8} /></span>
       <span className="news-window" aria-hidden="true" style={{ '--news-count': Math.min(count, lines.length) }}>
         <span key={step} className={`news-track${rolls && step ? ' is-rolling' : ''}`}>
@@ -51,6 +52,14 @@ const NewsTicker = ({ lines, count: picked, label, onOpen }) => {
           })}
         </span>
       </span>
+    </>
+  );
+  if (!onOpen) return <div className={`${className} is-preview`} aria-hidden="true" {...hover}>{rolling}</div>;
+  return (
+    <button type="button" className={className} onClick={onOpen} aria-haspopup="dialog" {...hover} onFocus={() => setFocused(isUsingKeyboard())} onBlur={() => setFocused(false)}>
+      {/* 화면 읽기: 도는 줄 대신 첫 문구만 읽어요 */}
+      <span className="sr-only">{label}, {lines.length}가지. {lines[0].node}</span>
+      {rolling}
       <Icon name="chevronRight" size={16} strokeWidth={2.2} />
     </button>
   );

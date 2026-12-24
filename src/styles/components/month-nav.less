@@ -55,6 +55,19 @@
   }
 }
 
+// PC용 시트 크기(DESIGN.md 3.14): 좁게 is-narrow, 보통은 그대로, 넓게 is-wide. is-fit은 높이를 내용만큼.
+// 넓은 시트(is-wide): PC(1200px 이상)에서만 넓어지고 본문이 좌우 두 칸(.sheet-col). 그보다 좁으면 칸 상자가 없는 것처럼 한 줄로 쌓여요.
+.sheet-col { display: contents; }
+@media @split-up {
+  .month-sheet.is-wide { width: min(100%, var(--sheet-width-wide));
+    .month-sheet-body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; column-gap: var(--space-8); }
+    .sheet-col { display: block; min-width: 0; }
+    .sheet-col.is-pinned { position: sticky; top: 0; align-self: start; } // 오른쪽 목록을 내려도 왼쪽은 그 자리에(3.11의 왼쪽 칸 고정과 같은 생각)
+  }
+  .month-sheet.is-narrow { width: min(100%, var(--sheet-width-narrow)); }
+  .month-sheet.is-fit { height: auto; max-height: min(90dvh, calc(100% - var(--space-6))); }
+}
+
 // 월 선택: 왼쪽 연도, 오른쪽 그 해의 달
 .month-sheet-year { display: grid; grid-template-columns: 72px 1fr; align-items: start;
   & + & { margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--color-border); }

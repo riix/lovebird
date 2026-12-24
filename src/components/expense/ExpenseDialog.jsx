@@ -5,12 +5,11 @@ import BottomSheet from '../common/BottomSheet.jsx';
 import Icon from '../layout/Icon.jsx';
 import CategoryIcon from './CategoryIcon.jsx';
 import PasteExpenses from './PasteExpenses.jsx';
-import { createKoreanMatcher } from '../../utils/hangul.js';
-import { getCurrentMonth, getExpenseDateRange, lastDayOf, localToday } from '../../utils/month.js';
+import { createKoreanMatcher, withJosa } from '../../utils/hangul.js';
+import { getExpenseDateRange, lastDayOf, localToday } from '../../utils/month.js';
 import { friendlyMessage } from '../../utils/errors.js';
 import { tip } from '../../utils/tooltip.js';
-import { formatAmountField, formatWon, formatWonApprox } from '../../utils/currency.js';
-import { getSavableTotal } from '../../utils/expenseStats.js';
+import { formatAmountField, formatWon } from '../../utils/currency.js';
 import { getPasteReason, markRecorded, parsePastedExpenses } from '../../utils/pasteExpense.js';
 import { evaluateAmount, getAmountError } from '../../utils/amountExpression.js';
 
@@ -194,13 +193,9 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
     repeatHint = '다음 달부터 자동 기록하지 않아요. 이미 기록된 지출은 남아요';
   }
 
-  // '카테고리' 제목 옆 안내(DESIGN.md 3.34): 고른 날짜의 달에 두 사람이 쓴 금액. 매달 반복은 정해진 돈이라 안내하지 않아요.
-  let savableHint = '';
-  if (isSavableCategory(category) && !repeat && !planned && !expense?.recurringId) {
-    const month = date ? date.slice(0, 7) : getCurrentMonth();
-    const total = getSavableTotal(history, month);
-    savableHint = SAVABLE_LABEL + (total ? ` · ${month === getCurrentMonth() ? '이번 달' : `${Number(month.slice(5))}월`} ${formatWonApprox(total)}` : '');
-  }
+  // '카테고리' 줄 오른쪽 설명(DESIGN.md 3.34): 매달 반복은 정해진 돈이라 설명하지 않아요.
+  const savableHint = isSavableCategory(category) && !repeat && !planned && !expense?.recurringId
+    && <><i>{withJosa(getCategory(category).label, '은', '는')} </i><i>{SAVABLE_LABEL}에 포함되어요</i></>;
 
   const selectSuggestion = (suggestion) => {
     setMemo(suggestion.value);
@@ -245,14 +240,16 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
   // 새 기록만 칸이 묶음별로 차례로 나타나요(form.less의 is-entering). 끝나면 떼어서, 나중에 생기는 안내·오류나 '직접 입력으로 돌아가기' 때는 되풀이하지 않아요.
   const [entering, setEntering] = useState(!expense);
   useEffect(() => {
-    const timer = window.setTimeout(() => setEntering(false), 1000); // 등장(.3초 뒤 시작, .4초)이 넉넉히 끝난 뒤
+    const timer = window.setTimeout(() => setEntering(false), 1000); // 등장(.62초)이 넉넉히 끝난 뒤
     return () => window.clearTimeout(timer);
   }, []);
 
   const pasting = pasteText !== null;
   const title = pasting ? '붙여넣기 마법사' : planned ? '예정 수정' : expense ? '지출 수정' : '지출 기록';
 
-  return <BottomSheet className={`expense-sheet${entering ? ' is-entering' : ''}`} labelledBy="expense-sheet-title" dismissible={!dirty && !pasteText} closeRef={closeRef} onClose={onClose}>
+  // PC(1200px 이상)는 넓은 시트에 좌우 두 칸(.sheet-col): 왼쪽 금액·카테고리, 오른쪽 메모부터 매달 반복까지, 기록하기는 두 칸 아래 가운데. 적는 순서와 Tab 순서는 한 줄일 때와 같아요.
+  // 높이는 내용만큼(is-fit). 붙여넣기 마법사는 글을 고칠 때마다 목록이 달라져서 높이를 고정해요.
+  return <BottomSheet className={`expense-sheet is-wide${pasting ? '' : ' is-fit'}${entering ? ' is-entering' : ''}`} labelledBy="expense-sheet-title" dismissible={!dirty && !pasteText} closeRef={closeRef} onClose={onClose}>
     {(close) => <>
       <div className="sheet-heading">
         <h2 id="expense-sheet-title">{title}</h2>
@@ -261,8 +258,8 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
       {pasting ? <PasteExpenses reason={pasteReason} onBack={() => setPasteText(null)} initialText={pasteText} read={readPasted} onTextChange={setPasteText} onPasted={(text) => fillFrom(readPasted(text))} onSave={onSaveMany} /> : <form className="expense-form" onSubmit={submit}>
         <div className="month-sheet-body">
           {filled && <p ref={filledRef} className="paste-filled" role="status" tabIndex={-1}>{filled.note}</p>}
-          <AmountField ref={amountRef} id="expense-amount" label={planned ? '얼마가 나가나요?' : '얼마를 썼나요?'} value={amount} onChange={setAmount} autoFocus={!filled} operatorsBeside headAction={!expense && <button type="button" className="paste-button" onClick={paste}><Icon name="wand" size={16} />클립보드 붙여넣기</button>} />
-          <>
+          <div className="sheet-col">
+            <AmountField ref={amountRef} id="expense-amount" label={planned ? '얼마가 나가나요?' : '얼마를 썼나요?'} value={amount} onChange={setAmount} autoFocus={!filled} headAction={!expense && <button type="button" className="paste-button" onClick={paste}><Icon name="wand" size={16} />클립보드 붙여넣기</button>} />
             <div className="field-label category-heading"><b id="expense-category-label">카테고리</b><span role="status">{savableHint}</span></div>
             <div className="category-picker" role="group" aria-labelledby="expense-category-label">
               {categories.map((item) => (
@@ -279,10 +276,12 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
                 </button>
               ))}
             </div>
+          </div>
+          <div className="sheet-col">
             {/* 고정 지출은 횟수를 세지 않으니(DESIGN.md 3.6) 매달 반복이면 설명도 빼요. */}
             <div className="field-label memo-heading">
               <label htmlFor="expense-memo">메모 <span>선택</span></label>
-              {countsMemo && <span id="expense-memo-count">· 같은 메모는 몇 번째인지 세어 드려요</span>}
+              {countsMemo && <span id="expense-memo-count">같은 메모는 몇 번째인지 세어 드려요</span>}
             </div>
             <div className="memo-autocomplete" data-sheet-reveal>
               <input
@@ -340,8 +339,8 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
             {!planned && (
               <div className="repeat-field">
                 <label className="repeat-toggle is-inline-hint" htmlFor="expense-highlight">
-                  <span id="expense-highlight-name">{highlighted ? <mark>형광펜</mark> : '형광펜'}</span>
                   {highlighted && <small className="repeat-hint" id="expense-highlight-hint">{repeat ? '달력과 목록에서 이번 기록에만 칠해요' : '달력과 목록에 칠해서 눈에 띄게 해요'}</small>}
+                  <span id="expense-highlight-name">{highlighted ? <mark>형광펜</mark> : '형광펜'}</span>
                   <input id="expense-highlight" type="checkbox" role="switch" checked={highlighted} onChange={(event) => setHighlighted(event.target.checked)} aria-labelledby="expense-highlight-name" aria-describedby={highlighted ? 'expense-highlight-hint' : undefined} />
                   <i aria-hidden="true" />
                 </label>
@@ -350,13 +349,13 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
             <label className="field-label" htmlFor="expense-date">{planned ? '날짜 (매달 이 날)' : '날짜'}</label><input className="text-input" id="expense-date" type="date" min={dateRange.min} max={dateRange.max} value={date} onChange={(event) => setDate(event.target.value)} />
             <div className="repeat-field">
               <label className="repeat-toggle is-inline-hint" htmlFor="expense-repeat">
-                <span id="expense-repeat-name">매달 반복</span>
                 {repeatHint && <small className="repeat-hint" id="expense-repeat-hint">{repeatHint}</small>}
+                <span id="expense-repeat-name">매달 반복</span>
                 <input id="expense-repeat" type="checkbox" role="switch" checked={repeat} onChange={(event) => setRepeat(event.target.checked)} aria-labelledby="expense-repeat-name" aria-describedby={repeatHint ? 'expense-repeat-hint' : undefined} />
                 <i aria-hidden="true" />
               </label>
             </div>
-          </>
+          </div>
           {error && <p className="form-error" role="alert">{error}</p>}
           <div className="expense-sheet-actions"><button className="button-primary" type="submit" disabled={saving}>{saving ? '저장 중…' : expense ? '수정한 내용 저장' : '기록하기'}</button></div>
         </div>

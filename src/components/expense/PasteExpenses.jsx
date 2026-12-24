@@ -52,51 +52,60 @@ const PasteExpenses = ({ reason, onBack, initialText, read, onTextChange, onPast
 
   return (
     <div className="month-sheet-body">
-      <p ref={reasonRef} className="paste-reason" id="paste-reason" tabIndex={-1}>{reason}</p>
-      <button type="button" className="text-link paste-back" disabled={saving} onClick={onBack}><Icon name="reset" size={15} strokeWidth={2.2} />직접 입력으로 돌아가기</button>
-      <textarea
-        className="text-input paste-text"
-        aria-label="붙여넣은 글"
-        aria-describedby="paste-reason"
-        placeholder={PLACEHOLDER}
-        maxLength={MAX_LENGTH}
-        value={text}
-        disabled={saving}
-        autoFocus={!initialText}
-        onChange={changeText}
-      />
-      <p className="paste-note" role="status">
-        {items.length ? `지출 ${items.length}건을 찾았어요. 맞는지 확인해 주세요.` : text.trim() ? '지출을 찾지 못했어요. 금액이 들어 있는지 확인해 주세요.' : '카드 승인 문자나 알림을 붙여넣어 주세요. ‘점심 9,000원’처럼 한 줄에 하나씩 적어도 돼요. 붙여넣은 글은 이 기기 안에서만 읽어요.'}
-      </p>
-      {items.length > 0 && (
-        <ul className="paste-list">
-          {items.map((item) => (
-            <li key={item.id} className={`paste-row${item.problem || !item.on ? ' is-off' : ''}`}>
-              <label className="news-check">
-                <input type="checkbox" checked={item.on && !item.problem} disabled={Boolean(item.problem) || saving} onChange={(event) => edit(item.id, { on: event.target.checked })} />
-                <i aria-hidden="true"><Icon name="check" size={16} strokeWidth={3} /></i>
-                <span className="paste-row-main">
-                  <span>{formatDay(item.date)}{item.installment && ` · ${item.installment}개월 할부`}</span>
-                  {item.amount > 0 && <b>{formatCurrency(item.amount)}<small>원</small></b>}
-                </span>
-              </label>
-              {item.problem
-                ? <p className="paste-row-hint">{item.memo && `${item.memo} · `}{item.problem}</p>
-                : (
-                  <>
-                    <div className="paste-row-fields">
-                      <input className="text-input" aria-label="메모" placeholder="어디에 썼나요?" maxLength={200} value={item.memo} disabled={saving} onChange={(event) => edit(item.id, { memo: event.target.value })} />
-                      <select className="text-input" aria-label="카테고리" value={item.category} disabled={saving} onChange={(event) => edit(item.id, { category: event.target.value })}>
-                        {categories.map((category) => <option key={category.id} value={category.id}>{category.label}</option>)}
-                      </select>
-                    </div>
-                    {item.recorded && <p className="paste-row-hint">같은 날 같은 금액이 이미 있어요</p>}
-                  </>
-                )}
-            </li>
-          ))}
-        </ul>
-      )}
+      <div className="sheet-col is-pinned">
+        {/* 돌아가기는 지출 기록 창의 '클립보드 붙여넣기'와 같은 자리·모양(12/25 사용자). 라벨 줄도 금액 칸과 같은 말·모양(.amount-head)이라 머리가 이어져요 */}
+        <div className="amount-head">
+          <p className="field-label">얼마를 썼나요?</p>
+          <button type="button" className="paste-button" disabled={saving} onClick={onBack}><Icon name="reset" size={16} />직접 입력으로 돌아가기</button>
+        </div>
+        <p ref={reasonRef} className="paste-reason" id="paste-reason" tabIndex={-1}>{reason}</p>
+        <p className="paste-scope" id="paste-scope">카드 승인 문자와 알림, 앱에서 복사한 지출만 읽어요. 금액·쓴 곳·날짜·카테고리를 채워 드려요.</p>
+        <textarea
+          className="text-input paste-text"
+          aria-label="카드 문자"
+          aria-describedby="paste-reason paste-scope"
+          placeholder={PLACEHOLDER}
+          maxLength={MAX_LENGTH}
+          value={text}
+          disabled={saving}
+          autoFocus={!initialText}
+          onChange={changeText}
+        />
+      </div>
+      <div className="sheet-col">
+        <p className="paste-note" role="status">
+          {items.length ? `지출 ${items.length}건을 찾았어요. 맞는지 확인해 주세요.` : text.trim() ? '카드 문자를 찾지 못했어요. 금액과 ‘승인’이나 ‘결제’ 같은 말이 함께 있는지 확인해 주세요.' : '카드 승인 문자나 알림을 붙여넣어 주세요. 여러 건을 한꺼번에 넣어도 돼요. 붙여넣은 글은 이 기기 안에서만 읽어요.'}
+        </p>
+        {items.length > 0 && (
+          <ul className="paste-list">
+            {items.map((item) => (
+              <li key={item.id} className={`paste-row${item.problem || !item.on ? ' is-off' : ''}`}>
+                <label className="news-check">
+                  <input type="checkbox" checked={item.on && !item.problem} disabled={Boolean(item.problem) || saving} onChange={(event) => edit(item.id, { on: event.target.checked })} />
+                  <i aria-hidden="true"><Icon name="check" size={16} strokeWidth={3} /></i>
+                  <span className="paste-row-main">
+                    <span>{formatDay(item.date)}{item.installment && ` · ${item.installment}개월 할부`}</span>
+                    {item.amount > 0 && <b>{formatCurrency(item.amount)}<small>원</small></b>}
+                  </span>
+                </label>
+                {item.problem
+                  ? <p className="paste-row-hint">{item.memo && `${item.memo} · `}{item.problem}</p>
+                  : (
+                    <>
+                      <div className="paste-row-fields">
+                        <input className="text-input" aria-label="메모" placeholder="어디에 썼나요?" maxLength={200} value={item.memo} disabled={saving} onChange={(event) => edit(item.id, { memo: event.target.value })} />
+                        <select className="text-input" aria-label="카테고리" value={item.category} disabled={saving} onChange={(event) => edit(item.id, { category: event.target.value })}>
+                          {categories.map((category) => <option key={category.id} value={category.id}>{category.label}</option>)}
+                        </select>
+                      </div>
+                      {item.recorded && <p className="paste-row-hint">같은 날 같은 금액이 이미 있어요</p>}
+                    </>
+                  )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="expense-sheet-actions">
         <button className="button-primary" type="button" disabled={saving || !chosen.length} onClick={save}>{saving ? '저장 중…' : chosen.length ? `${chosen.length}건 기록하기` : '기록하기'}</button>

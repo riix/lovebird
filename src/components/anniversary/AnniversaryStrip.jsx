@@ -22,13 +22,14 @@ const AnniversaryStrip = ({ occurrences, today, isEmpty, onOpen }) => {
   }
   const [first, ...rest] = occurrences;
   const expected = sumExpected(occurrences, today);
-  const meta = [formatCount(first), formatDay(first.date), first.isLunar && !first.holiday ? formatLunarShort(first) : null].filter(Boolean);
+  const count = formatCount(first);
+  const meta = [formatDay(first.date), first.isLunar && !first.holiday ? formatLunarShort(first) : null].filter(Boolean);
   return (
     <button type="button" className="anniversary-strip" onClick={onOpen} aria-haspopup="dialog">
       <AnniversaryMark kind={first.kind} size={36} />
       <span className="anniversary-strip-main">
         <b>{first.name}{rest.length > 0 && <small> 외 {rest.length}개</small>}</b>
-        <span>{first.date >= today && <><Dday occurrence={first} today={today} /> · </>}{meta.join(' · ')}</span>
+        <span>{count && `${count} · `}{first.date >= today && <><Dday occurrence={first} today={today} /> · </>}{meta.join(' · ')}</span>
       </span>
       {expected > 0 && <span className="anniversary-strip-amount">예상 <b>{formatWonApprox(expected)}</b></span>}
       <Icon name="chevronRight" size={16} strokeWidth={2.2} />
