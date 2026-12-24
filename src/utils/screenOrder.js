@@ -3,7 +3,7 @@ const CARDS_KEY = 'inko.dashboardOrder';
 const TOOLS_KEY = 'inko.toolOrder';
 
 // order: 위→아래 순서(한 칸 화면). right: PC 두 칸에서 오른쪽 칸에 두는 카드.
-export const DEFAULT_CARDS = { order: ['total', 'anniversary', 'calendar', 'recent', 'category'], right: ['recent', 'category'] };
+export const DEFAULT_CARDS = { order: ['ticker', 'total', 'anniversary', 'calendar', 'recent', 'category'], right: ['recent', 'category'] };
 
 const read = (key) => { try { return JSON.parse(window.localStorage.getItem(key)); } catch { return null; } };
 const write = (key, value) => { try { window.localStorage.setItem(key, JSON.stringify(value)); } catch { /* 저장 못 해도 이번엔 옮긴 대로 보여요 */ } };
@@ -17,10 +17,18 @@ const normalize = (saved, ids) => {
 export const readToolOrder = (ids) => normalize(read(TOOLS_KEY), ids);
 export const saveToolOrder = (ids) => write(TOOLS_KEY, ids);
 
+// 저장한 뒤에 새로 생긴 카드는 처음 순서에서 바로 앞에 있는 카드 뒤에(맨 앞 카드면 맨 위에) 넣어요.
+const placeNewCards = (saved) => {
+  const { order: ids } = DEFAULT_CARDS;
+  const order = [...new Set(saved)].filter((id) => ids.includes(id));
+  ids.forEach((id, index) => { if (!order.includes(id)) order.splice(index ? order.indexOf(ids[index - 1]) + 1 : 0, 0, id); });
+  return order;
+};
+
 export const readCardLayout = () => {
   const saved = read(CARDS_KEY);
   if (!Array.isArray(saved?.order) || !Array.isArray(saved?.right)) return DEFAULT_CARDS;
-  const order = normalize(saved.order, DEFAULT_CARDS.order);
+  const order = placeNewCards(saved.order);
   return { order, right: order.filter((id) => (saved.order.includes(id) ? saved.right : DEFAULT_CARDS.right).includes(id)) };
 };
 export const saveCardLayout = (layout) => write(CARDS_KEY, layout);

@@ -22,6 +22,7 @@ const paths = {
   arrowDown: <><path d="M12 5v14M6 13l6 6 6-6" /></>,
   trendUp: <><path d="m3 17 6-6 4 4 8-8" /><path d="M15 7h6v6" /></>,
   trendDown: <><path d="m3 7 6 6 4-4 8 8" /><path d="M15 17h6v-6" /></>,
+  megaphone: <><path d="M4 10v4a1 1 0 0 0 1 1h3l9 4.5v-15L8 9H5a1 1 0 0 0-1 1Z" /><path d="M8 15v3.5a1.5 1.5 0 0 0 3 0v-2" /><path d="M20.5 10v4" /></>,
   reset: <><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5" /><path d="M4 3.5v5h5" /></>,
   repeat: <><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8" /><path d="M4 3v5h5" /><path d="M4 13a8 8 0 0 0 14.5 4.5L20 16" /><path d="M20 21v-5h-5" /></>,
   // 가족 기념일(DESIGN.md 3.18): 생일 케이크, 결혼기념일 하트, 제사 초, 기타 별, 명절 달
