@@ -79,6 +79,7 @@
   td:first-child, .is-memo, .is-amount { color: var(--color-text-strong); }
   th.is-memo, th.is-amount, th:first-child { color: var(--color-text-muted); }
   .is-memo { width: 99%; max-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .is-memo > div { display: flex; gap: 2px; span { .ellipsis(); } small { flex: 0 0 auto; color: var(--color-text-muted); font-size: inherit; } }
   .is-amount { text-align: right; }
   th:last-child, td:last-child { padding-right: 0; }
   .starts-day:not(:first-child) td { border-top: 1px solid var(--color-border); }

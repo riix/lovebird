@@ -32,7 +32,7 @@ const ListPdfPreview = ({ list, summary }) => {
           {rows.map((row, index) => (
             <tr key={index} className={`${row.startsDay ? 'starts-day' : ''}${row.planned ? ' is-planned' : ''}`}>
               <td>{row.startsDay && row.date}</td>
-              <td className="is-memo">{row.highlighted ? <mark>{row.memo}</mark> : row.memo}</td>
+              <td className="is-memo"><div><span>{row.highlighted ? <mark>{row.memo}</mark> : row.memo}</span>{row.visit && <small>{row.visit}</small>}</div></td>
               <td>{row.category}</td>
               <td>{row.name}</td>
               <td className="is-amount">{row.amount}</td>
