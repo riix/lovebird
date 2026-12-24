@@ -17,6 +17,8 @@
 // 계산 줄(12/21 사용자 '계산 순서대로, 수학 기호'): 이름 왼쪽 고정 폭 칸에 + − × ÷ =, 연한 색
 .calc-op { display: inline-block; width: 20px; margin-left: -20px; color: var(--color-text-muted); font-weight: var(--font-weight-medium); text-align: left; }
 .report-table.is-calc th { padding-left: 20px; }
+// 예산 금액 오른쪽 '수정'. 위아래 여백을 당겨 줄 높이는 다른 줄과 같게.
+.calc-edit.text-link { margin: calc(-1 * var(--space-1)) 0 calc(-1 * var(--space-1)) var(--space-2); }
 // 해설: 금액만 굵게
 .report-commentary { margin: 0; color: var(--color-text); font-size: var(--font-size-md); line-height: 1.7; word-break: keep-all;
   b { color: var(--color-text-strong); font-weight: var(--font-weight-bold); }

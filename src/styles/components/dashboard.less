@@ -87,8 +87,8 @@ button.total-person { border: 0; cursor: pointer; font: inherit; text-align: lef
 
 // 해설 토글: 각자 칸 아래, 펼치면 문장(높이를 부드럽게)
 .total-commentary { margin-top: var(--space-3);
-  .text-link { display: flex; width: 100%; align-items: center; justify-content: center; gap: var(--space-hair); padding: var(--space-1) 0; svg { transition: transform .25s var(--ease-out); } }
-  &.is-open .text-link svg { transform: rotate(180deg); }
+  > .text-link { display: flex; width: 100%; align-items: center; justify-content: center; gap: var(--space-hair); padding: var(--space-1) 0; svg { transition: transform .25s var(--ease-out); } }
+  &.is-open > .text-link svg { transform: rotate(180deg); }
 }
 .total-commentary-body { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .25s var(--ease-out), visibility .25s;
   > div { min-height: 0; overflow: hidden; }
