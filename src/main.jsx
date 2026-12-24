@@ -1,6 +1,6 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter } from 'react-router-dom';
+import { RouterProvider, createBrowserRouter } from 'react-router-dom';
 import App from './App.jsx';
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import { startWheelGlide } from './utils/wheelGlide.js';
@@ -11,10 +11,11 @@ document.addEventListener('touchstart', () => {}, { passive: true });
 
 startWheelGlide();
 
+// 화면 나누기는 App의 <Routes>가 해요. 나가기 전에 묻기(useBlocker, 회비 계산기)를 쓰려고 이 방식의 라우터로 감싸요.
+const router = createBrowserRouter([{ path: '*', element: <App /> }]);
+
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    <BrowserRouter>
-      <App />
-    </BrowserRouter>
+    <RouterProvider router={router} />
   </React.StrictMode>,
 );
