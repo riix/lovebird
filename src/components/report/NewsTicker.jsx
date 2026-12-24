@@ -14,7 +14,8 @@ export const saveTickerLines = (count) => {
 
 // 대시보드 뉴스티커(DESIGN.md 3.31): 그달 이야기를 한 줄씩 아래→위로 밀어 올려요. 누르면 문구를 고르는 시트.
 // lines: [{ key, node }], count: 한 번에 보이는 줄 수. 줄이 count 이하이거나 모션 줄이기면 돌지 않아요.
-const NewsTicker = ({ lines, count, label, onOpen }) => {
+const NewsTicker = ({ lines, count: picked, label, onOpen }) => {
+  const count = lines.length > 1 ? picked : 1; // 문구가 하나뿐이면 3줄씩이어도 1줄씩 모습(긴 문구가 잘리지 않고 두 줄까지)
   const [step, setStep] = useState(0);
   const [reduceMotion] = useState(prefersReducedMotion);
   const rolls = !reduceMotion && lines.length > count;

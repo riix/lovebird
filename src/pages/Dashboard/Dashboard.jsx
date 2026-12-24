@@ -16,7 +16,7 @@ import MonthSheet from '../../components/report/MonthSheet.jsx';
 import BudgetOutlook from '../../components/report/BudgetOutlook.jsx';
 import BudgetCalc from '../../components/report/BudgetCalc.jsx';
 import NewsTicker, { readTickerLines, saveTickerLines } from '../../components/report/NewsTicker.jsx';
-import { formatDaysUntil, getNewsLines, readNewsOff, saveNewsOff } from '../../components/report/newsLines.jsx';
+import { formatDaysUntil, getMissingReason, getNewsLines, readNewsOff, saveNewsOff } from '../../components/report/newsLines.jsx';
 import NewsSheet from '../../components/report/NewsSheet.jsx';
 import Commentary from '../../components/report/Commentary.jsx';
 import FixedExpenseSheet from '../../components/expense/FixedExpenseSheet.jsx';
@@ -234,10 +234,11 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
   allPlanned.forEach((expense) => { plannedTotals[expense.date] = (plannedTotals[expense.date] || 0) + expense.amount; });
   const plannedDays = groupExpensesByDate(plannedExpenses);
   // 뉴스티커(DESIGN.md 3.31): 그달 문구 중 켜 둔 것만 돌아요. 켜 둔 문구가 하나도 안 나오는 달엔 나머지를 대신 보여줘요.
-  const newsLines = isPlanned ? [] : getNewsLines({
+  const newsData = {
     month, monthLabel, isCurrent: isCurrentMonth, today, expenses, comparison, insights, topCategory, report,
     nextFixed: remaining[0], nextAnniversary: stripOccurrences[0], partner,
-  });
+  };
+  const newsLines = isPlanned ? [] : getNewsLines(newsData);
   const pickedLines = newsLines.filter((line) => !newsOff.includes(line.key));
   const tickerNews = pickedLines.length ? pickedLines : newsLines;
   // 카드 순서(DESIGN.md 3.27): 길게 눌러 옮긴 대로. 카드가 옆 칸으로 가면 새로 그려지니 등장 효과도 다시 지켜봐요.
@@ -393,7 +394,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
       {monthTab && <MonthSheet report={report} people={budgetPeople} cards={spendCards} initialTab={monthTab} expenses={expenses} plannedExpenses={allPlanned} onEditBudget={() => setBudgetEditOpen(true)} onClose={() => setMonthTab(null)} />}
       {openCategory && <CategorySheet categoryId={openCategory.id} month={openCategory.month} expenses={expenses} onClose={() => setOpenCategory(null)} />}
       {anniversaryOpen && <AnniversarySheet title={isCurrentMonth ? '다가오는 기념일' : `${Number(month.slice(5))}월 기념일`} occurrences={sheetOccurrences} today={today} onClose={() => setAnniversaryOpen(false)} />}
-      {newsOpen && <NewsSheet count={tickerLines} onCountChange={changeTickerLines} off={newsOff} onOffChange={changeNewsOff} isCouple={Boolean(partner)} notify={notify} onClose={() => setNewsOpen(false)} />}
+      {newsOpen && <NewsSheet lines={newsLines} reasonOf={(key) => getMissingReason(key, newsData)} count={tickerLines} onCountChange={changeTickerLines} off={newsOff} onOffChange={changeNewsOff} isCouple={Boolean(partner)} notify={notify} onClose={() => setNewsOpen(false)} />}
       {fixedOpen && <FixedExpenseSheet month={getCurrentMonth()} done={fixedDone} upcoming={remaining} onClose={() => setFixedOpen(false)} />}
       {budgetEditOpen && (
         <BudgetSheet
