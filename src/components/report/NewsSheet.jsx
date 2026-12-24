@@ -50,7 +50,7 @@ const NewsSheet = ({ title, lines, count, onCountChange, off, onOffChange, isCou
                   {group.items.map(({ key, name, example }) => (picking ? (
                     <li key={key}>
                       <label className="repeat-toggle" htmlFor={`news-${key}`}>
-                        {examples ? <span className="news-line is-example"><small>예시</small>{example}</span> : <span>{name}</span>}
+                        {examples ? <span className="news-line is-example">{example}</span> : <span>{name}</span>}
                         <input id={`news-${key}`} type="checkbox" role="switch" aria-label={name} checked={!off.includes(key)} onChange={() => toggle(key)} />
                         <i aria-hidden="true" />
                       </label>
