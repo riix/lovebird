@@ -1,4 +1,7 @@
-// 앱에서 만든 파일(엑셀·PDF)을 내보내는 공용 함수(DESIGN.md 3.22, 3.29)
+// 앱에서 만든 파일(엑셀·PDF·이미지)을 내보내는 공용 함수(DESIGN.md 3.19, 3.22, 3.29)
+
+// 마우스를 쓰는 PC인지: PC는 공유 시트 없이 바로 내려받아요
+export const isPc = () => Boolean(window.matchMedia?.('(hover: hover) and (pointer: fine)').matches);
 
 // 휴대폰 공유 시트로 보낼 수 있는지(아이폰 '파일에 저장'·카톡·메일 등)
 export const canShareFile = (file) => {
