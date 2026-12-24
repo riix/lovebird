@@ -43,7 +43,15 @@
   h2 { color: var(--color-text-strong); font-size: var(--font-size-xl); font-weight: var(--font-weight-bold); letter-spacing: var(--tracking-tight); line-height: var(--leading-tight); }
 }
 .sheet-close { display: grid; width: 36px; height: 36px; flex: 0 0 auto; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--color-text-strong); color: var(--color-on-strong); cursor: pointer; &:hover { background: var(--color-text); } }
-.month-sheet-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
+// 스크롤 영역만 시트 오른쪽 끝까지 넓혀서 스크롤바가 내용이 아니라 여백에 나와요. 마우스를 쓰는 화면은 6px 막대 자리만큼 여백을 줄여 내용 폭이 그대로예요.
+.month-sheet-body { flex: 1 1 auto; min-height: 0; margin-right: calc(-1 * var(--space-6)); padding-right: var(--space-6); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
+@media (hover: hover) and (pointer: fine) {
+  @supports selector(::-webkit-scrollbar) {
+    .month-sheet-body { padding-right: calc(var(--space-6) - 6px); scrollbar-gutter: stable; }
+    .month-sheet-body::-webkit-scrollbar { width: 6px; }
+    .month-sheet-body::-webkit-scrollbar-thumb { border-radius: var(--radius-full); background: var(--color-grabber); }
+  }
+}
 
 // 월 선택: 왼쪽 연도, 오른쪽 그 해의 달
 .month-sheet-year { display: grid; grid-template-columns: 72px 1fr; align-items: start;

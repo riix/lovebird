@@ -230,6 +230,7 @@ CSS(`@media (prefers-reduced-motion: reduce)`)와 JS(`matchMedia`/`prefersReduce
 - 공용 `src/components/common/BottomSheet.jsx`(월 선택·고정 지출·카테고리 상세·지출 기록·기념일 시트·기념일 수정). 위에 손잡이(`--sheet-grabber-*`).
 - 너비는 모든 시트가 똑같이 `--sheet-width`: PC(761px 이상) 최대 660px(12/24 사용자), 그보다 좁으면 최대 520px. 창이 더 좁으면 창 너비만큼.
 - 높이는 모든 시트가 똑같이 화면의 80%(`80dvh`, 12/19 사용자 '다 동일하게'), 노트북·패드(`@tablet-up`, 너비 700px·높이 600px 이상)에서는 90%(12/24 사용자). 내용이 적어도 같은 높이이고, 넘치면 시트 안에서 스크롤해요. 키보드가 올라오면 보이는 영역보다 `--space-6` 작은 높이까지 줄어요.
+- 스크롤바는 내용 위가 아니라 시트 오른쪽 여백에 나와요(`.month-sheet-body`가 시트 오른쪽 끝까지, 마우스 화면은 6px 막대, 12/24 사용자). 시트마다 본문의 오른쪽 여백을 따로 바꾸지 않아요.
 - 시트·확인 창처럼 위에 뜨는 레이어가 열려 있으면 뒤 본문은 스크롤되지 않고(`useBodyScrollLock`, `src/utils/scrollLock.js`), 닫으면 원래 위치 그대로입니다. 시트 안 스크롤은 끝에 닿아도 본문으로 넘어가지 않습니다.
 - 화면 키보드가 올라오면 시트는 보이는 영역 안에 머뭅니다(visualViewport).
 - 열기·닫기(누르기·배경·Esc)는 튕김 없는 스프링(`SPRING.default`/`dismiss`, `src/utils/motion.js`). 배경 어둡기는 시트 위치를 따라갑니다.
