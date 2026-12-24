@@ -19,7 +19,7 @@ const ExportSheet = lazy(() => import('../../components/settings/ExportSheet.jsx
 const ImportSheet = lazy(() => import('../../components/data/ImportSheet.jsx'));
 
 // 우리 가족 기념일(DESIGN.md 3.18): 두 사람 모두 등록·수정·삭제. 날짜순(1월부터), 다음에 돌아오는 날까지 디데이.
-const AnniversarySection = ({ anniversaries, onSave, onDelete, showHolidays, onShowHolidaysChange }) => {
+const AnniversarySection = ({ anniversaries, onSave, onDelete }) => {
   const [editing, setEditing] = useState(null); // null | 'new' | 기념일
   const today = localToday();
   const nextOccurrences = Object.fromEntries(getOccurrences(anniversaries, today, addDays(today, 400), { holidays: false })
@@ -62,14 +62,6 @@ const AnniversarySection = ({ anniversaries, onSave, onDelete, showHolidays, onS
         })}
         <button type="button" className="anniversary-add" onClick={() => setEditing('new')}><Icon name="plus" size={18} />기념일 추가</button>
       </div>
-      <div className="repeat-field anniversary-holidays">
-        <label className="repeat-toggle" htmlFor="show-holidays">
-          <span>매년 챙기는 날</span>
-          <input id="show-holidays" type="checkbox" role="switch" aria-describedby="show-holidays-hint" checked={showHolidays} onChange={(event) => onShowHolidaysChange(event.target.checked)} />
-          <i aria-hidden="true" />
-        </label>
-        <p className="repeat-hint" id="show-holidays-hint">{HOLIDAYS.map((item) => item.name).join(', ')}</p>
-      </div>
       {editing && (
         <AnniversaryEditSheet
           anniversary={editing === 'new' ? null : editing}
@@ -81,6 +73,21 @@ const AnniversarySection = ({ anniversaries, onSave, onDelete, showHolidays, onS
     </section>
   );
 };
+
+// 매년 챙기는 날(설날·어버이날 등)을 한꺼번에 켜고 꺼요(DESIGN.md 3.18). PC에선 가족 기념일 오른쪽 칸.
+const HolidayCard = ({ showHolidays, onShowHolidaysChange }) => (
+  <div className="holiday-card">
+    <label className="repeat-toggle" htmlFor="show-holidays">
+      <span>즐거운 날 자동 포함하기</span>
+      <input id="show-holidays" type="checkbox" role="switch" aria-describedby="show-holidays-hint" checked={showHolidays} onChange={(event) => onShowHolidaysChange(event.target.checked)} />
+      <i aria-hidden="true" />
+    </label>
+    <div id="show-holidays-hint">
+      <p className="repeat-hint">켜 두면 아래 날들을 대시보드와 달력에 미리 알려드려요.</p>
+      <p className="repeat-hint">{HOLIDAYS.map((item) => item.name.replaceAll(' ', '\u00a0')).join(', ')}</p>
+    </div>
+  </div>
+);
 
 const Settings = ({ userEmail, household, me, partner, profilesById = {}, onProfileUpdated, onHouseholdUpdated, onSignOut, onDeleteAccount, onNotify, anniversaries = [], onSaveAnniversary, onDeleteAnniversary, showHolidays, onShowHolidaysChange, expenses = [], onImported }) => {
   // 기념일 시트의 '기념일 관리'로 오면(#anniversaries) 그 섹션으로 내려가요.
@@ -195,146 +202,173 @@ const Settings = ({ userEmail, household, me, partner, profilesById = {}, onProf
           </div>
         </header>
 
-        <section className="settings-section">
-          <div className="settings-title">
-            <h2>내 프로필</h2>
-          </div>
-          <div className="profile-card">
-            <span className="avatar avatar-me settings-avatar">{savedNickname.slice(0, 1)}</span>
-            {editing ? (
-              <form className="profile-edit-form" onSubmit={saveProfile}>
-                <label htmlFor="profile-name">이름</label>
-                <input
-                  id="profile-name"
-                  maxLength={NICKNAME_MAX_LENGTH}
-                  placeholder={`${NICKNAME_MAX_LENGTH}자 이내`}
-                  autoFocus
-                  value={nickname}
-                  onChange={(event) => setNickname(event.target.value)}
-                  disabled={savingProfile}
-                />
-                <div className="profile-edit-actions">
-                  <button
-                    type="button"
-                    className="button-secondary"
+        {/* PC(1200px 이상)에선 둘씩 나란히(DESIGN.md 3.11), 그보다 좁으면 위아래 */}
+        <div className="settings-pair">
+          <section className="settings-section">
+            <div className="settings-title">
+              <h2>내 프로필</h2>
+            </div>
+            <div className="profile-card">
+              <span className="avatar avatar-me settings-avatar">{savedNickname.slice(0, 1)}</span>
+              {editing ? (
+                <form className="profile-edit-form" onSubmit={saveProfile}>
+                  <label htmlFor="profile-name">이름</label>
+                  <input
+                    id="profile-name"
+                    maxLength={NICKNAME_MAX_LENGTH}
+                    placeholder={`${NICKNAME_MAX_LENGTH}자 이내`}
+                    autoFocus
+                    value={nickname}
+                    onChange={(event) => setNickname(event.target.value)}
                     disabled={savingProfile}
-                    onClick={() => { setNickname(savedNickname); setEditing(false); }}
-                  >
-                    취소
+                  />
+                  <div className="profile-edit-actions">
+                    <button
+                      type="button"
+                      className="button-secondary"
+                      disabled={savingProfile}
+                      onClick={() => { setNickname(savedNickname); setEditing(false); }}
+                    >
+                      취소
+                    </button>
+                    <button className="button-primary" type="submit" disabled={savingProfile}>
+                      {savingProfile ? '저장 중…' : '저장'}
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <>
+                  <div className="profile-copy">
+                    <b>{savedNickname}</b>
+                    <span>{userEmail || '내 프로필'}</span>
+                  </div>
+                  <button className="button-secondary" onClick={() => { setNickname(savedNickname); setEditing(true); }}>
+                    이름 수정
                   </button>
-                  <button className="button-primary" type="submit" disabled={savingProfile}>
-                    {savingProfile ? '저장 중…' : '저장'}
-                  </button>
-                </div>
-              </form>
-            ) : (
-              <>
-                <div className="profile-copy">
-                  <b>{savedNickname}</b>
-                  <span>{userEmail || '내 프로필'}</span>
-                </div>
-                <button className="button-secondary" onClick={() => { setNickname(savedNickname); setEditing(true); }}>
-                  이름 수정
-                </button>
-              </>
-            )}
-          </div>
-        </section>
+                </>
+              )}
+            </div>
+          </section>
 
+          <section className="settings-section">
+            <div className="settings-title">
+              <h2>우리의 가계부</h2>
+              <p>이름을 바꾸면 두 사람 모두에게 바뀌어요.</p>
+            </div>
+            <div className={`household-card${editingHousehold ? ' is-editing' : ''}`}>
+              <div className="household-members">
+                <span className="avatar avatar-me">{savedNickname.slice(0, 1)}</span>
+                <span className="avatar avatar-partner">{partner ? partner.nickname.slice(0, 1) : '?'}</span>
+                <span className="connection-line" />
+                {!editingHousehold && (
+                  <div>
+                    <b>{savedHouseholdName}</b>
+                    <small>{partner ? `${savedNickname} · ${partner.nickname}` : '아직 혼자 쓰고 있어요 (상대방을 기다리는 중)'}</small>
+                  </div>
+                )}
+              </div>
+              {editingHousehold ? (
+                <form className="profile-edit-form household-edit-form" onSubmit={saveHouseholdName}>
+                  <label htmlFor="household-name-edit">가계부 이름</label>
+                  <input
+                    id="household-name-edit"
+                    maxLength={HOUSEHOLD_NAME_MAX_LENGTH}
+                    placeholder={`${HOUSEHOLD_NAME_MAX_LENGTH}자 이내`}
+                    autoFocus
+                    value={householdName}
+                    onChange={(event) => setHouseholdName(event.target.value)}
+                    disabled={savingHousehold}
+                  />
+                  <div className="profile-edit-actions">
+                    <button
+                      type="button"
+                      className="button-secondary"
+                      disabled={savingHousehold}
+                      onClick={() => { setHouseholdName(savedHouseholdName); setEditingHousehold(false); }}
+                    >
+                      취소
+                    </button>
+                    <button className="button-primary" type="submit" disabled={savingHousehold}>
+                      {savingHousehold ? '저장 중…' : '저장'}
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <div className="household-card-side">
+                  {/* 둘이 연결된 건 위 '함께 쓰는 사람 2명'으로 보여요. 상태 표시는 기다리는 중일 때만. */}
+                  {!partner && (
+                    <span className="connected-status is-waiting">
+                      <i /> 대기 중
+                    </span>
+                  )}
+                  <button className="button-secondary" onClick={() => { setHouseholdName(savedHouseholdName); setEditingHousehold(true); }}>
+                    이름 수정
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {!partner && (
+              <div className="invite-block">
+                <div className="invite-row">
+                  <div>
+                    <b>상대방 초대</b>
+                    <p>초대 코드를 만들어 보내면 상대방이 이 가계부에 들어올 수 있어요. 코드는 7일 동안 쓸 수 있어요.</p>
+                  </div>
+                  <button className="button-secondary" onClick={handleCreateInvite} disabled={creatingInvite}>
+                    {creatingInvite ? '만드는 중…' : inviteCode ? '새 코드 만들기' : '초대 코드 만들기'}
+                  </button>
+                </div>
+                {inviteCode && (
+                  <div className="invite-code-box">
+                    <div className="invite-code-value">
+                      <span>초대 코드</span>
+                      <code>{inviteCode}</code>
+                    </div>
+                    <div className="invite-code-actions">
+                      <button type="button" className="button-secondary compact-button" onClick={() => copyText(inviteCode, '초대 코드')}>
+                        코드 복사
+                      </button>
+                      <button type="button" className="button-primary compact-button" onClick={() => copyText(inviteUrl, '초대 링크')}>
+                        링크 복사
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </section>
+        </div>
+
+        <div className="settings-pair">
+          <AnniversarySection anniversaries={anniversaries} onSave={onSaveAnniversary} onDelete={onDeleteAnniversary} />
+          <HolidayCard showHolidays={showHolidays} onShowHolidaysChange={onShowHolidaysChange} />
+        </div>
+
+        {/* 길게 눌러 옮긴 대시보드 카드·미니앱 순서를 함께 되돌려요(DESIGN.md 3.27) */}
         <section className="settings-section">
           <div className="settings-title">
-            <h2>우리의 가계부</h2>
-            <p>이름을 바꾸면 두 사람 모두에게 바뀌어요.</p>
+            <h2>화면</h2>
+            <p>대시보드 카드와 미니앱 아이콘은 길게 눌러 옮길 수 있어요.</p>
           </div>
-          <div className={`household-card${editingHousehold ? ' is-editing' : ''}`}>
-            <div className="household-members">
-              <span className="avatar avatar-me">{savedNickname.slice(0, 1)}</span>
-              <span className="avatar avatar-partner">{partner ? partner.nickname.slice(0, 1) : '?'}</span>
-              <span className="connection-line" />
-              {!editingHousehold && (
-                <div>
-                  <b>{savedHouseholdName}</b>
-                  <small>{partner ? `${savedNickname} · ${partner.nickname}` : '아직 혼자 쓰고 있어요 (상대방을 기다리는 중)'}</small>
-                </div>
-              )}
-            </div>
-            {editingHousehold ? (
-              <form className="profile-edit-form household-edit-form" onSubmit={saveHouseholdName}>
-                <label htmlFor="household-name-edit">가계부 이름</label>
-                <input
-                  id="household-name-edit"
-                  maxLength={HOUSEHOLD_NAME_MAX_LENGTH}
-                  placeholder={`${HOUSEHOLD_NAME_MAX_LENGTH}자 이내`}
-                  autoFocus
-                  value={householdName}
-                  onChange={(event) => setHouseholdName(event.target.value)}
-                  disabled={savingHousehold}
-                />
-                <div className="profile-edit-actions">
-                  <button
-                    type="button"
-                    className="button-secondary"
-                    disabled={savingHousehold}
-                    onClick={() => { setHouseholdName(savedHouseholdName); setEditingHousehold(false); }}
-                  >
-                    취소
-                  </button>
-                  <button className="button-primary" type="submit" disabled={savingHousehold}>
-                    {savingHousehold ? '저장 중…' : '저장'}
-                  </button>
-                </div>
-              </form>
-            ) : (
-              <div className="household-card-side">
-                {/* 둘이 연결된 건 위 '함께 쓰는 사람 2명'으로 보여요. 상태 표시는 기다리는 중일 때만. */}
-                {!partner && (
-                  <span className="connected-status is-waiting">
-                    <i /> 대기 중
-                  </span>
-                )}
-                <button className="button-secondary" onClick={() => { setHouseholdName(savedHouseholdName); setEditingHousehold(true); }}>
-                  이름 수정
-                </button>
-              </div>
-            )}
-          </div>
-
-          {!partner && (
-            <div className="invite-block">
-              <div className="invite-row">
-                <div>
-                  <b>상대방 초대</b>
-                  <p>초대 코드를 만들어 보내면 상대방이 이 가계부에 들어올 수 있어요. 코드는 7일 동안 쓸 수 있어요.</p>
-                </div>
-                <button className="button-secondary" onClick={handleCreateInvite} disabled={creatingInvite}>
-                  {creatingInvite ? '만드는 중…' : inviteCode ? '새 코드 만들기' : '초대 코드 만들기'}
-                </button>
-              </div>
-              {inviteCode && (
-                <div className="invite-code-box">
-                  <div className="invite-code-value">
-                    <span>초대 코드</span>
-                    <code>{inviteCode}</code>
-                  </div>
-                  <div className="invite-code-actions">
-                    <button type="button" className="button-secondary compact-button" onClick={() => copyText(inviteCode, '초대 코드')}>
-                      코드 복사
-                    </button>
-                    <button type="button" className="button-primary compact-button" onClick={() => copyText(inviteUrl, '초대 링크')}>
-                      링크 복사
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
+          <button type="button" className="settings-row" onClick={() => setConfirmOrder(true)}>
+            화면 순서 초기화
+            <Icon name="reset" size={16} strokeWidth={2.2} />
+          </button>
+          {confirmOrder && (
+            <ConfirmDialog
+              title="화면 순서를 초기화할까요?"
+              message="이 기기의 대시보드 카드와 미니앱 순서가 처음 모습으로 돌아가요. 기록은 그대로예요."
+              confirmLabel="초기화"
+              onCancel={() => setConfirmOrder(false)}
+              onConfirm={() => { resetScreenOrder(); setConfirmOrder(false); onNotify('화면 순서를 초기화했어요.'); }}
+            />
           )}
         </section>
 
-        <AnniversarySection anniversaries={anniversaries} onSave={onSaveAnniversary} onDelete={onDeleteAnniversary} showHolidays={showHolidays} onShowHolidaysChange={onShowHolidaysChange} />
-
         <section className="settings-section">
           <div className="settings-title">
-            <h2>내 기록</h2>
+            <h2>내 기록 관리</h2>
           </div>
           <button type="button" className="settings-row" onClick={() => setExporting(true)}>
             내 기록 내보내기
@@ -355,27 +389,6 @@ const Settings = ({ userEmail, household, me, partner, profilesById = {}, onProf
                 onClose={() => setExporting(false)}
               />
             </Suspense>
-          )}
-        </section>
-
-        {/* 길게 눌러 옮긴 대시보드 카드·미니앱 순서를 함께 되돌려요(DESIGN.md 3.27) */}
-        <section className="settings-section">
-          <div className="settings-title">
-            <h2>화면</h2>
-            <p>대시보드 카드와 미니앱 아이콘은 길게 눌러 옮길 수 있어요.</p>
-          </div>
-          <button type="button" className="settings-row" onClick={() => setConfirmOrder(true)}>
-            화면 순서 처음으로
-            <Icon name="reset" size={16} strokeWidth={2.2} />
-          </button>
-          {confirmOrder && (
-            <ConfirmDialog
-              title="화면 순서를 처음으로 되돌릴까요?"
-              message="이 기기의 대시보드 카드와 미니앱 순서가 처음 모습으로 돌아가요. 기록은 그대로예요."
-              confirmLabel="되돌리기"
-              onCancel={() => setConfirmOrder(false)}
-              onConfirm={() => { resetScreenOrder(); setConfirmOrder(false); onNotify('화면 순서를 처음으로 되돌렸어요.'); }}
-            />
           )}
         </section>
 

@@ -24,7 +24,7 @@
 }
 
 /* ── PC 사이드바 ── */
-.sidebar { position: fixed; inset: 0 auto 0 0; display: flex; width: var(--sidebar-width); flex-direction: column; padding: var(--space-6) var(--space-4) var(--space-4); border-right: 1px solid var(--color-border); background: var(--color-surface); }
+.sidebar { position: fixed; inset: 0 auto 0 0; display: flex; width: var(--sidebar-width); flex-direction: column; overflow-y: auto; padding: var(--space-6) var(--space-4) var(--space-4); border-right: 1px solid var(--color-border); background: var(--color-surface); }
 .sidebar > .brand { padding: 0 var(--space-2); }
 .household-switch { display: flex; align-items: center; gap: var(--space-3); margin-top: var(--space-6); padding: var(--space-3); border-radius: var(--radius-md); background: var(--color-surface-muted);
   .household-avatars i { border-color: var(--color-surface-muted); }
@@ -32,15 +32,15 @@
   b { .ellipsis(); color: var(--color-text-strong); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
   small { .ellipsis(); color: var(--color-text-muted); font-size: var(--font-size-sm); }
 }
-.side-nav { margin-top: var(--space-6); }
+.side-nav { display: flex; flex: 1 0 auto; flex-direction: column; margin-top: var(--space-6); }
 // PC·태블릿 지출 기록 버튼: 사이드바 가계부 칸 아래 꽉 찬 초록 버튼(떠 있는 버튼은 숨김)
 .sidebar-add { width: 100%; min-height: var(--control-height); margin-top: var(--space-4); font-size: var(--font-size-md); }
 @media (min-width: 761px) { .add-expense { display: none; } }
-.nav-item-spaced { margin-top: var(--space-6); } // 설정은 기록 메뉴와 조금 떨어뜨려요(묶음 제목 없이)
 .nav-item { position: relative; display: flex; height: 44px; align-items: center; gap: var(--space-3); margin: var(--space-hair) 0; padding: 0 var(--space-3); border-radius: var(--radius-sm); color: var(--color-text-muted); font-size: var(--font-size-md); font-weight: var(--font-weight-medium);
   &:hover { background: var(--color-surface-muted); color: var(--color-text-strong); }
   &.is-active { background: var(--color-primary-soft); color: var(--color-primary); font-weight: var(--font-weight-semibold); }
 }
+.nav-item-bottom { margin-top: auto; } // 설정은 사이드바 맨 아래
 
 /* ── 본문 ── */
 .main-area { min-height: 100vh; min-height: 100dvh; margin-left: var(--sidebar-width); padding: var(--space-10) var(--space-10) var(--space-10); }
