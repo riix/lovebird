@@ -16,6 +16,7 @@
 // 문구 안 강조
 .news-line {
   em { font-style: normal; font-weight: var(--font-weight-bold); }
+  em[style] { color: color-mix(in srgb, var(--category-color) 60%, var(--color-text-strong)); } // 카테고리 이름: 카테고리 색을 글자로 읽히게 진하게(5:1 이상)
   .total-trend { display: inline-flex; align-items: center; gap: var(--space-1); svg { flex: 0 0 auto; }
     &.is-up { svg, em { color: var(--color-trend-up); } }
     &.is-down { svg, em { color: var(--color-trend-down); } }
@@ -27,13 +28,14 @@
   .is-pill { border-radius: var(--radius-full); background: var(--color-surface-muted); } // 켜면 정렬 탭에서 고른 것과 같은 회색 캡슐
 }
 .news-sheet .month-sheet-body { margin-inline: calc(-1 * var(--space-1)); padding-inline: var(--space-1); } // 체크박스 초점 테두리가 왼쪽에서 잘리지 않게
+.repeat-toggle.news-auto { min-height: 44px; justify-content: space-between; margin-top: var(--space-3); }
 .news-group { padding-top: var(--space-5);
   h3 { color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-bold); }
   ul { margin: 0; padding: var(--space-1) 0 0; list-style: none; }
 }
 .news-check { position: relative; display: flex; min-height: 44px; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; color: var(--color-text-muted); cursor: pointer; font-size: var(--font-size-md); font-weight: var(--font-weight-medium); line-height: var(--leading-normal); word-break: keep-all; -webkit-tap-highlight-color: transparent;
   input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; }
-  i { display: grid; width: 22px; height: 22px; flex: 0 0 22px; place-items: center; border: 2px solid var(--color-text-faint); border-radius: var(--radius-xs); color: transparent; }
+  i { display: grid; width: 22px; height: 22px; flex: 0 0 22px; place-items: center; border: 2px solid var(--color-text-subtle); border-radius: var(--radius-xs); color: transparent; }
   span { min-width: 0; }
   input:checked ~ i { border-color: var(--color-primary); background: var(--color-primary); color: var(--color-surface); }
   input:checked ~ span { color: var(--color-text-strong); }

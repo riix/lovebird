@@ -56,11 +56,12 @@
 @media @mobile { .calc { max-width: none; } .calc-display { min-height: 104px; } }
 
 // 사다리타기: 참가자 색은 나·상대방·기념일 색 순서로
+// --player-ink: 이름·결과 글자와 그 바탕(대비 4.5:1 이상). 밝은 색 둘만 진하게, 나머지는 --player 그대로.
 .is-p0 { --player: var(--color-primary); }
-.is-p1 { --player: var(--color-partner); }
+.is-p1 { --player: var(--color-partner); --player-ink: var(--color-on-partner-soft); }
 .is-p2 { --player: var(--color-anniversary); }
 .is-p3 { --player: var(--color-trend-down); }
-.is-p4 { --player: var(--color-ladder-gold); }
+.is-p4 { --player: var(--color-ladder-gold); --player-ink: var(--color-ladder-gold-ink); }
 .is-p5 { --player: var(--color-text-strong); }
 .ladder-setup { display: flex; max-width: 480px; flex-direction: column; gap: var(--space-4); .card(); }
 .ladder-count { display: flex; align-items: center; justify-content: space-between; > span { color: var(--color-text); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); } }
@@ -79,9 +80,9 @@
 .ladder-play { max-width: 480px; .card(); padding-inline: var(--space-4); }
 .ladder-row { display: grid; grid-template-columns: repeat(var(--ladder-count), minmax(0, 1fr)); gap: var(--space-1); }
 .ladder-name, .ladder-result { overflow: hidden; min-height: 40px; padding: 0 var(--space-1); border-radius: var(--radius-sm); font-size: var(--font-size-xs); font-weight: var(--font-weight-bold); text-overflow: ellipsis; white-space: nowrap; }
-.ladder-name { border: 2px solid var(--player); background: var(--color-surface); color: var(--player); cursor: pointer; &.is-picked { background: var(--player); color: var(--color-on-strong); } }
+.ladder-name { border: 2px solid var(--player); background: var(--color-surface); color: var(--player-ink, var(--player)); cursor: pointer; &.is-picked { border-color: var(--player-ink, var(--player)); background: var(--player-ink, var(--player)); color: var(--color-on-strong); } }
 .ladder-result { position: relative; display: grid; place-items: center; overflow: visible; border: 1.5px dashed var(--color-border); color: var(--color-text-muted); font-size: var(--font-size-sm); perspective: 400px;
-  &.is-open { border: 0; background: var(--player); color: var(--color-on-strong); font-size: var(--font-size-xs); animation: ladder-flip .5s cubic-bezier(.3, 1.45, .45, 1) both; }
+  &.is-open { border: 0; background: var(--player-ink, var(--player)); color: var(--color-on-strong); font-size: var(--font-size-xs); animation: ladder-flip .5s cubic-bezier(.3, 1.45, .45, 1) both; }
 }
 .ladder-board { margin: var(--space-2) 0; svg { display: block; overflow: visible; } }
 .ladder-line { fill: none; stroke: var(--color-ladder-line); stroke-width: 3; stroke-linecap: round; }
@@ -117,7 +118,7 @@
   li { position: relative; display: flex; align-items: center; gap: var(--space-1); }
 }
 .split-us { position: absolute; right: 52px; padding: var(--space-hair) var(--space-2); border-radius: var(--radius-full); background: var(--color-primary-soft); color: var(--color-primary); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); pointer-events: none; }
-.split-remove { display: grid; width: 40px; height: 40px; flex: 0 0 40px; place-items: center; border: 0; border-radius: 50%; background: transparent; color: var(--color-text-faint); cursor: pointer; &:disabled { opacity: .35; cursor: default; } &:not(:disabled):active { background: var(--color-surface-muted); } }
+.split-remove { display: grid; width: 40px; height: 40px; flex: 0 0 40px; place-items: center; border: 0; border-radius: 50%; background: transparent; color: var(--color-text-subtle); cursor: pointer; &:disabled { opacity: .35; cursor: default; } &:not(:disabled):active { background: var(--color-surface-muted); } }
 .split-add { display: flex; height: var(--control-height); align-items: center; justify-content: center; gap: var(--space-2); border: 1.5px dashed var(--color-border); border-radius: var(--radius-md); background: transparent; color: var(--color-text-strong); cursor: pointer; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
 .split-place { display: flex; flex-direction: column; padding: var(--space-4); border-radius: var(--radius-md); background: var(--color-surface-muted); }
 .split-place-head { display: flex; align-items: center; gap: var(--space-1); margin-right: calc(var(--space-1) * -1);
@@ -148,7 +149,7 @@
 }
 .split-share-amount { text-align: right;
   .is-get { color: var(--color-primary); }
-  .is-give { color: var(--color-partner); }
+  .is-give { color: var(--color-on-partner-soft); }
 }
 .split-transfers { li { justify-content: flex-start; } svg { color: var(--color-text-faint); } span { margin-left: auto; color: var(--color-text-strong); font-size: var(--font-size-md); font-weight: var(--font-weight-bold); .tnum(); } }
 // 정산 금액은 바뀔 때마다 오도미터로, 송금 목록은 한 줄씩 차례로 올라와요.

@@ -73,7 +73,7 @@ const Trend = ({ result }) => {
 };
 const CategoryName = ({ id, josa = ['', ''] }) => {
   const { label, color } = getCategory(id);
-  return <><em style={{ color }}>{label}</em>{withJosa(label, ...josa).slice(label.length)}</>;
+  return <><em style={{ '--category-color': color }}>{label}</em>{withJosa(label, ...josa).slice(label.length)}</>;
 };
 
 // 그달에 나올 수 있는 문구: [{ key, node }]. 금액은 만 원 단위예요.

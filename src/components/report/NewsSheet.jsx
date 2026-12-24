@@ -3,6 +3,7 @@ import Icon from '../layout/Icon.jsx';
 import BottomSheet from '../common/BottomSheet.jsx';
 import SortTabs from '../common/SortTabs.jsx';
 import { LINE_OPTIONS } from './NewsTicker.jsx';
+import useTickerAuto from '../../hooks/useTickerAuto.js';
 import { MIN_NEWS, NEWS_GROUPS } from './newsLines.jsx';
 
 // '뉴스티커' 시트(DESIGN.md 3.31): 대시보드에 보일 줄 수와 문구를 골라요. 문구는 소제목별 체크박스이고 줄 전체를 누를 수 있어요.
@@ -29,6 +30,7 @@ const NewsSheet = ({ count, onCountChange, off, onOffChange, isCouple, notify, o
             <SortTabs options={LINE_OPTIONS} value={count} onChange={onCountChange} label="대시보드에 보이는 줄" />
           </div>
           <div className="month-sheet-body">
+            <AutoSwitch />
             <p className="news-pick-note">켠 문구만 대시보드에 나와요</p>
             {groups.map((group) => (
               <section key={group.title} className="news-group">
@@ -50,6 +52,18 @@ const NewsSheet = ({ count, onCountChange, off, onOffChange, isCouple, notify, o
         </>
       )}
     </BottomSheet>
+  );
+};
+
+// 끄면 뉴스티커가 앞의 줄에 멈춰 있어요.
+const AutoSwitch = () => {
+  const [auto, setAuto] = useTickerAuto();
+  return (
+    <label className="repeat-toggle news-auto" htmlFor="news-auto">
+      <span>자동으로 넘기기</span>
+      <input id="news-auto" type="checkbox" role="switch" checked={auto} onChange={(event) => setAuto(event.target.checked)} />
+      <i aria-hidden="true" />
+    </label>
   );
 };
 

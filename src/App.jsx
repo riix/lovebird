@@ -97,7 +97,7 @@ const App = () => {
   const notify = useCallback((message) => {
     setToast(message);
     if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = window.setTimeout(() => setToast(''), 2800);
+    toastTimerRef.current = window.setTimeout(() => setToast(''), Math.max(2800, message.length * 110)); // 긴 문구는 읽을 만큼 더
   }, []);
 
   useEffect(() => () => {

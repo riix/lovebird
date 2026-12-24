@@ -117,11 +117,11 @@ button.total-person { border: 0; cursor: pointer; font: inherit; text-align: lef
   &:last-child { color: var(--color-saturday); }
 }
 .calendar-week { border-radius: var(--radius-md); &.is-this-week { background: var(--color-surface-muted); } }
-.calendar-day { display: flex; min-width: 0; height: 72px; flex-direction: column; align-items: center; gap: var(--space-hair); padding: var(--space-1) 0 0; border: 0; background: transparent; color: var(--color-text-faint); cursor: pointer; .tnum(); -webkit-tap-highlight-color: transparent; touch-action: manipulation; // 두 번 누르기가 확대로 먹히지 않게
+.calendar-day { display: flex; min-width: 0; height: 72px; flex-direction: column; align-items: center; gap: var(--space-hair); padding: var(--space-1) 0 0; border: 0; background: transparent; color: var(--color-text-subtle); cursor: pointer; .tnum(); -webkit-tap-highlight-color: transparent; touch-action: manipulation; // 두 번 누르기가 확대로 먹히지 않게
   &.is-blank { cursor: default; }
-  &.is-outside { cursor: default; opacity: .4; }
-  &.is-outside.is-planned { opacity: 1; }
-  &.is-planned .calendar-amount { color: var(--color-text-faint); font-weight: var(--font-weight-regular); }
+  &.is-outside { cursor: default; color: var(--color-text-faint); opacity: .4; }
+  &.is-outside.is-planned { color: var(--color-text-subtle); opacity: 1; }
+  &.is-planned .calendar-amount { color: var(--color-text-subtle); font-weight: var(--font-weight-regular); }
   &.has-amount, &.is-today { color: var(--color-text-strong); }
   &.has-amount.is-sunday .calendar-date { color: var(--color-sunday); }
   &.has-amount.is-saturday .calendar-date { color: var(--color-saturday); }
@@ -150,7 +150,7 @@ button.total-person { border: 0; cursor: pointer; font: inherit; text-align: lef
   &.is-this-week.is-sunday { border-radius: var(--radius-md) 0 0 var(--radius-md); }
   &.is-this-week.is-saturday { border-radius: 0 var(--radius-md) var(--radius-md) 0; }
 }
-.calendar-toggle { display: grid; width: 56px; height: 28px; margin: var(--space-1) auto 0; place-items: center; padding: 0; border: 0; border-radius: var(--radius-full); background: transparent; color: var(--color-text-faint); cursor: pointer; &:hover { background: var(--color-surface-muted); color: var(--color-text-muted); } }
+.calendar-toggle { display: grid; width: 56px; height: 28px; margin: var(--space-1) auto 0; place-items: center; padding: 0; border: 0; border-radius: var(--radius-full); background: transparent; color: var(--color-text-subtle); cursor: pointer; &:hover { background: var(--color-surface-muted); color: var(--color-text-muted); } }
 
 /* ── 지출·카테고리 카드 ── */
 .recent-section, .category-section { .card(); min-width: 0; }

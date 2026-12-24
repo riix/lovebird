@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import Icon from '../layout/Icon.jsx';
 import { prefersReducedMotion } from '../../utils/motion.js';
+import { isUsingKeyboard } from '../../hooks/useFocusReturn.js';
+import useTickerAuto from '../../hooks/useTickerAuto.js';
 
 const TICKER_MS = 3200;
 const LINES_KEY = 'inko.tickerLines';
@@ -17,13 +19,18 @@ export const saveTickerLines = (count) => {
 const NewsTicker = ({ lines, count, label, onOpen }) => {
   const [step, setStep] = useState(0);
   const [reduceMotion] = useState(prefersReducedMotion);
-  const rolls = !reduceMotion && lines.length > count;
+  // 마우스를 올리거나 키보드 포커스가 있는 동안은 잠깐 멈추고, 시트에서 '자동으로 넘기기'를 끄면 앞의 줄만 보여요.
+  const [auto] = useTickerAuto();
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const paused = hovered || focused;
+  const rolls = auto && !reduceMotion && lines.length > count;
+  useEffect(() => setStep(0), [lines.length, count, rolls]);
   useEffect(() => {
-    setStep(0);
-    if (!rolls) return undefined;
+    if (!rolls || paused) return undefined;
     const timer = window.setInterval(() => setStep((value) => value + 1), TICKER_MS);
     return () => window.clearInterval(timer);
-  }, [lines.length, count, rolls]);
+  }, [lines.length, count, rolls, paused]);
   if (!lines.length) return null;
   // 밀려 올라가는 동안엔 방금 나간 줄까지 한 줄 더 그려요.
   const first = rolls && step ? step - 1 : 0;
@@ -31,9 +38,11 @@ const NewsTicker = ({ lines, count, label, onOpen }) => {
     ? Array.from({ length: count + (step ? 1 : 0) }, (_, index) => first + index)
     : lines.slice(0, count).map((_, index) => index);
   return (
-    <button type="button" className={`news-ticker${count > 1 ? ' is-multi' : ''}`} onClick={onOpen} aria-haspopup="dialog" aria-label={`${label}, ${lines.length}가지`}>
+    <button type="button" className={`news-ticker${count > 1 ? ' is-multi' : ''}`} onClick={onOpen} aria-haspopup="dialog" onPointerEnter={(event) => setHovered(event.pointerType === 'mouse')} onPointerLeave={() => setHovered(false)} onFocus={() => setFocused(isUsingKeyboard())} onBlur={() => setFocused(false)}>
+      {/* 화면 읽기: 도는 줄 대신 첫 문구만 읽어요 */}
+      <span className="sr-only">{label}, {lines.length}가지. {lines[0].node}</span>
       <span className="news-mark" aria-hidden="true"><Icon name="megaphone" size={18} strokeWidth={1.8} /></span>
-      <span className="news-window" style={{ '--news-count': Math.min(count, lines.length) }}>
+      <span className="news-window" aria-hidden="true" style={{ '--news-count': Math.min(count, lines.length) }}>
         <span key={step} className={`news-track${rolls && step ? ' is-rolling' : ''}`}>
           {shown.map((position) => {
             const line = lines[position % lines.length];

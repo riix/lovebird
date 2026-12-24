@@ -5,7 +5,7 @@
 }
 // 입력 칸: 테두리 없는 옅은 회색 칸, 포커스면 초록 테두리
 .text-input { width: 100%; height: var(--control-height); padding: 0 var(--space-4); border: 1.5px solid transparent; border-radius: var(--radius-sm); background: var(--color-surface-muted); color: var(--color-text-strong); font-size: var(--font-size-input); outline: 0; transition: border-color .15s, background-color .15s;
-  &::placeholder { color: var(--color-text-faint); }
+  &::placeholder { color: var(--color-text-subtle); }
   &:focus { border-color: var(--color-primary); background: var(--color-surface); }
 }
 select.text-input { appearance: auto; }
@@ -23,7 +23,7 @@ input[type='date'].text-input { position: relative;
   &:focus-within { border-color: var(--color-primary); }
   // 높이는 고정: 긴 식이라 글자가 작아졌다 돌아와도 아래 칸이 밀리지 않아요.
   input { width: 100%; height: calc(var(--font-size-2xl) * 1.3); padding: 0; border: 0; outline: 0; background: transparent; color: var(--color-text-strong); font-size: var(--font-size-2xl); font-weight: var(--font-weight-bold); letter-spacing: var(--tracking-tight); text-align: right; .tnum(); }
-  input::placeholder { color: var(--color-text-faint); }
+  input::placeholder { color: var(--color-text-subtle); }
   > span { color: var(--color-text-muted); font-size: var(--font-size-lg); font-weight: var(--font-weight-medium); }
 }
 // 금액 계산: 라벨 줄 오른쪽 연산자 버튼, 금액 아래 오른쪽 결과. 결과는 여백 안에 띄워 아래 칸이 밀리지 않아요.
@@ -43,7 +43,7 @@ input[type='date'].text-input { position: relative;
 // 금액 아래 안내 줄이 있으면 계산 줄이 그 자리를 대신 써요(높이는 그대로).
 .amount-hint.is-covered { visibility: hidden; }
 // 금액 지우기 ⓧ: 보이는 원 18px, 누르는 영역 32px
-.amount-clear { display: grid; flex: 0 0 32px; width: 32px; height: 32px; place-items: center; margin: -7px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--color-text-faint); cursor: pointer; -webkit-tap-highlight-color: transparent;
+.amount-clear { display: grid; flex: 0 0 32px; width: 32px; height: 32px; place-items: center; margin: -7px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--color-text-subtle); cursor: pointer; -webkit-tap-highlight-color: transparent;
   &:hover, &:active { color: var(--color-text-muted); }
   &:focus-visible { outline-offset: -2px; }
 }
@@ -69,7 +69,7 @@ input[type='date'].text-input { position: relative;
   span { .ellipsis(); }
   small { flex: 0 0 auto; color: var(--color-text-muted); font-size: var(--font-size-sm); }
 }
-.memo-suggestion-delete { display: grid; width: 32px; height: 32px; flex: 0 0 32px; place-items: center; margin-right: var(--space-hair); border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-text-faint); cursor: pointer; font-size: var(--font-size-lg); line-height: 1;
+.memo-suggestion-delete { display: grid; width: 32px; height: 32px; flex: 0 0 32px; place-items: center; margin-right: var(--space-hair); border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-text-subtle); cursor: pointer; font-size: var(--font-size-lg); line-height: 1;
   &:hover { background: var(--color-danger-soft); color: var(--color-danger); }
 }
 .form-error { margin-top: var(--space-3); color: var(--color-danger); font-size: var(--font-size-sm); }
