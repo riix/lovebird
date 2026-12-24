@@ -58,7 +58,7 @@ const PasteExpenses = ({ reason, onBack, initialText, read, onTextChange, onPast
         <button type="button" className="paste-button" disabled={saving} onClick={onBack}><Icon name="reset" size={16} />직접 입력으로 돌아가기</button>
       </div>
       <p ref={reasonRef} className="paste-reason" id="paste-reason" tabIndex={-1}>{reason}</p>
-      <p className="paste-scope" id="paste-scope">카드 승인 문자와 알림만 읽어요. 금액·쓴 곳·날짜·카테고리를 채워 드려요.</p>
+      <p className="paste-scope" id="paste-scope">카드 승인 문자와 알림, 앱에서 복사한 지출만 읽어요. 금액·쓴 곳·날짜·카테고리를 채워 드려요.</p>
       <textarea
         className="text-input paste-text"
         aria-label="카드 문자"

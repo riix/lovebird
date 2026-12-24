@@ -37,7 +37,7 @@ const getGapLabel = (dateA, dateB) => {
   return `${range} 지출 내역 없음`;
 };
 
-// 꾹 눌러 복사하는 한 줄: '12/24 외식 65,830원'. 메모가 없으면 카테고리 이름, 아직 안 나간 고정 지출은 '(나갈 예정)'을 붙여요.
+// 꾹 눌러 복사하는 한 줄: '12/24 외식 65,830원'. 메모가 없으면 카테고리 이름, 아직 안 나간 고정 지출은 '(나갈 예정)'을 붙여요. 모양을 바꾸면 붙여넣기(utils/pasteExpense.js의 COPIED)도 함께 고쳐요.
 const getCopyLine = (expense) => `${formatMonthDay(toUtc(expense.date))} ${expense.merchant || getCategory(expense.category).label} ${formatCurrency(expense.amount)}원${expense.planned ? ' (나갈 예정)' : ''}`;
 
 // 고정 지출 표시: 메모 옆 작은 ↻. 누르면 '매달 5일 반복 중 · 반복 끄기' 말풍선(부부 둘 다 끌 수 있어요).

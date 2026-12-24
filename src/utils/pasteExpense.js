@@ -1,7 +1,7 @@
 import { categories } from '../constants/categories.js';
 import { parseImportMemo } from './expenseImport.js';
 
-// 붙여넣은 글에서 지출 찾기(DESIGN.md 3.33). 카드 승인 문자·알림만 기기 안에서 읽고, 다른 글('점심 9,000원' 같은 메모도)은 무시해요(12/25 사용자).
+// 붙여넣은 글에서 지출 찾기(DESIGN.md 3.33). 카드 승인 문자·알림과 앱에서 꾹 눌러 복사한 지출 한 줄만 기기 안에서 읽고, 다른 글('점심 9,000원' 같은 메모도)은 무시해요(12/25 사용자).
 // 새 문자 형식은 여기 규칙에 더해요. 돌려주는 값: [{ id, date, amount, memo, category, installment, problem, why }]
 
 const MAX_AMOUNT = 999999999;
@@ -24,6 +24,13 @@ const NOTICE = /인증\s*번호|결제일(?!시)|(결제|출금|이체)\s*예정
 const isCardMessage = (text) => !NOTICE.test(text) && (PAID.test(text) || CARD_USED.test(text) || DEPOSIT.test(text));
 const KEYWORD = /체크\s*카드\s*출금|(?:해외\s*)?승인\s*(?:취소|거절|불가)?|출금|결제(?:가|를)?\s*(?:완료|되었|됐|했|하였)?(?:습니다|어요)?/;
 const TIME = /(오전|오후)?\s*\d{1,2}:\d{2}(:\d{2})?/g;
+
+// 앱에서 꾹 눌러 복사한 한 줄(ExpenseDayList의 getCopyLine): '12/24 외식 65,830원', 나갈 예정이면 끝에 ' (나갈 예정)'. 띄어쓰기까지 똑같을 때만 읽어요.
+const COPIED = /^(\d{1,2})\/(\d{1,2}) (\S(?:.*\S)?) (\d{1,3}(?:,\d{3})*)원( \(나갈 예정\))?$/;
+const isCopied = (line) => {
+  const [, month, day] = (line.match(COPIED) || []).map(Number);
+  return isRealDate(2024, month, day) && !/\d:\d{2}|\*/.test(line); // 시각이나 가린 이름이 있으면 카드 문자
+};
 
 const readAmounts = (text) => [...text.matchAll(WON)].map((match) => {
   const [, man, manCheon, cheon, won, sign, comma] = match;
@@ -150,22 +157,49 @@ const splitBlocks = (raw) => {
   });
   push();
   return blocks.flatMap((block) => {
+    const copied = block.split('\n');
+    if (copied.every(isCopied)) return copied.map((line) => ({ text: line, copied: true }));
     const text = block.replace(NOT_SPENT, ' ');
     if (!isCardMessage(block)) return [];
     const lines = text.split('\n').filter((line) => line.trim());
     const isNote = (line) => isSpent(line) && !isCardMessage(line) && hasName(strip(line, ''));
     const spentLines = lines.filter((line) => isSpent(line) && !isNote(line));
     const approvals = (text.match(/승인|출금/g) || []).length;
-    if (spentLines.length > 1 && (approvals > 1 || spentLines.filter((line) => PAID.test(line)).length > 1)) return spentLines;
+    if (spentLines.length > 1 && (approvals > 1 || spentLines.filter((line) => PAID.test(line)).length > 1)) return spentLines.map((line) => ({ text: line }));
     // 쓴 곳과 금액이 한 줄에 있고 '승인'은 다른 줄에 있으면 그 줄이 메모처럼 보여요. 금액 줄이 그것뿐이면 버리지 않아요.
     const notes = spentLines.length ? lines.filter(isNote) : lines.filter(isNote).slice(1);
-    return [lines.filter((line) => !notes.includes(line)).join('\n')];
+    return [{ text: lines.filter((line) => !notes.includes(line)).join('\n') }];
   });
 };
 
+// 복사한 한 줄: 메모는 적힌 그대로. 이번 달 안의 뒤 날짜는 그대로 두고, 더 뒤면 작년으로 봐요.
+const readCopied = (line, { today, maxDate }) => {
+  const [, month, day, name, amount, planned] = line.match(COPIED);
+  const at = (year) => `${year}-${pad(month)}-${pad(day)}`;
+  const year = Number(today.slice(0, 4));
+  return { date: at(at(year) > maxDate ? year - 1 : year), amount: Number(amount.replace(/,/g, '')), place: name, planned: Boolean(planned) };
+};
+
+// 기록할 수 없는 까닭: [줄에 보여 줄 말, 이 한 건 때문에 마법사가 열렸을 때의 이유]
+const checkItem = ({ date, amount, minDate, maxDate, planned = false }) => {
+  if (planned) return ['아직 나가지 않은 고정 지출이에요', '아직 나가지 않은 고정 지출이라서'];
+  if (amount < 1 || amount > MAX_AMOUNT) return ['금액을 읽을 수 없어요', '금액을 읽을 수 없어서'];
+  if (date < minDate) return [`${Number(minDate.slice(5, 7))}월 1일부터 기록할 수 있어요`, '너무 오래된 날짜라서'];
+  if (date > maxDate) return ['이번 달 뒤 날짜예요', '이번 달 뒤 날짜라서'];
+  return ['', ''];
+};
+
+const LABELS = new Set(categories.map((item) => item.label));
+
 export const parsePastedExpenses = (raw, { today, minDate, maxDate, history = [] }) => {
   const guess = makeCategoryGuess(history);
-  return splitBlocks(String(raw || '').slice(0, MAX_LENGTH)).flatMap((text) => {
+  return splitBlocks(String(raw || '').slice(0, MAX_LENGTH)).flatMap(({ text, copied }) => {
+    if (copied) {
+      const { date, amount, place, planned } = readCopied(text, { today, maxDate });
+      const [problem, why] = checkItem({ date, amount, minDate, maxDate, planned });
+      // 메모가 없던 지출은 카테고리 이름이 복사돼요. 메모로 넣지 않아요.
+      return [{ date, amount, memo: LABELS.has(place) ? '' : parseImportMemo(place), category: guess(place), installment: '', problem, why }];
+    }
     const { date, found } = readDate(text, today);
     const rest = found ? text.replace(found, ' ') : text;
     const amount = readAmounts(rest)[0];
@@ -179,9 +213,7 @@ export const parsePastedExpenses = (raw, { today, minDate, maxDate, history = []
     else if (/거절|승인\s*불가|한도\s*초과/.test(text)) [problem, why] = ['결제되지 않았어요', '결제되지 않은 내역이라서'];
     else if (/입금/.test(text)) [problem, why] = ['들어온 돈이에요', '들어온 돈이라서'];
     else if (foreign) [problem, why] = ['원화 금액이 없어요', '해외 결제에 원화 금액이 없어서'];
-    else if (amount < 1 || amount > MAX_AMOUNT) [problem, why] = ['금액을 읽을 수 없어요', '금액을 읽을 수 없어서'];
-    else if (day < minDate) [problem, why] = [`${Number(minDate.slice(5, 7))}월 1일부터 기록할 수 있어요`, '너무 오래된 날짜라서'];
-    else if (day > maxDate) [problem, why] = ['이번 달 뒤 날짜예요', '이번 달 뒤 날짜라서'];
+    else [problem, why] = checkItem({ date: day, amount, minDate, maxDate });
     return [{ date: day, amount: amount || 0, memo: place, category: guess(place), installment: text.match(/(\d+)\s*개월/)?.[1] || '', problem, why }];
   }).slice(0, MAX_ITEMS).map((item, id) => ({ id, ...item }));
 };
