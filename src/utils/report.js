@@ -1,3 +1,4 @@
+import { shiftMonth } from './month.js';
 import { formatWon, formatWonApprox, formatWonShort } from './currency.js';
 
 // 지출 예산(대시보드 예산 줄·한 달 시트, DESIGN.md 3.25·3.26)의 숫자와 해설 문장.
@@ -146,10 +147,6 @@ export const getTrendCommentary = (report) => {
 };
 
 // 지출 예산 시트의 참고 문장(12/21 사용자): 지난달 쓴 돈과 그중 고정비(고정 지출로 자동 기록된 것)·비고정비.
-const shiftMonth = (month, delta) => {
-  const date = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)) - 1 + delta, 1));
-  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`;
-};
 export const getBudgetReference = ({ month, expenses }) => {
   const lastMonth = shiftMonth(month, -1);
   const lastRows = expenses.filter((row) => row.date.startsWith(lastMonth));

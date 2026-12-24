@@ -9,6 +9,7 @@ import { getExpenseDateRange, lastDayOf, localToday } from '../../utils/month.js
 import AnniversaryMark from '../anniversary/AnniversaryMark.jsx';
 import { getNearbyOccurrences } from '../../utils/anniversary.js';
 import { friendlyMessage } from '../../utils/errors.js';
+import { tip } from '../../utils/tooltip.js';
 import { formatAmountField } from '../../utils/currency.js';
 import { evaluateAmount, getAmountError } from '../../utils/amountExpression.js';
 
@@ -297,7 +298,7 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
                         className="memo-suggestion-delete"
                         type="button"
                         aria-label={`${suggestion.value} 자동완성 항목 삭제`}
-                        title="자동완성 목록에서 삭제"
+                        {...tip('자동완성 목록에서 삭제')}
                         onMouseDown={(event) => event.preventDefault()}
                         onClick={() => dismissSuggestion(suggestion)}
                       >×</button>

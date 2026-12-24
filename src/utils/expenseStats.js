@@ -1,3 +1,5 @@
+import { shiftMonth } from './month.js';
+
 export const getExpenseStats = (expenses, month) => {
   const currentMonth = expenses.filter((expense) => expense.date.startsWith(month));
   const total = currentMonth.reduce((sum, expense) => sum + expense.amount, 0);
@@ -15,11 +17,6 @@ export const getExpenseStats = (expenses, month) => {
 
 const pad = (value) => String(value).padStart(2, '0');
 const daysInMonth = (month) => new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 0)).getUTCDate();
-// 'YYYY-MM'에서 n달 옮긴 달(n이 음수면 앞 달)
-const shiftMonth = (month, n) => {
-  const date = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)) - 1 + n, 1));
-  return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}`;
-};
 
 // 최신순(같은 날이면 기록한 시각이 늦은 것 먼저)
 export const byNewest = (a, b) => `${b.date} ${b.createdAt || b.time}`.localeCompare(`${a.date} ${a.createdAt || a.time}`);
@@ -161,12 +158,13 @@ export const getCategoryDetail = (expenses, categoryId, month, span = 1, label =
     .filter((expense) => expense.category === categoryId && expense.date.slice(0, 7) >= from && expense.date.slice(0, 7) <= month)
     .sort(byNewest);
   const total = rows.reduce((sum, expense) => sum + expense.amount, 0);
+  const monthAmount = (value) => expenses
+    .filter((expense) => expense.category === categoryId && expense.date.startsWith(value))
+    .reduce((sum, expense) => sum + expense.amount, 0);
   const bars = Array.from({ length: 6 }, (_, index) => {
     const value = shiftMonth(month, index - 5);
-    const amount = expenses
-      .filter((expense) => expense.category === categoryId && expense.date.startsWith(value))
-      .reduce((sum, expense) => sum + expense.amount, 0);
-    return { month: value, amount, inPeriod: value >= from };
+    // before: 바로 앞 달 금액(막대 툴팁의 '11월보다')
+    return { month: value, amount: monthAmount(value), before: monthAmount(shiftMonth(value, -1)), inPeriod: value >= from };
   });
   // 메모가 카테고리 이름과 다른 것만 같은 메모끼리 묶어요(공백 무시). 금액 큰 순.
   const groups = Object.values(rows.reduce((result, expense) => {

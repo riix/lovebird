@@ -1,7 +1,11 @@
 import { useMemo } from 'react';
 import Commentary from './Commentary.jsx';
 import { formatWon, formatWonApprox, formatWonShort } from '../../utils/currency.js';
+import { tip } from '../../utils/tooltip.js';
 import { getTrendCommentary } from '../../utils/report.js';
+
+// 전망 숫자 + 어떻게 계산했는지 한 줄(PC 툴팁, DESIGN.md 3.28). 키보드로도 볼 수 있게 포커스를 받아요.
+const Figure = ({ how, children }) => <span className="has-tip" tabIndex={0} {...tip(how)}>{children}</span>;
 
 // 전망(단순 참고용, 12/21 사용자): 표 → 전망 문장. 대시보드 '해설 보기'의 맨 아래에 있어요(12/23 사용자 '전망표도 대시보드에'). 지난달은 없어요.
 const BudgetOutlook = ({ report }) => {
@@ -21,14 +25,14 @@ const BudgetOutlook = ({ report }) => {
             {budget && daysLeft > 0 && (
               <tr>
                 <th scope="row">남은 {daysLeft}일 하루에<small>예산에서 남은 돈 ÷ 남은 날</small></th>
-                <td>{report.budgetDaily ? `${formatWonShort(report.budgetDaily)}까지` : '남은 예산 없음'}</td>
+                <td>{report.budgetDaily ? <Figure how={`${formatWon(report.budgetLeft)} ÷ ${daysLeft}일, 천 원 아래는 버렸어요`}>{formatWonShort(report.budgetDaily)}까지</Figure> : '남은 예산 없음'}</td>
               </tr>
             )}
             {!early && (
               <>
-                <tr><th scope="row">그 밖의 지출 더 쓸 예상<small>하루 평균 × 남은 {daysLeft}일</small></th><td>+{money(report.trendExtra)}</td></tr>
-                <tr><th scope="row">말일까지 쓸 돈 예상</th><td>{money(report.spend)}</td></tr>
-                {budget && <tr><th scope="row">지출 예산과 비교</th><td>{gap === 0 ? '꼭 맞을 예정' : `${money(gap)} ${gap < 0 ? '넘을 예정' : '여유'}`}</td></tr>}
+                <tr><th scope="row">그 밖의 지출 더 쓸 예상<small>하루 평균 × 남은 {daysLeft}일</small></th><td><Figure how={`하루 평균 ${formatWon(Math.round(report.trendExtra / daysLeft))} × ${daysLeft}일 (고정 지출 빼고)`}>+{money(report.trendExtra)}</Figure></td></tr>
+                <tr><th scope="row">말일까지 쓸 돈 예상</th><td><Figure how={`쓴 돈 ${formatWonApprox(report.spent)}${report.plannedFixed ? ` + 남은 고정 지출 ${formatWonApprox(report.plannedFixed)}` : ''} + 더 쓸 예상 ${formatWonApprox(report.trendExtra)}`}>{money(report.spend)}</Figure></td></tr>
+                {budget && <tr><th scope="row">지출 예산과 비교</th><td><Figure how={`지출 예산 ${formatWonApprox(budget.amount)} − 말일까지 쓸 돈 예상 ${formatWonApprox(report.spend)}`}>{gap === 0 ? '꼭 맞을 예정' : `${money(gap)} ${gap < 0 ? '넘을 예정' : '여유'}`}</Figure></td></tr>}
               </>
             )}
           </tbody>

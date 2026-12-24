@@ -8,6 +8,7 @@ import { formatDay, localToday } from '../../utils/month.js';
 import AnniversaryNames from '../anniversary/AnniversaryNames.jsx';
 import { addDays } from '../../utils/anniversary.js';
 import { collapseOut, flashHighlight, prefersReducedMotion } from '../../utils/motion.js';
+import { tip, tipWhenCut } from '../../utils/tooltip.js';
 import { isUsingKeyboard } from '../../hooks/useFocusReturn.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -53,7 +54,7 @@ const RecurringMark = ({ recurring, label, onStop }) => {
   };
   return (
     <span className="recurring-mark" ref={ref}>
-      <button type="button" className="recurring-button" aria-label={`${label} 매달 반복 중`} aria-expanded={open} onClick={() => setOpen((value) => !value)}>
+      <button type="button" className="recurring-button" {...tip('매달 자동으로 기록돼요')} aria-label={`${label} 매달 반복 중`} aria-expanded={open} onClick={() => setOpen((value) => !value)}>
         <Icon name="repeat" size={14} strokeWidth={2} />
       </button>
       {open && (
@@ -132,11 +133,11 @@ const ExpenseDayList = ({ days, dayTotals = {}, dayNotes = {}, showGaps = false,
     return (
       <article className={`history-row${expense.person === 'partner' ? ' is-partner' : expense.person === 'gone' ? ' is-gone' : ''}${expense.planned ? ' is-planned' : ''}`} key={expense.id} ref={rowRef(expense.id)} tabIndex={expense.id === highlightId ? -1 : undefined} data-reveal>
         {onOpenCategory
-          ? <button type="button" className="category-mark" style={{ '--category-color': item.color }} title={item.label} aria-label={`${item.label} 자세히 보기`} aria-haspopup="dialog" onClick={() => onOpenCategory(item.id, expense.date.slice(0, 7))}><CategoryIcon name={item.icon} size={19} /></button>
-          : <span className="category-mark" style={{ '--category-color': item.color }} title={item.label}><CategoryIcon name={item.icon} size={19} /></span>}
+          ? <button type="button" className="category-mark" style={{ '--category-color': item.color }} {...tip(`${item.label} 자세히 보기`)} aria-label={`${item.label} 자세히 보기`} aria-haspopup="dialog" onClick={() => onOpenCategory(item.id, expense.date.slice(0, 7))}><CategoryIcon name={item.icon} size={19} /></button>
+          : <span className="category-mark" style={{ '--category-color': item.color }}><CategoryIcon name={item.icon} size={19} /></span>}
         <div className="expense-main">
           <div className="expense-title">
-            <b>{expense.merchant || item.label}</b>
+            <b {...tipWhenCut(expense.merchant || item.label)}>{expense.merchant || item.label}</b>
             {expense.recurring && <RecurringMark recurring={expense.recurring} label={expense.merchant || item.label} onStop={onStopRecurring} />}
           </div>
           <span>
