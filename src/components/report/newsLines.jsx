@@ -6,7 +6,7 @@ import { getRecordStreak, getTopVisit, getWeekComparison } from '../../utils/exp
 import { withJosa } from '../../utils/hangul.js';
 import { WEEKDAYS } from '../../utils/month.js';
 
-// 뉴스티커 문구(DESIGN.md 3.31). 순서대로 돌고, 묶음 제목(소제목)은 뉴스티커 시트에 보여요.
+// 뉴스티커 문구(DESIGN.md 3.31). 섞은 순서(newsOrder.js)로 돌고, 묶음 제목(소제목)은 뉴스티커 시트에 보여요.
 // name은 시트에서 고를 때 지금 나올 수 없는 문구에 보이는 짧은 이름이에요. note는 시트에서 문구 아래에 작게 붙는 설명이에요(꼭 필요한 문구만). 새 문구는 여기에 더하고 getNewsLines에서 문장을, getMissingReason에서 안 나오는 이유를 만들어요.
 export const NEWS_GROUPS = [
   { title: '비교', items: [
