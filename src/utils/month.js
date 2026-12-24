@@ -92,5 +92,9 @@ export const getDefaultExpenseDate = (monthValue) => {
 export const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 // 'YYYY-MM-DD'의 요일 글자('일'~'토')
 export const weekdayOf = (date) => WEEKDAYS[new Date(`${date}T00:00:00Z`).getUTCDay()];
-// '12. 16(수)'
-export const formatDay = (date) => `${Number(date.slice(5, 7))}. ${Number(date.slice(8))}(${weekdayOf(date)})`;
+// 숫자로 쓰는 날짜는 모두 점으로 붙이고 괄호 앞은 한 칸 띄워요(DESIGN.md 4장): '12.16'
+export const formatMonthDot = (date) => `${Number(date.slice(5, 7))}.${Number(date.slice(8, 10))}`;
+// '12.16 (수)'
+export const formatDay = (date) => `${formatMonthDot(date)} (${weekdayOf(date)})`;
+// '2026.12.16 (수)'
+export const formatFullDay = (date) => `${date.slice(0, 4)}.${formatDay(date)}`;

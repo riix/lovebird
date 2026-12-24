@@ -1,5 +1,5 @@
 import { LADDER_LEVELS } from './ladder.js';
-import { formatDay, localToday } from './month.js';
+import { formatFullDay, localToday } from './month.js';
 
 // 사다리타기 결과 이미지(DESIGN.md 3.19): 색칠한 사다리 아래에 '이름 → 결과'를 적은 PNG. 라이브러리 없이 캔버스에 그려요.
 // 단위는 화면 px이고 SCALE배로 크게 그려요. 모양은 화면의 사다리(tools.less)와 맞춰요.
@@ -52,7 +52,7 @@ export const createLadderImage = async ({ names, results, rungs, traces, runs })
   const today = localToday();
   const count = names.length;
   const title = '잉꼬 · 사다리타기';
-  const caption = `${today.slice(0, 4)}. ${formatDay(today)} · ${runs}번째 실행`;
+  const caption = `${formatFullDay(today)} · ${runs}번째 실행`;
   const root = getComputedStyle(document.documentElement);
   const color = (name) => readToken(root, `--color-${name}`);
   const players = readPlayerColors(count);
