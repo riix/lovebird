@@ -1,3 +1,5 @@
+import { SAVABLE_LABEL } from '../constants/categories.js';
+import { getSavableTotal } from './expenseStats.js';
 import { shiftMonth } from './month.js';
 import { formatWon, formatWonApprox, formatWonShort } from './currency.js';
 
@@ -11,6 +13,9 @@ export const getBudgetFor = (budgets, month) => {
   budgets.forEach((row) => { if (row.month <= month) found = row; });
   return found && found.amount ? found : null;
 };
+
+// 아낄 수 있는 지출(DESIGN.md 3.34): 그 달 합계와 지난달 한 달 합계
+const getSavable = (expenses, month) => ({ amount: getSavableTotal(expenses, month), previous: getSavableTotal(expenses, shiftMonth(month, -1)) });
 
 // 지금 속도를 알 만큼 지났는지(대시보드 '이번 달 예상'과 같은 기준): 5일 이상, 기록 3건 이상, 말일 전.
 const MIN_DAYS = 5;
@@ -44,6 +49,7 @@ export const getMonthReport = ({ month, today, expenses, plannedExpenses, budget
     month, isPast, early, daysLeft, elapsedDays, totalDays,
     // committed: 쓴 돈 + 남은 고정 지출(정해진 지출). trendExtra: 지금 속도로 그 밖의 지출을 더 쓸 예상(달 초·지난달은 0).
     spent, plannedFixed, committed: spent + plannedFixed, trendExtra: paced ? Math.max(0, spend - spent - plannedFixed) : 0, spend,
+    savable: getSavable(expenses, month),
     budget, budgetGap: budget ? budget.amount - spend : null,
     budgetLeft,
     budgetDaily: budget && !isPast && daysLeft > 0 && budgetLeft > 0 ? Math.floor(budgetLeft / daysLeft / 1000) * 1000 : null,
@@ -73,15 +79,17 @@ export const getBudgetPeople = ({ report, members, expenses, plannedExpenses }) 
     const budget = amounts[member.id] || 0;
     const spent = mine(expenses, member.id);
     const fixed = report.isPast ? 0 : mine(plannedExpenses, member.id);
-    return { ...member, budget, spent, fixed, left: budget ? budget - spent - fixed : null };
+    const savable = getSavable(expenses.filter((row) => row.userId === member.id), report.month);
+    return { ...member, budget, spent, fixed, savable, left: budget ? budget - spent - fixed : null };
   });
 };
 
 // 한 사람 몫만 담은 report: 계산표(BudgetCalc)와 해설(getCommentary)을 그 사람 금액으로 보여 줄 때 써요(한 달 시트의 각자 탭).
-export const getPersonReport = (report, { budget, spent, fixed, left }) => ({
+export const getPersonReport = (report, { budget, spent, fixed, savable, left }) => ({
   ...report,
   budget: budget ? { amount: budget } : null,
   spent,
+  savable,
   plannedFixed: fixed,
   committed: spent + fixed,
   budgetLeft: report.isPast ? null : left,
@@ -90,6 +98,18 @@ export const getPersonReport = (report, { budget, spent, fixed, left }) => ({
 
 // 예상 금액은 만 원 단위, 지난달(확정)은 원 단위.
 export const reportMoney = (report, amount) => (report.isPast ? formatWon(Math.abs(amount)) : formatWonApprox(Math.abs(amount)));
+
+// 해설의 마지막 문장: 아낄 수 있는 지출. 지난달과는 다른 화면처럼 한 달 전체로 견줘요(12/23 사용자 '월별로 비교'):
+// 이번 달은 아직 안 끝나서 지난달 한 달 금액만 알려 주고, 끝난 달은 차이를 말해요. 쓴 게 없으면 문장도 없어요.
+const getSavableParts = ({ isPast, savable }, m, t) => {
+  const { amount, previous } = savable;
+  if (!amount) return [];
+  const head = [t(` 쓴 돈 중 ${SAVABLE_LABEL}은 `), m(amount)];
+  if (!previous) return [...head, t('이에요.')];
+  if (!isPast) return [...head, t('이고, 지난달엔 모두 '), m(previous), t('이었어요.')];
+  if (amount === previous) return [...head, t('으로, 그 전달과 같아요.')];
+  return [...head, t('으로, 그 전달보다 '), m(amount - previous), t(amount > previous ? ' 늘었어요.' : ' 줄었어요.')];
+};
 
 // 해설 문장: [{ text, strong }] 조각들. 금액만 굵게 보여요.
 // 12/21 사용자: 지출 예산만 말해요(쓴 돈 → 남은 고정 지출 → 예산에서 남은 돈·하루 금액). 추이는 getTrendCommentary로 따로.
@@ -107,7 +127,7 @@ export const getCommentary = (report) => {
     else if (budgetGap > 0) parts.push(t(' 지출 예산 '), m(budget.amount), t('보다 '), m(budgetGap), t(' 덜 쓴 달이에요.'));
     else if (budgetGap < 0) parts.push(t(' 지출 예산 '), m(budget.amount), t('보다 '), m(budgetGap), t(' 더 쓴 달이에요.'));
     else parts.push(t(' 지출 예산에 꼭 맞게 쓴 달이에요.'));
-    return parts;
+    return [...parts, ...getSavableParts(report, m, t)];
   }
 
   // 12/21 사용자: 추이는 단순 참고용 → 여기선 정해진 지출(쓴 돈 + 남은 고정 지출)만 말해요.
@@ -125,7 +145,7 @@ export const getCommentary = (report) => {
     parts.push(t(' 지출 예산을 정하면 얼마나 남았는지 알려 드려요.'));
   }
 
-  return parts;
+  return [...parts, ...getSavableParts(report, m, t)];
 };
 
 // 전망 해설(단순 참고용, 12/21 사용자 '해설도 따로'): 전망 카드 안에서만 보여요. 남은 날 하루 금액 + 지금 속도로 본 말일 예상. 지난달은 빈 배열.
