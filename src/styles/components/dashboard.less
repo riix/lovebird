@@ -87,16 +87,18 @@ button.total-person { border: 0; cursor: pointer; font: inherit; text-align: lef
 
 // 해설 토글: 각자 칸 아래, 펼치면 문장(높이를 부드럽게)
 .total-commentary { margin-top: var(--space-3);
-  .text-link { display: flex; width: 100%; align-items: center; justify-content: center; gap: var(--space-hair); padding: var(--space-1) 0; svg { transition: transform .25s var(--ease-out); } }
-  &.is-open .text-link svg { transform: rotate(180deg); }
+  > .text-link { display: flex; width: 100%; align-items: center; justify-content: center; gap: var(--space-hair); padding: var(--space-1) 0; svg { transition: transform .25s var(--ease-out); } }
+  &.is-open > .text-link svg { transform: rotate(180deg); }
 }
 .total-commentary-body { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .25s var(--ease-out), visibility .25s;
   > div { min-height: 0; overflow: hidden; }
   .report-commentary { padding-top: var(--space-2); font-size: var(--font-size-sm); b { white-space: nowrap; } }
   // 작은 제목 '해설'·'전망'. 제목·문장·표 모두 왼쪽 끝에서 시작해요(12/25 사용자 '들여쓰기 정책 해제')
   h3 { color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
-  .budget-calc + h3 { margin-top: var(--space-4); }
-  .budget-calc { margin-top: var(--space-2); font-size: var(--font-size-sm); .report-total td { font-size: var(--font-size-md); } }
+  .report-box { margin-top: var(--space-2); + h3 { margin-top: var(--space-4); } }
+  .budget-calc { font-size: var(--font-size-sm); .report-total td { font-size: var(--font-size-md); } }
+  // 아주 좁은 화면(320px)에서 십억 원대 금액도 상자 안에 들어가게
+  @media (max-width: 359px) { .report-box { padding-right: var(--space-3); padding-left: var(--space-3); } .budget-calc .report-total td { font-size: inherit; } }
   // 전망은 실제 숫자와 섞이지 않게 줄로 나누고 제목을 달아요. 숫자는 보통 굵기로 낮춰요(단순 참고용).
   .budget-outlook { margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--color-border);
     .report-table { font-size: var(--font-size-sm); td { color: var(--color-text); font-weight: var(--font-weight-medium); } }
