@@ -7,7 +7,7 @@ import { withJosa } from '../../utils/hangul.js';
 import { WEEKDAYS } from '../../utils/month.js';
 
 // 뉴스티커 문구(DESIGN.md 3.31). 순서대로 돌고, 묶음 제목(소제목)은 뉴스티커 시트에 보여요.
-// name은 '미리보기'를 껐을 때나 지금 나올 수 없는 문구에 보이는 짧은 이름이에요. 새 문구는 여기에 더하고 getNewsLines에서 문장을, getMissingReason에서 안 나오는 이유를 만들어요.
+// name은 시트에서 고를 때 지금 나올 수 없는 문구에 보이는 짧은 이름이에요. 새 문구는 여기에 더하고 getNewsLines에서 문장을, getMissingReason에서 안 나오는 이유를 만들어요.
 export const NEWS_GROUPS = [
   { title: '비교', items: [
     { key: 'trend', name: '지난달과 비교' },
@@ -149,7 +149,7 @@ export const getNewsLines = ({ month, monthLabel, isCurrent, today, expenses, co
   return lines;
 };
 
-// 지금 나올 수 없는 문구가 왜 안 나오는지(시트의 '미리보기'). getNewsLines와 같은 값을 받고, 조건이 바뀌면 여기도 함께 고쳐요.
+// 지금 나올 수 없는 문구가 왜 안 나오는지(시트에서 고를 때). getNewsLines와 같은 값을 받고, 조건이 바뀌면 여기도 함께 고쳐요.
 const NOW_ONLY = ['week', 'forecast', 'allowance', 'nextFixed', 'streak', 'anniversary'];
 export const getMissingReason = (key, { isCurrent, comparison, topCategory, report }) => {
   if (!isCurrent && NOW_ONLY.includes(key)) return '이번 달에만 나와요';
