@@ -119,7 +119,7 @@ const AnniversaryEditSheet = ({ anniversary, onSave, onDelete, onClose }) => {
           {confirmDelete && (
             <ConfirmDialog
               title="이 기념일을 지울까요?"
-              message="두 사람 모두에게서 지워져요. 연결한 지출은 남아요."
+              message="두 사람 모두에게서 지워져요. 적어 둔 지출은 남아요."
               onCancel={() => setConfirmDelete(false)}
               onConfirm={() => { setConfirmDelete(false); close(() => onDelete(anniversary.id)); }}
             />

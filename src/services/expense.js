@@ -26,13 +26,13 @@ const formatExpenseRow = (row, currentUserId, profilesById = {}) => {
     date: row.expense_date,
     createdAt: row.created_at,
     recurringId: row.recurring_id || null,
-    anniversaryId: row.anniversary_id || null,
     highlighted: Boolean(row.is_highlighted),
     time: formatTime(row.created_at),
   };
 };
 
-const COLUMNS = 'id, household_id, user_id, amount, category, memo, expense_date, created_at, updated_at, recurring_id, anniversary_id, is_highlighted';
+// 예전에 기념일에 연결한 값(anniversary_id)은 읽지도 고치지도 않아요. 그래서 기록을 수정해도 서버에 그대로 남아요(엑셀 내보내기만 읽어요).
+const COLUMNS = 'id, household_id, user_id, amount, category, memo, expense_date, created_at, updated_at, recurring_id, is_highlighted';
 
 // 가계부의 지출을 최신순으로 받아요(이름 붙이기 전 원본 행). 앱을 열 때 가족 정보와 동시에 받으려고 나눠 두었어요.
 // 서버는 한 번에 1,000줄까지만 돌려줘요. 가져오기로 기록이 많아져도 빠짐없이 받도록 1,000줄씩 이어 받아요.
@@ -60,16 +60,11 @@ export const listExpenses = async (householdId, currentUserId, profilesById) => 
   toExpenses(await fetchExpenseRows(householdId), currentUserId, profilesById)
 );
 
-// anniversaryId: undefined면 건드리지 않고, null이면 연결을 풀어요.
-const withAnniversary = (values, anniversaryId) => (
-  anniversaryId !== undefined ? { ...values, anniversary_id: anniversaryId } : values
-);
-
-export const createExpense = async ({ householdId, userId, amount, category, memo, date, anniversaryId, highlighted = false }, profilesById) => {
+export const createExpense = async ({ householdId, userId, amount, category, memo, date, highlighted = false }, profilesById) => {
   const client = requireSupabase();
   const { data, error } = await client
     .from('expenses')
-    .insert(withAnniversary({
+    .insert({
       household_id: householdId,
       user_id: userId,
       amount,
@@ -77,7 +72,7 @@ export const createExpense = async ({ householdId, userId, amount, category, mem
       memo: (memo || '').trim(),
       expense_date: date,
       is_highlighted: highlighted,
-    }, anniversaryId || undefined))
+    })
     .select(COLUMNS)
     .single();
 
@@ -85,17 +80,17 @@ export const createExpense = async ({ householdId, userId, amount, category, mem
   return formatExpenseRow(data, userId, profilesById);
 };
 
-export const updateExpense = async (id, { amount, category, memo, date, anniversaryId, highlighted = false }, currentUserId, profilesById) => {
+export const updateExpense = async (id, { amount, category, memo, date, highlighted = false }, currentUserId, profilesById) => {
   const client = requireSupabase();
   const { data, error } = await client
     .from('expenses')
-    .update(withAnniversary({
+    .update({
       amount,
       category,
       memo: (memo || '').trim(),
       expense_date: date,
       is_highlighted: highlighted,
-    }, anniversaryId))
+    })
     .eq('id', id)
     .select(COLUMNS)
     .single();
