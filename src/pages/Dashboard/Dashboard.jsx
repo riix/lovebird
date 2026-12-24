@@ -92,7 +92,8 @@ const CommentaryToggle = ({ report }) => {
       <button type="button" className="text-link" onClick={toggle} aria-expanded={open} aria-controls="total-commentary-text">{open ? '해설 접기' : '해설 보기'}<Icon name="chevronDown" size={16} strokeWidth={2.2} /></button>
       <div className="total-commentary-body" id="total-commentary-text"><div>
         <BudgetCalc report={report} />
-        <Commentary parts={parts} className="is-quoted" />
+        <h3>해설</h3>
+        <Commentary parts={parts} />
         <BudgetOutlook report={report} />
       </div></div>
     </div>
