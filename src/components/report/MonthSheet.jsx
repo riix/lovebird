@@ -42,8 +42,10 @@ const MonthView = ({ report, person, card, expenses, plannedExpenses, onEditBudg
     <div className="month-sheet-body">
       <div className="month-view-budget">
         <span>{!budget && onEditBudget ? '예산을 정해 주세요' : '한 달 지출 예산'}</span>
-        {onEditBudget && <button type="button" className="text-link pill-link" onClick={onEditBudget} aria-haspopup="dialog" aria-label={`내 지출 예산 ${editLabel}`}>{editLabel}</button>}
-        {budget ? <b>{formatWon(budget.amount)}</b> : !onEditBudget && <em>{isPast ? '없음' : '아직 안 정했어요'}</em>}
+        <div className="month-view-budget-value">
+          {budget ? <b>{formatWon(budget.amount)}</b> : !onEditBudget && <em>{isPast ? '없음' : '아직 안 정했어요'}</em>}
+          {onEditBudget && <button type="button" className="text-link pill-link" onClick={onEditBudget} aria-haspopup="dialog" aria-label={`내 지출 예산 ${editLabel}`}>{editLabel}</button>}
+        </div>
       </div>
       <div className="total-person month-view-card">
         <SpendCard {...card} rollKey={month} />
