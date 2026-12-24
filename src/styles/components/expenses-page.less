@@ -52,8 +52,8 @@
   }
   .amount-clear { margin: 0 calc(-1 * var(--space-2)) 0 0; }
 }
-// 다른 시트와 같은 둥근 ✕(.sheet-close). 회색 바탕 위라 배경만 한 단계 진하게.
-.search-close { background: var(--color-surface-pressed); }
+// 시트와 같은 크기의 둥근 ✕(.sheet-close)지만 검은 바탕으로 뒤집지 않고 회색 그대로 둬요.
+.search-close, .search-close:hover { background: var(--color-surface-pressed); color: var(--color-text-strong); }
 @keyframes search-open { from { opacity: 0; transform: translateY(-8px); } }
 
 // 찾은 결과: 맨 위 한 줄 합계 + 달 머리말(그 달 건수·합계)
