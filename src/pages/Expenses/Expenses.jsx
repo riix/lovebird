@@ -225,7 +225,8 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
         wideDate: searching,
       },
       summary: `${formatCurrency(count)}건 · ${formatWon(total)}`,
-      fileName: `print_inko_${searching ? `search_${today}` : month}.pdf`.replaceAll('-', '_'), // 파일 이름은 영문(3.22와 같은 이유), 밑줄로만 이어요
+      // 파일 이름은 영문(3.22와 같은 이유): print_inko_202612_032_items.pdf. 건수는 합계에 적힌 건수
+      fileName: `print_inko_${(searching ? `search_${today}` : month).replaceAll('-', '')}_${String(count).padStart(3, '0')}_items.pdf`,
     };
   };
 
