@@ -20,6 +20,11 @@
 }
 .filter-reset { height: var(--control-height-sm); padding: 0 var(--space-2); border: 0; background: transparent; color: var(--color-primary); cursor: pointer; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
 
+// PC 두 칸(12/24 사용자): 요약 / 카테고리 / 기록한 사람+달력, 세 묶음 사이만 24px. 칩 줄 위아래 여백(space-hair)과 카드 사이 간격을 뺀 만큼 더해요.
+@media @split-up {
+  .expenses-page .category-chips { margin: calc(var(--space-6) - var(--card-gap) - var(--space-hair)) 0; }
+}
+
 .expense-history { .card(); }
 
 @media @mobile {
