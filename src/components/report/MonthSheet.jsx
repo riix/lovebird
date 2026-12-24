@@ -94,7 +94,6 @@ const MonthSheet = ({ report, people, cards, initialTab = 'all', expenses, plann
   // 함께 카드: 쓴 돈은 대시보드 총액, 비율은 두 사람 예산을 더한 금액 기준. 한 사람만 정했으면 비율이 맞지 않아 빈 막대로 두고 알려요.
   // 남은 돈은 바로 아래 계산표에 있어 카드에서는 빼요(12/23 사용자).
   const members = [cards.me, cards.partner].filter(Boolean);
-  const recordDays = members.map((item) => item.days).filter((days) => days !== null);
   const partial = hasTabs && people.filter((item) => item.budget).length === 1;
   const card = person ? { ...cards[person.tone], amountLabel: report.isPast ? '쓴 돈' : '지금까지 쓴 돈', left: null, note: null } : {
     name: '함께 쓴 돈',
@@ -102,8 +101,6 @@ const MonthSheet = ({ report, people, cards, initialTab = 'all', expenses, plann
     amount: report.spent,
     budget: partial ? 0 : report.budget?.amount || 0,
     note: partial ? '한 사람만 예산을 정했어요' : null,
-    days: recordDays.length ? Math.min(...recordDays) : null,
-    todayAmount: members.reduce((sum, item) => sum + item.todayAmount, 0),
   };
   const { containerRef, pillRef } = useSlidingPill({ target: '.is-active', deps: [current, hasTabs] });
 
@@ -113,7 +110,7 @@ const MonthSheet = ({ report, people, cards, initialTab = 'all', expenses, plann
         {(close) => (
           <>
             <div className="sheet-heading">
-              <h2 id="month-view-title">{monthName} 한 달</h2>
+              <h2 id="month-view-title" className="month-view-title">{monthName} 한 달{hasTabs && ` · ${person ? person.name : '함께'}`}</h2>
               <button type="button" className="sheet-close" onClick={() => close()} aria-label="닫기"><Icon name="close" size={18} strokeWidth={2.2} /></button>
             </div>
             {hasTabs && (

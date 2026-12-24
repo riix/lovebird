@@ -1,14 +1,16 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { categories, defaultCategoryId, getCategory } from '../../constants/categories.js';
 import AmountField from '../common/AmountField.jsx';
 import BottomSheet from '../common/BottomSheet.jsx';
 import Icon from '../layout/Icon.jsx';
 import CategoryIcon from './CategoryIcon.jsx';
+import PasteExpenses from './PasteExpenses.jsx';
 import { createKoreanMatcher } from '../../utils/hangul.js';
 import { getExpenseDateRange, lastDayOf, localToday } from '../../utils/month.js';
 import { friendlyMessage } from '../../utils/errors.js';
 import { tip } from '../../utils/tooltip.js';
-import { formatAmountField } from '../../utils/currency.js';
+import { formatAmountField, formatWon } from '../../utils/currency.js';
+import { markRecorded, parsePastedExpenses } from '../../utils/pasteExpense.js';
 import { evaluateAmount, getAmountError } from '../../utils/amountExpression.js';
 
 const formatDateLabel = (value) => `${Number(value.slice(5, 7))}월 ${Number(value.slice(8))}일`;
@@ -17,7 +19,7 @@ const MAX_MEMO_SUGGESTIONS = 10;
 
 // 지출 기록·수정 창(DESIGN.md 3.7): 공용 아래 시트. 열릴 때마다 새로 그려서 입력값은 항상 처음부터예요.
 // 저장이 끝나 open이 false가 되면 닫는 효과를 보여준 뒤 내려요.
-const ExpenseDialog = ({ open, expense, defaultDate, defaultAmount = null, defaultMemo = null, history = [], currentUserId, onClose, onSave }) => {
+const ExpenseDialog = ({ open, expense, defaultDate, defaultAmount = null, defaultMemo = null, history = [], currentUserId, onClose, onSave, onSaveMany }) => {
   const [session, setSession] = useState(null);
   const closeRef = useRef(null);
   // 자동완성에서 지운 메모는 창을 다시 열어도 숨겨둬요(새로 고치기 전까지).
@@ -43,11 +45,12 @@ const ExpenseDialog = ({ open, expense, defaultDate, defaultAmount = null, defau
       closeRef={closeRef}
       onClose={() => { setSession(null); onClose(); }}
       onSave={onSave}
+      onSaveMany={onSaveMany}
     />
   );
 };
 
-const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, history, currentUserId, dismissedMemos, setDismissedMemos, closeRef, onClose, onSave }) => {
+const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, history, currentUserId, dismissedMemos, setDismissedMemos, closeRef, onClose, onSave, onSaveMany }) => {
   // 처음 값: 이것과 달라졌으면(입력한 게 있으면) 바깥을 눌러도 닫히지 않아요.
   const [initial] = useState(() => ({
     amount: expense ? formatAmountField(expense.amount) : '',
@@ -135,6 +138,35 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
     }
   };
 
+  // 붙여넣기(DESIGN.md 3.33): 새 기록에만. 한 건이면 이 창의 칸을 바로 채우고, 여러 건이거나 읽지 못하면 붙여넣는 화면으로 바꿔요.
+  const [pasteText, setPasteText] = useState(null); // null이면 평소 화면
+  const [filledNote, setFilledNote] = useState('');
+  // 채우면 누른 버튼이 사라져서, 포커스를 안내 글로 옮겨요(금액 칸으로 옮기면 키패드가 올라와요).
+  const filledRef = useRef(null);
+  useEffect(() => { if (filledNote) filledRef.current?.focus(); }, [filledNote]);
+  const readPasted = useCallback((text) => {
+    const { min, max } = getExpenseDateRange();
+    return markRecorded(parsePastedExpenses(text, { today: localToday(), minDate: min, maxDate: max, history }), history);
+  }, [history]);
+  const paste = async () => {
+    // 아이폰은 누른 바로 그때만 '붙여넣기' 확인을 띄워요. 거절하거나 막혀 있으면 직접 붙여넣는 화면으로.
+    let text = '';
+    try { text = await navigator.clipboard.readText(); } catch { /* 직접 붙여넣기 */ }
+    const items = readPasted(text);
+    if (items.length !== 1 || items[0].problem) { setPasteText(items.length ? text : ''); return; }
+    const [item] = items;
+    setAmount(formatAmountField(item.amount));
+    setCategory(item.category);
+    setMemo(item.memo);
+    setDate(item.date);
+    setError('');
+    setFilledNote([
+      '붙여넣은 내용으로 채웠어요. 맞는지 확인해 주세요.',
+      item.installment && `${item.installment}개월 할부는 전체 금액으로 채웠어요.`,
+      item.recorded && `${formatDateLabel(item.date)}에 ${formatWon(item.amount)} 기록이 이미 있어요.`,
+    ].filter(Boolean).join(' '));
+  };
+
   // 매달 반복 안내: 반복일은 기록한 날짜에서 가져와요. 지난 자동 기록을 고칠 땐 반복일이 그대로예요.
   const recurring = expense?.recurring;
   const followsThis = !recurring || recurring.isLatest;
@@ -190,17 +222,20 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
     }
   };
 
-  const title = planned ? '예정 수정' : expense ? '지출 수정' : '지출 기록';
+  const pasting = pasteText !== null;
+  const title = pasting ? '붙여넣어 기록' : planned ? '예정 수정' : expense ? '지출 수정' : '지출 기록';
 
-  return <BottomSheet className="expense-sheet" labelledBy="expense-sheet-title" dismissible={!dirty} closeRef={closeRef} onClose={onClose}>
+  return <BottomSheet className="expense-sheet" labelledBy="expense-sheet-title" dismissible={!dirty && !pasteText} closeRef={closeRef} onClose={onClose}>
     {(close) => <>
       <div className="sheet-heading">
         <h2 id="expense-sheet-title">{title}</h2>
+        {pasting && <button type="button" className="paste-button" onClick={() => setPasteText(null)}>직접 적기</button>}
         <button type="button" className="sheet-close" onClick={() => close()} aria-label="닫기"><Icon name="close" size={18} strokeWidth={2.2} /></button>
       </div>
-      <form className="expense-form" onSubmit={submit}>
+      {pasting ? <PasteExpenses initialText={pasteText} read={readPasted} onTextChange={setPasteText} onSave={onSaveMany} /> : <form className="expense-form" onSubmit={submit}>
         <div className="month-sheet-body">
-          <AmountField id="expense-amount" label={planned ? '얼마가 나가나요?' : '얼마를 썼나요?'} value={amount} onChange={setAmount} autoFocus />
+          {filledNote && <p ref={filledRef} className="paste-filled" role="status" tabIndex={-1}>{filledNote}</p>}
+          <AmountField id="expense-amount" label={planned ? '얼마가 나가나요?' : '얼마를 썼나요?'} value={amount} onChange={setAmount} autoFocus emptyAction={!expense && <button type="button" className="paste-button" onClick={paste}>클립보드 내용 붙여넣기</button>} />
           <>
             <div className="field-label" id="expense-category-label">카테고리</div>
             <div className="category-picker" role="group" aria-labelledby="expense-category-label">
@@ -295,7 +330,7 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
           {error && <p className="form-error" role="alert">{error}</p>}
           <div className="expense-sheet-actions"><button className="button-primary" type="submit" disabled={saving}>{saving ? '저장 중…' : expense ? '고친 내용 저장' : '기록하기'}</button></div>
         </div>
-      </form>
+      </form>}
     </>}
   </BottomSheet>;
 };

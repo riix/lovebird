@@ -309,6 +309,18 @@ const App = () => {
   const openNewExpense = (date, amount = null, memo = null) => { setDialogExpense(null); setDialogDate(typeof date === 'string' ? date : null); setDialogPrefill({ amount, memo }); setDialogOpen(true); };
   const openEditExpense = (expense) => { setDialogExpense(expense); setDialogOpen(true); };
 
+  // 붙여넣어 찾은 지출 여러 건: 하나씩 저장해서, 중간에 실패해도 저장된 것은 남고 나머지만 다시 저장할 수 있어요.
+  const savePastedExpenses = async (items, onSaved) => {
+    if (!householdContext?.household || !userId) return;
+    for (const { id, amount, category, memo, date } of items) {
+      const created = await createExpense({ householdId: householdContext.household.id, userId, amount, category, memo, date }, householdContext.profilesById);
+      setExpenses((current) => [created, ...current]);
+      onSaved(id);
+    }
+    notify(`지출 ${items.length}건을 기록했어요.`);
+    setDialogOpen(false);
+  };
+
   const saveExpense = async ({ repeat, ...values }) => {
     if (!householdContext?.household || !userId) return;
     const wasRecurring = Boolean(dialogExpense?.recurring);
@@ -583,6 +595,7 @@ const App = () => {
         currentUserId={userId}
         onClose={() => setDialogOpen(false)}
         onSave={saveExpense}
+        onSaveMany={savePastedExpenses}
       />
       {departures.length > 0 && (
         <NoticeDialog

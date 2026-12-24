@@ -1,0 +1,196 @@
+import { categories } from '../constants/categories.js';
+import { parseImportMemo } from './expenseImport.js';
+
+// 붙여넣은 글에서 지출 찾기(DESIGN.md 3.33). 카드 승인 문자·알림과 '점심 9,000원' 같은 짧은 메모를 기기 안에서만 읽어요.
+// 새 문자 형식은 여기 규칙에 더해요. 돌려주는 값: [{ id, date, amount, memo, category, installment, problem }]
+
+const MAX_AMOUNT = 999999999;
+const MAX_ITEMS = 50;
+export const MAX_LENGTH = 5000;
+
+const pad = (value) => String(value).padStart(2, '0');
+const squash = (value) => String(value || '').replace(/\s+/g, '').toLowerCase();
+
+// 쓴 돈이 아닌 금액(누적·잔액·한도 등)은 먼저 지워요.
+const NOT_SPENT = /(누적|잔액|한도|잔여|포인트|적립|할인|이용\s*가능)[^\d\n]{0,8}[\d,]+\s*(원|P|점)?/gi;
+const WON = /(?:(\d+(?:\.\d+)?)\s*만\s*(?:(\d)\s*천)?\s*원?|(\d)\s*천\s*원|(\d{1,3}(?:,\d{3})+|\d+)\s*원|₩\s*(\d{1,3}(?:,\d{3})+|\d+)|(?<![\d,*-])(\d{1,3}(?:,\d{3})+)(?![\d,*-]))/g;
+const FOREIGN = /(USD|EUR|JPY|CNY|GBP|US\$|\$|€|¥)\s*[\d,.]+|[\d,.]+\s*(USD|EUR|JPY|CNY|GBP|달러|유로|엔|위안)(?![가-힣])/i;
+const CARD = /승인|일시불|할부|체크\s*카드|신용\s*카드|출금|누적|Web발신/;
+const KEYWORD = /체크\s*카드\s*출금|(?:해외\s*)?승인\s*(?:취소|거절|불가)?|출금|결제/;
+const TIME = /(오전|오후)?\s*\d{1,2}:\d{2}(:\d{2})?/g;
+
+const readAmounts = (text) => [...text.matchAll(WON)].map((match) => {
+  const [, man, manCheon, cheon, won, sign, comma] = match;
+  if (man) return Math.round(Number(man) * 10000) + Number(manCheon || 0) * 1000;
+  if (cheon) return Number(cheon) * 1000;
+  return Number((won || sign || comma).replace(/,/g, ''));
+});
+
+const isRealDate = (year, month, day) => month >= 1 && month <= 12 && day >= 1 && day <= new Date(Date.UTC(year, month, 0)).getUTCDate();
+const addDays = (date, days) => new Date(Date.parse(`${date}T00:00:00Z`) + days * 86400000).toISOString().slice(0, 10);
+
+const DATES = [
+  /(20\d{2})\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})일?/,
+  /(?<![\d*/.-])(\d{1,2})\s*[/-]\s*(\d{1,2})(?![\d*/-])/,
+  /(\d{1,2})\s*월\s*(\d{1,2})\s*일/,
+  /(?<![\d*.])(\d{1,2})\.(\d{1,2})\.?(?=\s|\(|$)/,
+];
+const RELATIVE = [[/(?<![가-힣])오늘(?![가-힣])/, 0], [/(?<![가-힣])어제(?![가-힣])/, -1], [/(?<![가-힣])(그제|그저께)(?![가-힣])/, -2]];
+
+// 연도가 없으면 올해. 카드 문자는 지난 일이라, 오늘보다 뒤면 작년으로 봐요(1월에 받은 12월 문자).
+const readDate = (text, { today, isCard }) => {
+  for (const pattern of DATES) {
+    const match = text.match(pattern);
+    if (match) {
+      const parts = match.slice(1).map(Number);
+      const hasYear = parts.length === 3;
+      const [month, day] = hasYear ? parts.slice(1) : parts;
+      let year = hasYear ? parts[0] : Number(today.slice(0, 4));
+      if (isRealDate(year, month, day) || isRealDate(year - 1, month, day)) {
+        const late = isCard ? today : `${today.slice(0, 7)}-31`;
+        if (!hasYear && `${year}-${pad(month)}-${pad(day)}` > late) year -= 1;
+        if (isRealDate(year, month, day)) return { date: `${year}-${pad(month)}-${pad(day)}`, found: match[0] };
+      }
+    }
+  }
+  const relative = RELATIVE.find(([pattern]) => pattern.test(text));
+  if (relative) return { date: addDays(today, relative[1]), found: text.match(relative[0])[0] };
+  return { date: '', found: '' };
+};
+
+// 쓴 곳만 남기기: 금액·날짜·시각·이름·할부 같은 것을 지워요.
+const strip = (line, found) => (found ? line.split(found).join(' ') : line)
+  .replace(/\[[^\]]{0,20}\]|\((월|화|수|목|금|토|일)\)/g, ' ')
+  .replace(/\(주\)|㈜|주식회사|\(유\)|유한회사/g, ' ')
+  .replace(WON, ' ')
+  .replace(FOREIGN, ' ')
+  .replace(/한도\s*초과|잔액\s*부족/g, ' ')
+  .replace(TIME, ' ')
+  .replace(/[가-힣]\*+[가-힣]*\s*님?/g, ' ')
+  .replace(/(^|\s)[가-힣]{2,4}\s*님(?=[\s,]|$)/g, ' ')
+  .replace(/일시불|\d+\s*개월(\s*할부)?|할부/g, ' ')
+  .replace(/\d*\*+\d*|\d{3,}-\d{2,}-\d+/g, ' ');
+const tidy = (text) => text.replace(/\(\s*\)/g, ' ').replace(/\s+/g, ' ').replace(/^[\s,.:·/|()-]+|[\s,.:·/|(-]+$/g, '').trim();
+const hasName = (text) => /[가-힣a-z]/i.test(text);
+const CARD_NAME = /^\S*\s*(카드|뱅크|은행|페이)\s*[(\d)]*(\s*[A-Z])?$/i;
+
+const readPlace = (block, found, isCard) => {
+  const lines = block.split('\n').map((line) => strip(line, found));
+  if (!isCard) return tidy(lines.join(' '));
+  // 카드 문자: '승인'이 없는 줄에 쓴 곳이 따로 있으면 그 줄, 한 줄에 다 있으면 '승인' 뒤, 그것도 없으면 앞.
+  const alone = lines.filter((line) => !KEYWORD.test(line)).map(tidy).filter((line) => hasName(line) && !CARD_NAME.test(line));
+  if (alone.length) return alone[alone.length - 1];
+  const line = lines.find((item) => KEYWORD.test(item)) || '';
+  const [before, ...after] = line.split(KEYWORD);
+  const behind = tidy(after.join(' '));
+  if (hasName(behind)) return behind;
+  const front = tidy(before.replace(/^\s*\S*(카드|은행|뱅크)\s*(\(\d*\)|\d+)?/, ' '));
+  return hasName(front) && !CARD_NAME.test(front) ? front : '';
+};
+
+// 카드사에 등록된 이름을 평소 부르는 이름으로
+const cleanPlace = (place) => tidy(place.replace(/^(다이소)\s*아성(산업|다이소)?|^아성다이소/, '다이소'));
+
+// 처음 가는 곳은 이름으로 카테고리를 짐작해요. 위에서부터 먼저 맞는 것.
+const GUESSES = [
+  ['mart', /다이소|이마트|홈플러스|롯데마트|코스트코|트레이더스|하나로|씨유|\bCU\b|GS25|지에스25|세븐일레븐|미니스톱|편의점|마트|슈퍼|장보기|노브랜드/i],
+  ['cafe', /스타벅스|투썸|이디야|메가엠?지?씨?커피|컴포즈|빽다방|커피|카페|베이커리|파리바게뜨|뚜레쥬르|던킨|배스킨|공차|설빙|간식|디저트|아이스크림/i],
+  ['transport', /택시|카카오\s?T|티머니|버스|지하철|철도|코레일|KTX|SRT|주유|GS칼텍스|에쓰오일|S-?OIL|SK에너지|오일뱅크|주차|하이패스|톨게이트|도로공사|쏘카|정비|세차/i],
+  ['health', /약국|병원|의원|치과|한의원|안과|피부과|올리브영|미용|헤어|네일|헬스|필라테스|요가|짐\b/i],
+  ['leisure', /CGV|씨지브이|롯데시네마|메가박스|영화|넷플릭스|유튜브|티빙|멜론|호텔|리조트|펜션|야놀자|여기어때|항공|노래|볼링|골프|여행/i],
+  ['housing', /관리비|월세|전기|한국전력|한전|가스|수도|SKT|KT\b|LG유플러스|통신|인터넷/i],
+  ['education', /학원|교보문고|영풍문고|알라딘|예스24|YES24|서점|교재|학교|유치원|어린이집/i],
+  ['finance', /보험|화재|생명|세금|국세|지방세|이자|수수료/i],
+  ['giving', /기부|후원|축의|부의|조의|헌금|성당|교회/i],
+  ['shopping', /쿠팡|네이버페이|11번가|G마켓|지마켓|옥션|무신사|SSG|백화점|아울렛|유니클로|자라|이케아|마켓컬리|쇼핑/i],
+  ['food', /식당|김밥|국밥|분식|치킨|피자|버거|맥도날드|롯데리아|맘스터치|서브웨이|배달의?민족|배민|요기요|쿠팡이츠|우아한형제들|아침|점심|저녁|야식|외식|회식|고기|횟집|초밥|스시|반점|포차|족발|떡볶이|칼국수|냉면/i],
+];
+
+// 카테고리: 같은 곳에 전에 쓴 기록(가장 최근) → 이름이 이어지는 곳('스타벅스'와 '스타벅스강남점') → 이름으로 짐작 → 기타
+const makeCategoryGuess = (history) => {
+  const known = new Map();
+  [...history].sort((a, b) => b.date.localeCompare(a.date)).forEach((item) => {
+    const key = squash(item.memo);
+    if (key.length >= 2 && !known.has(key)) known.set(key, item.category);
+  });
+  const labels = new Map(categories.map((item) => [squash(item.label), item.id]));
+  return (place) => {
+    const key = squash(place);
+    if (known.has(key)) return known.get(key);
+    if (labels.has(key)) return labels.get(key);
+    const near = [...known.keys()].filter((name) => name.length >= 3 && key.startsWith(name)).sort((a, b) => b.length - a.length)[0];
+    // 쿠팡이츠처럼 다른 이름에 묻히는 것만 먼저 골라요.
+    if (/쿠팡이츠/.test(key)) return 'food';
+    return (near && known.get(near)) || GUESSES.find(([, pattern]) => pattern.test(place))?.[0] || 'other';
+  };
+};
+
+const BARE_AMOUNT = /(?:^|\s)(\d{3,9})\s*$/; // '택시 12000'처럼 원도 쉼표도 없는 메모
+const isSpent = (text) => readAmounts(text).length > 0 || FOREIGN.test(text);
+
+// 여러 건을 한 건씩 나눠요: 빈 줄, [Web발신], 누적·잔액 줄 뒤에서 끊고, 짧은 메모는 한 줄이 한 건이에요.
+const splitBlocks = (raw) => {
+  const blocks = [];
+  let current = [];
+  const push = () => { if (current.length) blocks.push(current.join('\n')); current = []; };
+  raw.replace(/\r\n?/g, '\n').split('\n').forEach((line) => {
+    if (/^\s*\[Web발신\]/.test(line)) push();
+    if (!line.trim()) {
+      if (isSpent(current.join('\n').replace(NOT_SPENT, ' '))) push();
+      return;
+    }
+    current.push(line.trim());
+    if (/누적|잔액/.test(line)) push();
+  });
+  push();
+  return blocks.flatMap((block) => {
+    const text = block.replace(NOT_SPENT, ' ');
+    const lines = text.split('\n').filter((line) => line.trim());
+    const isCard = CARD.test(block);
+    const spentLines = lines.filter((line) => isSpent(line) || (!isCard && BARE_AMOUNT.test(line) && hasName(line)));
+    const approvals = (text.match(/승인|출금/g) || []).length;
+    if (spentLines.length > 1 && (!isCard || approvals > 1)) return spentLines.map((line) => ({ text: line, isCard: CARD.test(line) }));
+    // 카드 문자 바로 아래에 붙은 메모('점심 9,000원')는 따로 한 건으로 봐요.
+    const extra = isCard ? spentLines.slice(1).filter((line) => !CARD.test(line) && hasName(strip(line, ''))) : [];
+    return [{ text: lines.filter((line) => !extra.includes(line)).join('\n'), isCard }, ...extra.map((line) => ({ text: line, isCard: false }))];
+  });
+};
+
+export const parsePastedExpenses = (raw, { today, minDate, maxDate, history = [] }) => {
+  const guess = makeCategoryGuess(history);
+  return splitBlocks(String(raw || '').slice(0, MAX_LENGTH)).flatMap(({ text, isCard }) => {
+    const { date, found } = readDate(text, { today, isCard });
+    const rest = found ? text.replace(found, ' ') : text;
+    let amount = readAmounts(rest)[0];
+    let body = text;
+    if (amount === undefined && !isCard) {
+      const bare = rest.match(BARE_AMOUNT);
+      if (bare && hasName(rest)) { amount = Number(bare[1]); body = text.replace(BARE_AMOUNT, ' '); }
+    }
+    const foreign = amount === undefined && FOREIGN.test(rest);
+    if (amount === undefined && !foreign) return [];
+    const place = parseImportMemo(cleanPlace(readPlace(body, found, isCard)));
+    const day = date || today;
+    let problem = '';
+    if (/취소/.test(text) && isCard) problem = '취소된 결제예요';
+    else if (/거절|승인\s*불가|한도\s*초과/.test(text)) problem = '결제되지 않았어요';
+    else if (/입금/.test(text)) problem = '들어온 돈이에요';
+    else if (foreign) problem = '원화 금액이 없어요';
+    else if (amount < 1 || amount > MAX_AMOUNT) problem = '금액을 읽을 수 없어요';
+    else if (day < minDate) problem = `${Number(minDate.slice(5, 7))}월 1일부터 기록할 수 있어요`;
+    else if (day > maxDate) problem = '이번 달 뒤 날짜예요';
+    return [{ date: day, amount: amount || 0, memo: place, category: guess(place), installment: text.match(/(\d+)\s*개월/)?.[1] || '', problem }];
+  }).slice(0, MAX_ITEMS).map((item, id) => ({ id, ...item }));
+};
+
+// 이미 적은 지출: 날짜와 금액이 같으면 같은 결제로 봐요(메모는 고쳐 적었을 수 있어서). 붙여넣은 것끼리 겹쳐도 하나씩만 짝지어요.
+export const markRecorded = (items, expenses) => {
+  const left = new Map();
+  expenses.forEach(({ date, amount }) => left.set(`${date}|${amount}`, (left.get(`${date}|${amount}`) || 0) + 1));
+  return items.map((item) => {
+    const key = `${item.date}|${item.amount}`;
+    const count = item.problem ? 0 : left.get(key) || 0;
+    if (count) left.set(key, count - 1);
+    return { ...item, recorded: count > 0 };
+  });
+};
