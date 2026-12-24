@@ -2,7 +2,7 @@ import { categories } from '../constants/categories.js';
 import { parseImportMemo } from './expenseImport.js';
 
 // 붙여넣은 글에서 지출 찾기(DESIGN.md 3.33). 카드 승인 문자·알림과 '점심 9,000원' 같은 짧은 메모를 기기 안에서만 읽어요.
-// 새 문자 형식은 여기 규칙에 더해요. 돌려주는 값: [{ id, date, amount, memo, category, installment, problem }]
+// 새 문자 형식은 여기 규칙에 더해요. 돌려주는 값: [{ id, date, amount, memo, category, installment, problem, why }]
 
 const MAX_AMOUNT = 999999999;
 const MAX_ITEMS = 50;
@@ -179,15 +179,16 @@ export const parsePastedExpenses = (raw, { today, minDate, maxDate, history = []
     if (amount === undefined && !foreign) return [];
     const place = parseImportMemo(cleanPlace(readPlace(body, found, isCard)));
     const day = date || today;
-    let problem = '';
-    if (/취소/.test(text) && isCard) problem = '취소된 결제예요';
-    else if (/거절|승인\s*불가|한도\s*초과/.test(text)) problem = '결제되지 않았어요';
-    else if (/입금/.test(text)) problem = '들어온 돈이에요';
-    else if (foreign) problem = '원화 금액이 없어요';
-    else if (amount < 1 || amount > MAX_AMOUNT) problem = '금액을 읽을 수 없어요';
-    else if (day < minDate) problem = `${Number(minDate.slice(5, 7))}월 1일부터 기록할 수 있어요`;
-    else if (day > maxDate) problem = '이번 달 뒤 날짜예요';
-    return [{ date: day, amount: amount || 0, memo: place, category: guess(place), installment: text.match(/(\d+)\s*개월/)?.[1] || '', problem }];
+    let problem = ''; // 줄에 보여 줄 말
+    let why = ''; // 이 한 건 때문에 마법사가 열렸을 때의 이유
+    if (/취소/.test(text) && isCard) [problem, why] = ['취소된 결제예요', '취소된 결제라서'];
+    else if (/거절|승인\s*불가|한도\s*초과/.test(text)) [problem, why] = ['결제되지 않았어요', '결제되지 않은 내역이라서'];
+    else if (/입금/.test(text)) [problem, why] = ['들어온 돈이에요', '들어온 돈이라서'];
+    else if (foreign) [problem, why] = ['원화 금액이 없어요', '해외 결제에 원화 금액이 없어서'];
+    else if (amount < 1 || amount > MAX_AMOUNT) [problem, why] = ['금액을 읽을 수 없어요', '금액을 읽을 수 없어서'];
+    else if (day < minDate) [problem, why] = [`${Number(minDate.slice(5, 7))}월 1일부터 기록할 수 있어요`, '너무 오래된 날짜라서'];
+    else if (day > maxDate) [problem, why] = ['이번 달 뒤 날짜예요', '이번 달 뒤 날짜라서'];
+    return [{ date: day, amount: amount || 0, memo: place, category: guess(place), installment: text.match(/(\d+)\s*개월/)?.[1] || '', problem, why }];
   }).slice(0, MAX_ITEMS).map((item, id) => ({ id, ...item }));
 };
 
@@ -201,4 +202,14 @@ export const markRecorded = (items, expenses) => {
     if (count) left.set(key, count - 1);
     return { ...item, recorded: count > 0 };
   });
+};
+
+// 붙여넣기 마법사가 열린 이유(DESIGN.md 3.33). text가 null이면 클립보드를 읽지 못한 것
+export const getPasteReason = (text, items) => {
+  let why = '지출이 여러 건이라';
+  if (text === null) why = '클립보드를 읽지 못해서';
+  else if (!text.trim()) why = '클립보드에 저장된 내용이 없어서';
+  else if (!items.length) why = '클립보드에서 지출을 찾지 못해서';
+  else if (items.length === 1) why = items[0].why;
+  return `${why} 마법사가 열렸어요.`;
 };

@@ -55,6 +55,7 @@ const Split = ({ household, me, partner, onRecordAmount }) => {
   const [copied, setCopied] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const copiedTimer = useRef(null);
+  const amountRefs = useRef({});
   const bodyRef = useRef(null);
   // 처음 그린 뒤부터 새 줄은 펼치며 나타나요. 빼는 줄은 접힌 뒤에 목록에서 빠져요.
   const [ready, setReady] = useState(false);
@@ -67,11 +68,11 @@ const Split = ({ household, me, partner, onRecordAmount }) => {
 
   const labelOf = (id) => {
     const index = people.findIndex((person) => person.id === id);
-    return people[index]?.name.trim() || `참여자${index + 1}`;
+    return people[index]?.name.trim() || `참가자${index + 1}`;
   };
   const placeName = (place, i) => place.name.trim() || `${i + 1}차`;
 
-  // 참여자
+  // 참가자
   const addPerson = () => setSetup((current) => (current.people.length >= MAX_PEOPLE ? current : {
     ...current, people: [...current.people, { id: `p${current.seq}`, name: '' }], seq: current.seq + 1,
   }));
@@ -119,7 +120,15 @@ const Split = ({ household, me, partner, onRecordAmount }) => {
   const named = places.map((place) => place.name.trim()).filter(Boolean);
   const memo = `${named.length ? named.join('·') : '회비'} (회비 계산기)`.slice(0, 200);
 
+  // 계산할 수 없는 금액이 남아 있으면 그 칸으로 옮겨 알려요. 비워 둔 곳은 결과에서 빠질 뿐이라 그대로 둬요.
+  const warnAmount = () => {
+    const place = places.find((item) => item.amountText && getAmountError(evaluateAmount(item.amountText)));
+    if (!place) return false;
+    amountRefs.current[place.id]?.warn(getAmountError(evaluateAmount(place.amountText)));
+    return true;
+  };
   const copy = async () => {
+    if (warnAmount()) return;
     const text = shareText({ people, places, summary, transfers, nameOf: labelOf, placeName });
     await copyText(text);
     setCopied(true);
@@ -151,13 +160,13 @@ const Split = ({ household, me, partner, onRecordAmount }) => {
             <ul className="split-people">
               {people.map((person, i) => (
                 <Collapse as="li" key={person.id} appear={ready} leaving={leaving.includes(person.id)} onLeft={() => { removePerson(person.id); left(person.id); }}>
-                  <input className="text-input" value={person.name} placeholder={`참여자${i + 1}`} aria-label={`참여자 ${i + 1} 이름`} onChange={(event) => renamePerson(person.id, event.target.value)} />
+                  <input className="text-input" value={person.name} placeholder={`참가자${i + 1}`} aria-label={`참가자 ${i + 1} 이름`} onChange={(event) => renamePerson(person.id, event.target.value)} />
                   {US.includes(person.id) && <span className="split-us">우리</span>}
                   <button type="button" className="split-remove" onClick={() => leave(person.id)} disabled={people.length - leavingPeople <= MIN_PEOPLE || leaving.includes(person.id)} aria-label={`${labelOf(person.id)} 빼기`}><Icon name="close" size={16} strokeWidth={2.2} /></button>
                 </Collapse>
               ))}
             </ul>
-            {people.length < MAX_PEOPLE && <button type="button" className="split-add" onClick={addPerson}><Icon name="plus" size={16} strokeWidth={2.4} />한 명 더</button>}
+            {people.length < MAX_PEOPLE && <button type="button" className="split-add" onClick={addPerson}><Icon name="plus" size={16} strokeWidth={2.4} />한 명 더하기</button>}
           </section>
 
           <section className="split-section">
@@ -170,7 +179,7 @@ const Split = ({ household, me, partner, onRecordAmount }) => {
                     <input className="text-input split-place-name" value={place.name} placeholder={`${i + 1}차`} aria-label={`${i + 1}번째 쓴 곳 이름`} onChange={(event) => editPlace(place.id, { name: Array.from(event.target.value).slice(0, PLACE_MAX).join('') })} />
                     {places.length - leavingPlaces > 1 && !leaving.includes(place.id) && <button type="button" className="split-remove" onClick={() => leave(place.id)} aria-label={`${placeName(place, i)} 지우기`}><Icon name="close" size={16} strokeWidth={2.2} /></button>}
                   </div>
-                  <AmountField className="split-amount" id={`split-amount-${place.id}`} label="금액" inputLabel={`${placeName(place, i)} 금액`} value={place.amountText} onChange={(value) => setAmount(place, value)} />
+                  <AmountField ref={(field) => { amountRefs.current[place.id] = field; }} className="split-amount" id={`split-amount-${place.id}`} label="금액" inputLabel={`${placeName(place, i)} 금액`} value={place.amountText} onChange={(value) => setAmount(place, value)} />
                   <p className="split-label">낸 사람</p>
                   <PeopleChips kind="payer" label={`${placeName(place, i)} 낸 사람`} people={people} labelOf={labelOf} isOn={(id) => place.payer === id} onPick={(id) => editPlace(place.id, { payer: id })} />
                   <p className="split-label">함께한 사람 <span>{memberCount}명{place.amount ? ` · 1인 약 ${won(Math.round(Number(place.amount) / memberCount / 10) * 10)}` : ''}</span></p>
@@ -213,7 +222,7 @@ const Split = ({ household, me, partner, onRecordAmount }) => {
               ) : <p className="split-empty">따로 보낼 돈은 없어요</p>}
               <div className="split-actions">
                 <button type="button" className="button-secondary" onClick={copy}><Icon name={copied ? 'check' : 'copy'} size={16} strokeWidth={2.2} />{copied ? '복사했어요' : '카톡 문구 복사'}</button>
-                <button type="button" className="calc-record" disabled={!canRecord} onClick={() => onRecordAmount(ourShare, memo)}>
+                <button type="button" className="calc-record" disabled={!canRecord} onClick={() => { if (!warnAmount()) onRecordAmount(ourShare, memo); }}>
                   <Icon name="plus" size={18} strokeWidth={2.2} />
                   {`${ourLabel} ${won(ourShare)} 지출로 기록하기`}
                 </button>

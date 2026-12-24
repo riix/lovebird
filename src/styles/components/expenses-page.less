@@ -1,14 +1,16 @@
 // 지출 내역(DESIGN.md 3.13): 제목·월 이동 → [요약 카드] → 칩 → 기록한 사람 → [날짜별 목록 카드]
 
 // 요약: 건수 | 합계 | 추가
-.expense-summary { display: flex; align-items: center; gap: var(--space-5); .card();
-  > div { display: flex; min-width: 0; flex-direction: column; gap: var(--space-hair); }
+// 한 줄에 다 안 들어가면(좁은 휴대폰·긴 카테고리 이름·큰 금액) 숫자를 쪼개지 않고 버튼만 아랫줄로 내려 꽉 채워요.
+.expense-summary { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-5); .card();
+  > div { display: flex; min-width: 0; flex-direction: column; gap: var(--space-hair); white-space: nowrap; }
+  > div:nth-child(2) { flex: 9999 0 auto; }
   > div:first-child { padding-right: var(--space-5); border-right: 1px solid var(--color-border); }
   > div > span { color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); }
   > div > b { color: var(--color-text-strong); font-size: var(--font-size-xl); font-weight: var(--font-weight-bold); letter-spacing: var(--tracking-tight); .tnum();
     small { padding-left: var(--space-hair); color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); }
   }
-  .compact-button { margin-left: auto; }
+  .compact-button { flex: 1 0 auto; }
 }
 
 // 기록한 사람: 이름표 없는 작은 선택 칸('모두 보기'·두 사람 이름). 아래 카드 오른쪽 끝에 맞추고, 초기화는 왼쪽 끝에 나와서 선택 칸이 움직이지 않아요(12/24 사용자).
@@ -17,7 +19,7 @@
     &:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
   }
 }
-.filter-reset { order: -1; margin-right: auto; height: var(--control-height-sm); padding: 0 var(--space-2); border: 0; background: transparent; color: var(--color-primary); cursor: pointer; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
+.filter-panel .reset-button { order: -1; margin-right: auto; }
 
 // PC 두 칸(12/24 사용자): 요약 / 카테고리 / 기록한 사람+달력, 세 묶음 사이만 24px. 칩 줄 위아래 여백(space-hair)과 카드 사이 간격을 뺀 만큼 더해요.
 @media @split-up {
@@ -27,7 +29,7 @@
 .expense-history { .card(); }
 
 @media @mobile {
-  .expense-summary { gap: var(--space-4);
+  .expense-summary { column-gap: var(--space-4);
     > div:first-child { padding-right: var(--space-4); }
     > div > b { font-size: var(--font-size-lg); }
   }
@@ -71,7 +73,6 @@
 .list-pdf-body { display: flex; flex-direction: column; > * { flex: 0 0 auto; } > .pdf-preview { flex: 0 1 auto; min-height: 96px; } }
 .pdf-preview { position: relative; padding: var(--space-4) var(--space-3) var(--space-3); overflow: hidden; border: 1px solid var(--color-border); border-radius: var(--radius-xs); background: var(--color-surface); box-shadow: var(--shadow-card); color: var(--color-text-strong); font-size: 8px; line-height: var(--leading-normal); pointer-events: none; user-select: none; -webkit-user-select: none; .tnum();
   &.is-cut { border-bottom: 0; border-radius: var(--radius-xs) var(--radius-xs) 0 0; box-shadow: none; -webkit-mask-image: linear-gradient(#000 65%, transparent); mask-image: linear-gradient(#000 65%, transparent); }
-  > p { color: var(--color-text-muted); }
   table { width: 100%; margin-top: var(--space-2); border-collapse: collapse; }
   th, td { padding: 5px var(--space-1) 5px 0; text-align: left; vertical-align: top; white-space: nowrap; }
   th { border-bottom: 1px solid var(--color-text-strong); color: var(--color-text-muted); font-size: 7px; font-weight: var(--font-weight-semibold); }
@@ -79,18 +80,23 @@
   td:first-child, .is-memo, .is-amount { color: var(--color-text-strong); }
   th.is-memo, th.is-amount, th:first-child { color: var(--color-text-muted); }
   .is-memo { width: 99%; max-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .is-memo > div { display: flex; gap: 2px; span { .ellipsis(); } small { flex: 0 0 auto; color: var(--color-text-muted); font-size: inherit; } }
   .is-amount { text-align: right; }
   th:last-child, td:last-child { padding-right: 0; }
   .starts-day:not(:first-child) td { border-top: 1px solid var(--color-border); }
+  tbody tr:nth-child(even) { background: var(--color-surface-muted); }
   .is-planned td { color: var(--color-text-muted); opacity: .75; }
 }
-.pdf-preview-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); font-weight: var(--font-weight-semibold);
-  b { .ellipsis(); min-width: 0; font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); }
+.pdf-preview-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-2); font-weight: var(--font-weight-semibold);
+  > div { min-width: 0; }
+  > .is-sum { flex: 0 0 auto; text-align: right; }
+  p { .ellipsis(); color: var(--color-text-muted); font-weight: var(--font-weight-regular); }
+  b { .ellipsis(); display: block; font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); }
   i { color: var(--color-primary); font-style: normal; }
-  span { flex: 0 0 auto; font-size: 9px; }
+  strong { display: block; font-size: 11px; font-weight: var(--font-weight-semibold); }
 }
 // 좁은 화면에서 연도까지 나오는 찾은 결과도 메모 칸이 남게 줄여요.
 @media (max-width: 380px) {
   .pdf-preview { font-size: 7px; th { font-size: 6px; } td:nth-child(3) { max-width: 44px; overflow: hidden; text-overflow: ellipsis; } }
-  .pdf-preview-head { b { font-size: 10px; } span { font-size: 8px; } }
+  .pdf-preview-head { b { font-size: 10px; } strong { font-size: 9px; } }
 }

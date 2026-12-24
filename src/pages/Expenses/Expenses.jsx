@@ -15,6 +15,7 @@ import MonthNav from '../../components/common/MonthNav.jsx';
 import useRevealOnScroll from '../../hooks/useRevealOnScroll.js';
 import MonthCalendar from '../../components/common/MonthCalendar.jsx';
 import SortTabs from '../../components/common/SortTabs.jsx';
+import ResetButton from '../../components/common/ResetButton.jsx';
 import { addDays, getOccurrences, groupByDate } from '../../utils/anniversary.js';
 import { createKoreanMatcher } from '../../utils/hangul.js';
 import { tip } from '../../utils/tooltip.js';
@@ -215,6 +216,8 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
     return {
       list: {
         days,
+        count: `${formatCurrency(count)}건`,
+        total: formatWon(total),
         title: `${household?.name || '우리집'} ${isPlanned ? '나갈 예정' : '지출 내역'} · ${scope}`,
         conditions,
         note: isPlanned ? '지난 금액 기준이라 달라질 수 있어요.' : hasPlanned ? '흐린 글자는 아직 나가지 않은 고정 지출이라 합계에 들어가지 않아요.' : '',
@@ -223,7 +226,8 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
         wideDate: searching,
       },
       summary: `${formatCurrency(count)}건 · ${formatWon(total)}`,
-      fileName: `print_inko_${searching ? `search_${today}` : month}.pdf`.replaceAll('-', '_'), // 파일 이름은 영문(3.22와 같은 이유), 밑줄로만 이어요
+      // 파일 이름은 영문(3.22와 같은 이유): print_inko_202612_032_items.pdf. 건수는 합계에 적힌 건수
+      fileName: `print_inko_${(searching ? `search_${today}` : month).replaceAll('-', '')}_${String(count).padStart(3, '0')}_items.pdf`,
     };
   };
 
@@ -270,13 +274,13 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
         <div className="expense-summary">
           <div><span>{category === 'all' ? '건수' : getCategory(category).label}</span><b>{count}<small>건</small></b></div>
           <div><span>{isPlanned ? '나갈 예정' : '지출 합계'}</span><b>{formatCurrency(total)}<small>원</small></b></div>
-          <button className="button-primary compact-button" onClick={addExpense}><Icon name="plus" size={17} /> 추가</button>
+          <button className="button-primary compact-button" onClick={addExpense}><Icon name="plus" size={17} /> 지출 추가하기</button>
         </div>
         )}
 
         <section className="category-chips" aria-label="카테고리" ref={chipsRef}>
           <button type="button" className={`category-chip${category === 'all' ? ' is-active' : ''}`} aria-pressed={category === 'all'} {...chipTip(chipTotal, chipCount)} onClick={() => setCategory('all')}>
-            전체{chipTotal > 0 && <small>{formatWonApprox(chipTotal)}</small>}
+            모두 보기{chipTotal > 0 && <small>{formatWonApprox(chipTotal)}</small>}
           </button>
           {chipRows.map((item) => (
             <button key={item.id} type="button" className={`category-chip${category === item.id ? ' is-active' : ''}`} aria-pressed={category === item.id} {...chipTip(item.amount, item.count)} style={{ '--category-color': item.color }} onClick={() => pickCategory(item.id)}>
@@ -291,7 +295,7 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
             <option value="me">{myName}</option>
             <option value="partner">{partnerName}</option>
           </select>
-          {(category !== 'all' || person !== 'all') && <button className="filter-reset" onClick={resetFilters}>초기화</button>}
+          {(category !== 'all' || person !== 'all') && <ResetButton onClick={resetFilters} />}
         </section>
 
         {!searching && (
@@ -337,7 +341,7 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
                 <>
                   <h2>{isPlanned ? '나갈 예정인 고정 지출이 없어요' : `${Number(month.slice(5))}월 기록이 아직 없어요`}</h2>
                   {!isPlanned && <p>쓴 돈을 바로 적어 두면 둘이 함께 볼 수 있어요.</p>}
-                  {!isPlanned && <button className="button-secondary" onClick={addExpense}>지출 기록하기</button>}
+                  {!isPlanned && <button className="button-secondary" onClick={addExpense}>지출 추가하기</button>}
                 </>
               ) : (
                 <>
@@ -362,7 +366,7 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
         </div>
       </div>
       {openCategory && <CategorySheet categoryId={openCategory.id} month={openCategory.month} expenses={expenses} onClose={() => setOpenCategory(null)} />}
-      <button className="add-expense" aria-label="지출 추가" onClick={addExpense}><Icon name="plus" size={22} /><span>지출 기록</span></button>
+      <button className="add-expense" aria-label="지출 추가하기" onClick={addExpense}><Icon name="plus" size={22} /><span>지출 추가하기</span></button>
     </AppShell>
   );
 };

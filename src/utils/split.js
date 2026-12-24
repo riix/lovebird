@@ -90,7 +90,7 @@ const won = (value) => `${value.toLocaleString('ko-KR')}원`;
 // 카톡에 붙여 넣을 문구
 export const shareText = ({ people, places, summary, transfers, nameOf, placeName }) => {
   const total = places.reduce((acc, place) => acc + (Number(place.amount) || 0), 0);
-  const lines = [`[회비 정산] 총 ${won(total)}`];
+  const lines = ['[잉꼬 · 회비 정산]', `총 ${won(total)}`];
   places.forEach((place, i) => {
     const amount = Number(place.amount) || 0;
     if (!amount) return;

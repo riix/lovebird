@@ -25,12 +25,8 @@
   .tool-header { gap: var(--space-1); }
   .tool-path-parent { font-size: var(--font-size-lg); }
 }
-@media (max-width: 343px) { .tool-reset span { display: none; } } // 가장 좁은 휴대폰(320px)은 초기화를 아이콘만
+@media (max-width: 343px) { .tool-actions .reset-button span { display: none; } } // 가장 좁은 휴대폰(320px)은 초기화를 아이콘만
 .tool-actions { display: flex; flex: 0 0 auto; align-items: center; gap: var(--space-2); margin-left: auto; }
-.tool-reset { display: inline-flex; height: var(--control-height-sm); align-items: center; flex: 0 0 auto; gap: var(--space-1); padding: 0 var(--space-3); border: 0; border-radius: var(--radius-full); background: var(--color-surface); box-shadow: var(--shadow-card); color: var(--color-text-muted); cursor: pointer; font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); -webkit-tap-highlight-color: transparent;
-  &:active { background: var(--color-surface-pressed); }
-  &:disabled { background: transparent; box-shadow: none; color: var(--color-text-faint); cursor: default; }
-}
 
 // 계산기: 위 숫자 칸(카드), 아래 키패드
 .calc { display: flex; max-width: 420px; flex-direction: column; gap: var(--space-3); }
@@ -41,6 +37,8 @@
   &.is-error { color: var(--color-danger); font-size: var(--font-size-xl); animation: calc-shake .42s cubic-bezier(.36, .07, .19, .97) both; }
 }
 .calc-result .rolling-number { font-size: inherit; }
+// 가장 긴 숫자(-999,999,999.99)도 말줄임표로 잘리지 않게
+@media (max-width: 359px) { .calc-result { font-size: var(--font-size-2xl); } }
 .calc-pop { display: inline-block; transform-origin: right center; animation: calc-pop .42s cubic-bezier(.3, 1.6, .5, 1) both; }
 @keyframes calc-pop { 40% { transform: scale(1.07); } }
 @keyframes calc-shake { 15%, 85% { transform: translateX(-2px); } 30%, 70% { transform: translateX(5px); } 45% { transform: translateX(-7px); } 60% { transform: translateX(7px); } }

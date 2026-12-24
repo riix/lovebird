@@ -13,7 +13,7 @@
 }
 .history-date { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); padding-bottom: var(--space-1);
   h3 { color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
-  small { color: var(--color-text-muted); font-size: var(--font-size-sm); .tnum(); }
+  small { flex: 0 0 auto; color: var(--color-text-muted); font-size: var(--font-size-sm); .tnum(); }
 }
 // 달력에서 고른 날: 옅은 초록 알약. 여백만큼 바깥으로 빼서 글자 자리와 줄 높이는 그대로예요.
 .history-day.is-selected h3 { margin: calc(-1 * var(--space-1)) calc(-1 * var(--space-2)); padding: var(--space-1) var(--space-2); border-radius: var(--radius-full); background: var(--color-primary-soft); color: var(--color-primary); }
@@ -60,6 +60,7 @@ mark { .highlighter(); padding: 0 var(--space-hair); }
 
 /* ── 고정 지출 ↻와 말풍선 ── */
 .expense-title { display: flex; min-width: 0; align-items: center; gap: var(--space-1); }
+.expense-visit { flex: 0 0 auto; color: var(--color-text-muted); font-size: var(--font-size-sm); .tnum(); }
 .recurring-mark { position: relative; display: inline-flex; flex: 0 0 auto; }
 .recurring-button { display: grid; width: var(--recurring-hit); height: var(--recurring-hit); place-items: center; margin: calc((var(--recurring-hit) - var(--font-size-md)) / -2) 0; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--color-text-muted); cursor: pointer;
   &:hover, &[aria-expanded='true'] { background: var(--color-surface-muted); color: var(--color-primary); }
@@ -88,7 +89,7 @@ mark { .highlighter(); padding: 0 var(--space-hair); }
 }
 @media (prefers-reduced-motion: reduce) { .recent-days [data-reveal], .expense-history [data-reveal] { opacity: 1; transform: none; transition: none; } }
 
-// 좁은 휴대폰(380px 이하): 내 항목의 수정·삭제 버튼이 금액 칸을 넓혀 메모가 4~5자에서 잘렸어요.
+// 좁은 휴대폰(380px 이하): 내 항목의 수정·지우기 버튼이 금액 칸을 넓혀 메모가 4~5자에서 잘렸어요.
 // 버튼을 메모·금액 아래 한 줄로 내려 메모가 금액 바로 앞까지 쓰게 해요.
 @media @narrow {
   .history-row { display: grid; grid-template-columns: var(--icon-mark) minmax(0, 1fr) auto; column-gap: var(--space-3); row-gap: 0; }

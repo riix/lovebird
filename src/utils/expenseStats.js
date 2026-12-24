@@ -1,3 +1,4 @@
+import { isSavableCategory } from '../constants/categories.js';
 import { shiftMonth } from './month.js';
 
 export const getExpenseStats = (expenses, month) => {
@@ -21,11 +22,35 @@ const daysInMonth = (month) => new Date(Date.UTC(Number(month.slice(0, 4)), Numb
 // 최신순(같은 날이면 기록한 시각이 늦은 것 먼저)
 export const byNewest = (a, b) => `${b.date} ${b.createdAt || b.time}`.localeCompare(`${a.date} ${a.createdAt || a.time}`);
 
+// 같은 곳(메모)인지 견주는 값: 띄어쓰기와 대소문자는 무시해요. '자주 쓴 곳'·'N번째'·뉴스티커가 함께 써요.
+const getPlaceKey = (memo) => (memo || '').replace(/\s+/g, '').toLowerCase();
+
+// 같은 달에 같은 곳에서 몇 번째 쓴 돈인지 { 지출 id: 2, ... }. 두 사람 기록을 합쳐 날짜순으로 세요(DESIGN.md 3.6).
+// 첫 번째는 넣지 않아요. 고정 지출과 메모가 없는(카테고리 이름과 같은) 지출은 세지 않아요.
+export const getVisitCounts = (expenses) => {
+  const places = {};
+  expenses.forEach((expense) => {
+    const key = getPlaceKey(expense.memo);
+    if (!key || expense.recurringId || expense.memo === expense.categoryLabel) return;
+    (places[`${expense.date.slice(0, 7)} ${key}`] ||= []).push(expense);
+  });
+  const counts = {};
+  Object.values(places).filter((rows) => rows.length > 1).forEach((rows) => {
+    // 목록과 같은 순서(최신순)로 놓고 뒤에서부터 세요.
+    rows.sort(byNewest).forEach((expense, index) => { if (index < rows.length - 1) counts[expense.id] = rows.length - index; });
+  });
+  return counts;
+};
+
 // 날짜별 묶음 { 'YYYY-MM-DD': [지출, ...] } (넣은 순서 유지)
 export const groupExpensesByDate = (list) => list.reduce((result, expense) => {
   (result[expense.date] ||= []).push(expense);
   return result;
 }, {});
+
+// 아낄 수 있는 지출(DESIGN.md 3.34)의 그 달 합계. 매달 반복으로 기록된 것은 이미 정해진 돈이라 빼요.
+export const getSavableTotal = (expenses, month) => expenses
+  .reduce((sum, expense) => sum + (expense.date.startsWith(month) && !expense.recurringId && isSavableCategory(expense.category) ? expense.amount : 0), 0);
 
 // 날짜별 합계와 그날 기록한 사람(달력 날짜 아래 금액·사람 점)
 export const getDayTotals = (list) => {
@@ -168,11 +193,11 @@ export const getCategoryDetail = (expenses, categoryId, month, span = 1, label =
     // before: 바로 앞 달 금액(막대 툴팁의 '11월보다')
     return { month: value, amount: monthAmount(value), before: monthAmount(shiftMonth(value, -1)), inPeriod: value >= from };
   });
-  // 메모가 카테고리 이름과 다른 것만 같은 메모끼리 묶어요(공백 무시). 금액 큰 순.
+  // 메모가 카테고리 이름과 다른 것만 같은 메모끼리 묶어요(공백·대소문자 무시). 금액 큰 순.
   const groups = Object.values(rows.reduce((result, expense) => {
     const name = (expense.merchant || '').trim();
     if (!name || name === label) return result;
-    const key = name.replace(/\s+/g, '');
+    const key = getPlaceKey(name);
     const group = (result[key] ||= { name, count: 0, amount: 0 });
     group.count += 1;
     group.amount += expense.amount;
@@ -194,7 +219,7 @@ export const getWeekComparison = (expenses, today) => {
   return current && previous ? { current, previous, diff: current - previous } : null;
 };
 
-// 자주 들른 곳: 같은 메모(공백 무시)로 3번 넘게 적은 곳 중 가장 많은 것. 자동 기록, 가게에 '들르는' 게 아닌 카테고리,
+// 자주 들른 곳: 같은 메모(공백·대소문자 무시)로 3번 넘게 적은 곳 중 가장 많은 것. 자동 기록, 가게에 '들르는' 게 아닌 카테고리,
 // 가게 이름이 아닌 흔한 메모(점심·커피 등)는 빼요.
 const MIN_VISITS = 3;
 const NOT_VISITED = ['transport', 'housing', 'finance', 'giving'];
@@ -204,7 +229,7 @@ export const getTopVisit = (expenses, month, today) => {
   expenses.forEach((expense) => {
     if (!expense.date.startsWith(month) || expense.date > today || expense.recurringId || NOT_VISITED.includes(expense.category)) return;
     const name = expense.memo || '';
-    const key = name.replace(/\s+/g, '');
+    const key = getPlaceKey(name);
     if (!key || NOT_PLACE.test(key) || name === expense.categoryLabel) return;
     (places[key] ||= { name, count: 0 }).count += 1;
   });

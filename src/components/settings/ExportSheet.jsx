@@ -23,7 +23,7 @@ const getPeriods = (today) => [
   { value: 'all', label: '전체', fileLabel: 'all', since: null },
 ];
 
-// 내 기록 내보내기(DESIGN.md 3.22): 기간을 고르면 기기 안에서 엑셀 파일(xlsx)을 만들어요.
+// 기록 내보내기(DESIGN.md 3.22): 기간을 고르면 기기 안에서 엑셀 파일(xlsx)을 만들어요.
 // 휴대폰은 공유 시트(파일에 저장·카톡·메일)로, PC는 바로 내려받아요.
 const ExportSheet = ({ householdId, names, anniversaryNames, onNotify, onClose }) => {
   const today = localToday();
@@ -72,7 +72,7 @@ const ExportSheet = ({ householdId, names, anniversaryNames, onNotify, onClose }
       {(close) => (
         <>
           <div className="sheet-heading">
-            <h2 id="export-sheet-title">내 기록 내보내기</h2>
+            <h2 id="export-sheet-title">기록 내보내기</h2>
             <button type="button" className="sheet-close" onClick={() => close()} aria-label="닫기"><Icon name="close" size={18} strokeWidth={2.2} /></button>
           </div>
           <div className="month-sheet-body export-sheet-body">

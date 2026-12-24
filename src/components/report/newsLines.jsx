@@ -1,5 +1,5 @@
 import Icon from '../layout/Icon.jsx';
-import { categories, getCategory } from '../../constants/categories.js';
+import { SAVABLE_LABEL, categories, getCategory } from '../../constants/categories.js';
 import { formatWonApprox, formatWonShort } from '../../utils/currency.js';
 import { daysBetween } from '../../utils/anniversary.js';
 import { getRecordStreak, getTopVisit, getWeekComparison } from '../../utils/expenseStats.js';
@@ -7,7 +7,7 @@ import { withJosa } from '../../utils/hangul.js';
 import { WEEKDAYS } from '../../utils/month.js';
 
 // 뉴스티커 문구(DESIGN.md 3.31). 순서대로 돌고, 묶음 제목(소제목)은 뉴스티커 시트에 보여요.
-// name은 '미리보기'를 껐을 때나 지금 나올 수 없는 문구에 보이는 짧은 이름이에요. 새 문구는 여기에 더하고 getNewsLines에서 문장을, getMissingReason에서 안 나오는 이유를 만들어요.
+// name은 시트에서 고를 때 지금 나올 수 없는 문구에 보이는 짧은 이름이에요. 새 문구는 여기에 더하고 getNewsLines에서 문장을, getMissingReason에서 안 나오는 이유를 만들어요.
 export const NEWS_GROUPS = [
   { title: '비교', items: [
     { key: 'trend', name: '지난달과 비교' },
@@ -15,6 +15,7 @@ export const NEWS_GROUPS = [
   ] },
   { title: '카테고리와 쓴 곳', items: [
     { key: 'top', name: '가장 많이 쓴 카테고리' },
+    { key: 'savable', name: SAVABLE_LABEL },
     { key: 'rise', name: '늘어난 카테고리' },
     { key: 'fall', name: '아낀 카테고리' },
     { key: 'visit', name: '자주 들른 곳' },
@@ -95,6 +96,8 @@ export const getNewsLines = ({ month, monthLabel, isCurrent, today, expenses, co
   // 카테고리와 쓴 곳. 지난달과는 다른 화면처럼 늘 한 달 전체로 견줘요(12/23 사용자 '월별로 비교').
   // 그래서 이번 달은 '늘었어요'는 지난달 한 달을 이미 넘었을 때, '아꼈어요'는 달이 거의 끝났을 때만 말해요.
   if (topCategory) add('top', <>{period} <CategoryName id={topCategory.id} />에 가장 많이 썼어요</>);
+  const savable = report.savable.amount;
+  if (savable) add('savable', <>{SAVABLE_LABEL}은 <em>{formatWonApprox(savable)}</em>, 전체의 <em>{Math.max(1, Math.round((savable / report.spent) * 100))}%</em>{isCurrent ? '예요' : '였어요'}</>);
   if (comparison.hasHistory) {
     const changes = categories
       .map(({ id }) => ({ id, ...comparison.diff(id) }))
@@ -149,7 +152,7 @@ export const getNewsLines = ({ month, monthLabel, isCurrent, today, expenses, co
   return lines;
 };
 
-// 지금 나올 수 없는 문구가 왜 안 나오는지(시트의 '미리보기'). getNewsLines와 같은 값을 받고, 조건이 바뀌면 여기도 함께 고쳐요.
+// 지금 나올 수 없는 문구가 왜 안 나오는지(시트에서 고를 때). getNewsLines와 같은 값을 받고, 조건이 바뀌면 여기도 함께 고쳐요.
 const NOW_ONLY = ['week', 'forecast', 'allowance', 'nextFixed', 'streak', 'anniversary'];
 export const getMissingReason = (key, { isCurrent, comparison, topCategory, report }) => {
   if (!isCurrent && NOW_ONLY.includes(key)) return '이번 달에만 나와요';
@@ -159,6 +162,7 @@ export const getMissingReason = (key, { isCurrent, comparison, topCategory, repo
     case 'trend': return '지난달 기록이 없어요';
     case 'week': return '이번 주나 지난주 기록이 없어요';
     case 'top': return '기록이 없어요';
+    case 'savable': return topCategory ? `${SAVABLE_LABEL}이 없어요` : '기록이 없어요';
     case 'rise': return comparison.hasHistory ? '만 원 이상 늘어난 카테고리가 없어요' : '지난달 기록이 없어요';
     case 'fall':
       if (!comparison.hasHistory) return '지난달 기록이 없어요';

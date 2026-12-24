@@ -27,14 +27,19 @@
   }
 }
 
-// 문구를 고르는 시트: 맨 위 왼쪽 미리보기 버튼·오른쪽 줄 수, 소제목별 체크박스 목록
-.news-sheet-tools { display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between; gap: var(--space-3); padding-bottom: var(--space-3); border-bottom: 1px solid var(--color-border);
-  .is-pill { border-radius: var(--radius-full); background: var(--color-surface-muted); } // 켜면 정렬 탭에서 고른 것과 같은 회색 캡슐
+// 문구를 고르는 시트: 맨 위 왼쪽 고르기 버튼·오른쪽 줄 수, 아래는 점 목록(고르는 동안은 체크박스)
+.news-sheet-tools { display: flex; flex: 0 0 auto; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); padding-bottom: var(--space-3); border-bottom: 1px solid var(--color-border);
+  .news-pick-button { min-height: var(--control-height-sm); border-radius: var(--radius-full); background: var(--color-surface-muted); }
 }
 .news-sheet .month-sheet-body { margin-left: calc(-1 * var(--space-1)); padding-left: var(--space-1); } // 체크박스 초점 테두리가 왼쪽에서 잘리지 않게
 .news-group { padding-top: var(--space-5);
   h3 { color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-bold); }
   ul { margin: 0; padding: var(--space-1) 0 0; list-style: none; }
+  // 고르지 않을 때: 점을 찍은 촘촘한 목록
+  &.is-view { padding-top: var(--space-4);
+    ul { padding-left: var(--space-5); list-style: disc; }
+    li { padding: var(--space-hair) 0; color: var(--color-text-strong); font-size: var(--font-size-md); line-height: var(--leading-normal); word-break: keep-all; &::marker { color: var(--color-text-subtle); } }
+  }
 }
 .news-check { position: relative; display: flex; min-height: 44px; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; color: var(--color-text-muted); cursor: pointer; font-size: var(--font-size-md); font-weight: var(--font-weight-medium); line-height: var(--leading-normal); word-break: keep-all; -webkit-tap-highlight-color: transparent;
   input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; }
@@ -44,7 +49,9 @@
   input:checked ~ span, &.is-all > span { color: var(--color-text-strong); }
   input:focus-visible ~ i { .focus-ring(); }
   .news-line { font-weight: var(--font-weight-regular); }
-  &.is-all { margin-top: var(--space-2); }
   small { margin-left: var(--space-1); color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-regular); } // 지금 안 나오는 이유
 }
-.news-pick-note { padding-top: var(--space-4); color: var(--color-text-muted); font-size: var(--font-size-sm); }
+.news-pick-all { display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between; gap: var(--space-3); padding-top: var(--space-2);
+  p { color: var(--color-text-muted); font-size: var(--font-size-sm); .tnum(); }
+}
+.news-note { padding-top: var(--space-2); color: var(--color-text-muted); font-size: var(--font-size-sm); }

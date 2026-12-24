@@ -36,7 +36,7 @@ const MonthView = ({ report, person, card, expenses, plannedExpenses, onEditBudg
   const viewReport = useMemo(() => (person ? getPersonReport(report, person) : report), [report, person]);
   const commentary = useMemo(() => getCommentary(viewReport), [viewReport]);
   const { budget, isPast } = viewReport;
-  const editLabel = budget ? '바꾸기' : '정하기';
+  const editLabel = budget ? '수정' : '정하기';
 
   return (
     <div className="month-sheet-body">

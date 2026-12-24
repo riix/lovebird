@@ -62,6 +62,7 @@ import BrandText from './components/common/BrandText.jsx';
 import ScrollToTop from './components/common/ScrollToTop.jsx';
 import Splash from './components/common/Splash.jsx';
 import { getPlannedExpenses } from './utils/recurring.js';
+import { getVisitCounts } from './utils/expenseStats.js';
 import { getCurrentMonth, getNextMonth, localToday } from './utils/month.js';
 import { friendlyMessage } from './utils/errors.js';
 
@@ -269,6 +270,7 @@ const App = () => {
   };
 
   // 지출마다 켜진 반복 규칙을 붙여요. isLatest: 그 반복의 가장 최근 항목(고치면 다음 달 값도 바뀜).
+  // visit: 그 달 같은 곳에서 몇 번째인지(두 번째부터). 거르거나 정렬해도 그대로이게 전체 기록에서 세어 둬요.
   const expenses = useMemo(() => {
     const rulesById = Object.fromEntries(recurringRules.map((rule) => [rule.id, rule]));
     const latestByRule = {};
@@ -276,7 +278,9 @@ const App = () => {
       if (!expense.recurringId || latestByRule[expense.recurringId]) return;
       latestByRule[expense.recurringId] = expense.id; // 목록은 최신순
     });
-    return expenseRows.map((expense) => {
+    const visits = getVisitCounts(expenseRows);
+    return expenseRows.map((row) => {
+      const expense = visits[row.id] ? { ...row, visit: visits[row.id] } : row;
       const rule = expense.recurringId ? rulesById[expense.recurringId] : null;
       return rule ? { ...expense, recurring: { ...rule, isLatest: latestByRule[rule.id] === expense.id } } : expense;
     });
@@ -375,7 +379,7 @@ const App = () => {
     }
   };
 
-  // 가족 기념일 등록·수정·삭제(부부 둘 다). 실패하면 창에서 오류를 보여줘요.
+  // 가족 기념일 등록·수정·지우기(부부 둘 다). 실패하면 창에서 오류를 보여줘요.
   const sortAnniversaries = (list) => [...list].sort((a, b) => a.month - b.month || a.day - b.day);
   const saveAnniversary = async (id, values) => {
     const saved = id ? await updateAnniversary(id, values) : await createAnniversary(householdContext.household.id, values);
@@ -404,7 +408,7 @@ const App = () => {
       await removeExpense(id);
       await beforeRemove?.();
       setExpenses((current) => current.filter((expense) => expense.id !== id));
-      notify('지출을 삭제했어요.');
+      notify('지출을 지웠어요.');
     } catch (err) {
       notify(friendlyMessage(err.message));
     }

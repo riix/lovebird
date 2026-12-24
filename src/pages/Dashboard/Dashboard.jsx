@@ -22,6 +22,7 @@ import Commentary from '../../components/report/Commentary.jsx';
 import FixedExpenseSheet from '../../components/expense/FixedExpenseSheet.jsx';
 import CategorySheet from '../../components/expense/CategorySheet.jsx';
 import CategoryTrend from '../../components/expense/CategoryTrend.jsx';
+import SortTabs from '../../components/common/SortTabs.jsx';
 import MonthNav from '../../components/common/MonthNav.jsx';
 import ExpenseDayList from '../../components/expense/ExpenseDayList.jsx';
 import useRevealOnScroll from '../../hooks/useRevealOnScroll.js';
@@ -91,7 +92,7 @@ const CommentaryToggle = ({ report }) => {
       <button type="button" className="text-link" onClick={toggle} aria-expanded={open} aria-controls="total-commentary-text">{open ? '해설 접기' : '해설 보기'}<Icon name="chevronDown" size={16} strokeWidth={2.2} /></button>
       <div className="total-commentary-body" id="total-commentary-text"><div>
         <BudgetCalc report={report} />
-        <Commentary parts={parts} />
+        <Commentary parts={parts} className="is-quoted" />
         <BudgetOutlook report={report} />
       </div></div>
     </div>
@@ -99,6 +100,7 @@ const CommentaryToggle = ({ report }) => {
 };
 
 const UPCOMING_DAYS = 30; // 이번 달 화면의 기념일 줄: 오늘부터 30일 안
+const CATEGORY_SORTS = [{ value: 'category', label: '카테고리순' }, { value: 'amount', label: '고액순' }];
 const CATEGORY_LIMIT = 5; // 어디에 썼을까요: 먼저 보여 주는 카테고리 수
 const SHEET_DAYS = 365; // 이번 달 화면의 기념일 시트: 앞으로 1년
 
@@ -110,6 +112,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
   const [monthTab, setMonthTab] = useState(null); // 한 달 시트를 여는 탭: 'all' | 'me' | 'partner'
   const [openCategory, setOpenCategory] = useState(null); // 카테고리 상세 시트 { id, month }
   const [compareOn, setCompareOn] = useState(false); // 어디에 썼을까요: 지난달 막대 함께 보기
+  const [categorySort, setCategorySort] = useState('category'); // 어디에 썼을까요: 'category'(지출 기록 창과 같은 순서) | 'amount'
   const [categoriesOpen, setCategoriesOpen] = useState(false); // 어디에 썼을까요: 5개 뒤 나머지 펼치기(저장하지 않아 다시 열면 접힘)
   const [anniversaryOpen, setAnniversaryOpen] = useState(false);
   const [newsOpen, setNewsOpen] = useState(false); // 뉴스티커 문구를 고르는 시트
@@ -134,22 +137,25 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
     me: getDaysSinceLastRecord(expenses, 'me'),
     partner: getDaysSinceLastRecord(expenses, 'partner'),
   }), [expenses, today]); // eslint-disable-line react-hooks/exhaustive-deps
-  const categoryRows = categories
+  // 카테고리순은 categories에 적힌 순서(지출 기록 창과 같음) 그대로, 고액순은 금액 큰 순.
+  const spentCategories = categories
     .map((category) => ({ ...category, amount: stats.categories[category.id] || 0 }))
-    .filter((category) => category.amount)
-    .sort((a, b) => b.amount - a.amount);
-  const topCategory = categoryRows[0] ? getCategory(categoryRows[0].id) : null;
+    .filter((category) => category.amount);
+  const spentByAmount = [...spentCategories].sort((a, b) => b.amount - a.amount);
+  const topCategory = spentByAmount[0] ? getCategory(spentByAmount[0].id) : null;
+  const sortByAmount = categorySort === 'amount';
+  const categoryRows = sortByAmount ? spentByAmount : spentCategories;
   // 지난달과 비교(DESIGN.md 3.16): 켜기 전엔 지난달 이야기가 없고, 켜면 지난달 막대와 금액·차이가 아래에 붙고, 지난달에만 쓴 카테고리도 0원으로 목록 끝에 나와요.
   const comparing = compareOn && comparison.hasHistory;
   const previousOnlyRows = comparing ? categories
     .map((category) => ({ ...category, amount: 0 }))
     .filter((category) => !stats.categories[category.id] && comparison.previousAmount(category.id))
-    .sort((a, b) => comparison.previousAmount(b.id) - comparison.previousAmount(a.id)) : [];
+    .sort((a, b) => (sortByAmount ? comparison.previousAmount(b.id) - comparison.previousAmount(a.id) : 0)) : [];
   const shownCategoryRows = [...categoryRows, ...previousOnlyRows];
   // 비교 중엔 두 달을 통틀어 가장 큰 금액이 막대 끝이고, 작은 금액도 차이가 보이게 최소 길이를 줄여요.
   const maxCategory = Math.max(1, ...shownCategoryRows.map((category) => Math.max(category.amount, comparing ? comparison.previousAmount(category.id) : 0)));
   const barWidth = (amount) => (amount ? `${Math.min(100, Math.max(comparing ? 2 : 8, (amount / maxCategory) * 100))}%` : 0);
-  // 많이 쓴 5개만 먼저, 나머지는 '4개 더 보기'로 펼쳐요(12/24 사용자). 막대 길이는 접힌 줄까지 모두 견준 값이라 펼쳐도 그대로예요.
+  // 고른 정렬의 앞 5개만 먼저, 나머지는 '4개 더 보기'로 펼쳐요(12/24 사용자). 막대 길이는 접힌 줄까지 모두 견준 값이라 펼쳐도 그대로예요.
   const moreCategoryRows = shownCategoryRows.slice(CATEGORY_LIMIT);
   const renderCategoryRow = (category, index) => (
     <button type="button" className="category-row" key={category.id} style={{ '--reveal-order': index }} onClick={() => setOpenCategory({ id: category.id, month })} aria-haspopup="dialog">
@@ -347,7 +353,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
         <section className="recent-section">
           <div className="section-heading">
             <h2>{selectedDate ? `${selectedLabel} 지출` : '최근 지출'}{selectedDate && <AnniversaryNames className="section-anniversary" items={dayAnniversaries[selectedDate]} />}</h2>
-            <Link className="text-link" to="/expenses">전체 보기</Link>
+            <Link className="text-link" to="/expenses">모두 보기</Link>
           </div>
           {/* 날짜를 바꾸면 목록을 새로 그려 항목이 다시 차례로 떠오르게 해요. */}
           <div className="recent-days" key={selectedDate || 'recent'} ref={recentRef}>
@@ -355,7 +361,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
             {!listed.length && (selectedDate ? (
               <div className="dashboard-empty" data-reveal>
                 <p>{selectedLabel} ({formatWeekday(selectedDate).slice(0, 1)}) 에는 지출이 없어요</p>
-                {canAddOnSelected && <button type="button" className="text-link" onClick={() => onAddExpense(selectedDate)}>지출 기록하기</button>}
+                {canAddOnSelected && <button type="button" className="text-link" onClick={() => onAddExpense(selectedDate)}>지출 추가하기</button>}
               </div>
             ) : <p className="dashboard-empty" data-reveal>이 달에는 아직 기록이 없어요.</p>)}
             {canAddOnSelected && listed.length > 0 && (
@@ -373,9 +379,12 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
           <section ref={categoryRef} className={`category-section ${revealClass(categoryInView)}`}>
             <div className="section-heading">
               <h2>{isCurrentMonth ? '이번 달' : monthLabel} 어디에 썼을까요</h2>
+            </div>
+            <div className="category-tools">
               {comparison.hasHistory
                 ? <button type="button" className="text-link pill-link compare-toggle" aria-pressed={comparing} onClick={() => setCompareOn((value) => !value)}>지난달과 비교</button>
                 : <span className="section-note">지난달 기록이 없어요</span>}
+              {shownCategoryRows.length > 1 && <SortTabs options={CATEGORY_SORTS} value={categorySort} onChange={setCategorySort} label="카테고리 정렬" />}
             </div>
             <div className={`category-list${comparing ? ' is-comparing' : ''}`}>
               {shownCategoryRows.slice(0, CATEGORY_LIMIT).map(renderCategoryRow)}
@@ -411,7 +420,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
           }}
         />
       )}
-      <button className="add-expense" aria-label="지출 추가" onClick={addExpense}><Icon name="plus" size={22} /><span>지출 기록</span></button>
+      <button className="add-expense" aria-label="지출 추가하기" onClick={addExpense}><Icon name="plus" size={22} /><span>지출 추가하기</span></button>
     </AppShell>
   );
 };

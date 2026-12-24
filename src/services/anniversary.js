@@ -1,7 +1,7 @@
 import { requireSupabase } from '../lib/supabase.js';
 import { toAppError } from '../utils/errors.js';
 
-// 가족 기념일(가계부별, 부부 둘 다 등록·수정·삭제). DESIGN.md 3.18
+// 가족 기념일(가계부별, 부부 둘 다 등록·수정·지우기). DESIGN.md 3.18
 // 열 이름을 적지 않아요: 새 열이 아직 없는 DB(머지 전 미리보기)에서도 목록은 보여야 해요.
 const COLUMNS = '*';
 
