@@ -9,7 +9,7 @@ import CategorySheet from '../../components/expense/CategorySheet.jsx';
 import { formatCurrency, formatWonApprox } from '../../utils/currency.js';
 import { getCurrentMonth, formatShortMonth, getMonthOptions, getDataDateRange, getDefaultExpenseDate, getExpenseDateRange, isFutureMonth, localToday } from '../../utils/month.js';
 import { byNewest, getDayTotals, groupExpensesByDate } from '../../utils/expenseStats.js';
-import { prefersReducedMotion } from '../../utils/motion.js';
+import { flashHighlight, prefersReducedMotion } from '../../utils/motion.js';
 import MonthNav from '../../components/common/MonthNav.jsx';
 import useRevealOnScroll from '../../hooks/useRevealOnScroll.js';
 import MonthCalendar from '../../components/common/MonthCalendar.jsx';
@@ -170,14 +170,24 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
     if (sort === 'amount') setSort('latest'); // 날짜로 옮기려면 날짜 묶음이 있어야 해요
     setSelectedDate(date);
   };
+  // 정렬만 바꿀 때는 옮기지 않으려고 sort는 deps에 넣지 않아요.
   useEffect(() => {
-    if (!selectedDate || !historyRef.current) return;
+    if (!selectedDate || !historyRef.current) return undefined;
     const nodes = [...historyRef.current.querySelectorAll('.history-day[data-date]')];
     const ordered = sort === 'oldest' ? nodes.reverse() : nodes;
     const target = ordered.find((node) => node.dataset.date <= selectedDate) || ordered[ordered.length - 1];
-    if (!target) return;
+    if (!target) return undefined;
     target.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
-  }, [selectedDate, month, sort]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (target.dataset.date !== selectedDate) return undefined; // 기록이 없는 날이면 가까운 날로 옮기기만 해요
+    // 멀리 스크롤하는 동안 끝나 버리지 않게, 그날 머리말이 화면에 들어올 때 비춰요.
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      observer.disconnect();
+      flashHighlight(target);
+    });
+    observer.observe(target.querySelector('.history-date'));
+    return () => observer.disconnect();
+  }, [selectedDate, month]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const myName = me?.nickname || '나';
   const partnerName = partner?.nickname || '상대방';
@@ -278,7 +288,7 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
               <ExpenseDayList highlightId={highlightId} days={monthDays} dayNotes={dayAnniversaries} onEditExpense={onEditExpense} onDeleteExpense={onDeleteExpense} onStopRecurring={onStopRecurring} onOpenCategory={openCategorySheet} />
             </Fragment>
           )) : hasRows ? (
-            <ExpenseDayList highlightId={highlightId} days={days} dayNotes={dayAnniversaries} flat={sort === 'amount'} showGaps={!isPlanned} onEditExpense={onEditExpense} onDeleteExpense={onDeleteExpense} onStopRecurring={onStopRecurring} onOpenCategory={isPlanned ? undefined : openCategorySheet} />
+            <ExpenseDayList highlightId={highlightId} days={days} dayNotes={dayAnniversaries} selectedDate={selectedDate} flat={sort === 'amount'} showGaps={!isPlanned} onEditExpense={onEditExpense} onDeleteExpense={onDeleteExpense} onStopRecurring={onStopRecurring} onOpenCategory={isPlanned ? undefined : openCategorySheet} />
           ) : (
             <div className="empty-state">
               {searching ? (
