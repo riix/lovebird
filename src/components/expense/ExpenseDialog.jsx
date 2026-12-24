@@ -315,22 +315,22 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
             {/* 형광펜은 기록 한 건에만 칠해요. 반복 규칙만 고치는 '예정 수정'에는 없어요. */}
             {!planned && (
               <div className="repeat-field">
-                <label className="repeat-toggle" htmlFor="expense-highlight">
-                  <span>{highlighted ? <mark>형광펜</mark> : '형광펜'}</span>
-                  <input id="expense-highlight" type="checkbox" role="switch" checked={highlighted} onChange={(event) => setHighlighted(event.target.checked)} aria-describedby={highlighted ? 'expense-highlight-hint' : undefined} />
+                <label className="repeat-toggle is-inline-hint" htmlFor="expense-highlight">
+                  <span id="expense-highlight-name">{highlighted ? <mark>형광펜</mark> : '형광펜'}</span>
+                  {highlighted && <small className="repeat-hint" id="expense-highlight-hint">{repeat ? '달력과 목록에서 이번 기록에만 칠해요' : '달력과 목록에 칠해서 눈에 띄게 해요'}</small>}
+                  <input id="expense-highlight" type="checkbox" role="switch" checked={highlighted} onChange={(event) => setHighlighted(event.target.checked)} aria-labelledby="expense-highlight-name" aria-describedby={highlighted ? 'expense-highlight-hint' : undefined} />
                   <i aria-hidden="true" />
                 </label>
-                {highlighted && <p className="repeat-hint" id="expense-highlight-hint">{repeat ? '달력과 목록에서 이번 기록에만 칠해요' : '달력과 목록에 칠해서 눈에 띄게 해요'}</p>}
               </div>
             )}
             <label className="field-label" htmlFor="expense-date">{planned ? '날짜 (매달 이 날)' : '날짜'}</label><input className="text-input" id="expense-date" type="date" min={dateRange.min} max={dateRange.max} value={date} onChange={(event) => setDate(event.target.value)} />
             <div className="repeat-field">
-              <label className="repeat-toggle" htmlFor="expense-repeat">
-                <span>매달 반복</span>
-                <input id="expense-repeat" type="checkbox" role="switch" checked={repeat} onChange={(event) => setRepeat(event.target.checked)} aria-describedby={repeatHint ? 'expense-repeat-hint' : undefined} />
+              <label className="repeat-toggle is-inline-hint" htmlFor="expense-repeat">
+                <span id="expense-repeat-name">매달 반복</span>
+                {repeatHint && <small className="repeat-hint" id="expense-repeat-hint">{repeatHint}</small>}
+                <input id="expense-repeat" type="checkbox" role="switch" checked={repeat} onChange={(event) => setRepeat(event.target.checked)} aria-labelledby="expense-repeat-name" aria-describedby={repeatHint ? 'expense-repeat-hint' : undefined} />
                 <i aria-hidden="true" />
               </label>
-              {repeatHint && <p className="repeat-hint" id="expense-repeat-hint">{repeatHint}</p>}
             </div>
           </>
           {error && <p className="form-error" role="alert">{error}</p>}
