@@ -16,6 +16,7 @@ import { resetScreenOrder } from '../../utils/screenOrder.js';
 import { friendlyMessage } from '../../utils/errors.js';
 
 const ExportSheet = lazy(() => import('../../components/settings/ExportSheet.jsx'));
+const OrderSheet = lazy(() => import('../../components/settings/OrderSheet.jsx'));
 const ImportSheet = lazy(() => import('../../components/data/ImportSheet.jsx'));
 
 // 우리 가족 기념일(DESIGN.md 3.18): 두 사람 모두 등록·수정·삭제. 날짜순(1월부터), 다음에 돌아오는 날까지 디데이.
@@ -46,7 +47,7 @@ const AnniversarySection = ({ anniversaries, onSave, onDelete }) => {
             next ? [<Dday occurrence={next} today={today} />, formatCount(next), formatDaysTogether(next, today)] : [],
           ].map((parts) => parts.filter(Boolean)).filter((parts) => parts.length > 0);
           return (
-            <button type="button" className="anniversary-item" key={item.id} onClick={() => setEditing(item)} aria-label={`${item.name} 수정`}>
+            <button type="button" className="anniversary-item" key={item.id} onClick={() => setEditing(item)}>
               <AnniversaryMark kind={item.kind} size={36} />
               <span className="anniversary-item-main">
                 <b>{item.name}</b>
@@ -56,6 +57,7 @@ const AnniversarySection = ({ anniversaries, onSave, onDelete }) => {
                 ))}
               </span>
               {item.expectedAmount > 0 && <small>예상 {formatWonApprox(item.expectedAmount)}</small>}
+              <span className="sr-only">수정</span>
               <Icon name="chevronRight" size={16} strokeWidth={2.2} />
             </button>
           );
@@ -109,13 +111,16 @@ const Settings = ({ userEmail, household, me, partner, profilesById = {}, onProf
   }, [hash]);
   const [nickname, setNickname] = useState(me?.nickname || '');
   const [confirmSignOut, setConfirmSignOut] = useState(false);
+  const [ordering, setOrdering] = useState(false);
   const [confirmOrder, setConfirmOrder] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [editing, setEditing] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
+  const [profileError, setProfileError] = useState('');
   const [householdName, setHouseholdName] = useState(household?.name || '');
   const [editingHousehold, setEditingHousehold] = useState(false);
   const [savingHousehold, setSavingHousehold] = useState(false);
+  const [householdError, setHouseholdError] = useState('');
   const [inviteCode, setInviteCode] = useState('');
   const [creatingInvite, setCreatingInvite] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -132,7 +137,7 @@ const Settings = ({ userEmail, household, me, partner, profilesById = {}, onProf
     event.preventDefault();
     const next = householdName.trim();
     if (!next) {
-      onNotify('가계부 이름을 입력해 주세요.');
+      setHouseholdError('가계부 이름을 입력해 주세요.');
       return;
     }
     if (next === savedHouseholdName) {
@@ -140,13 +145,14 @@ const Settings = ({ userEmail, household, me, partner, profilesById = {}, onProf
       return;
     }
     setSavingHousehold(true);
+    setHouseholdError('');
     try {
       const updated = await renameHousehold(next);
       onHouseholdUpdated(updated);
       setEditingHousehold(false);
       onNotify('가계부 이름을 바꿨어요.');
     } catch (err) {
-      onNotify(friendlyMessage(err.message));
+      setHouseholdError(friendlyMessage(err.message));
     } finally {
       setSavingHousehold(false);
     }
@@ -156,17 +162,18 @@ const Settings = ({ userEmail, household, me, partner, profilesById = {}, onProf
     event.preventDefault();
     const next = nickname.trim();
     if (!next) {
-      onNotify('이름을 입력해 주세요.');
+      setProfileError('이름을 입력해 주세요.');
       return;
     }
     setSavingProfile(true);
+    setProfileError('');
     try {
       const updated = await updateProfileNickname(me.id, next);
       onProfileUpdated(updated);
       setEditing(false);
       onNotify('이름을 바꿨어요.');
     } catch (err) {
-      onNotify(friendlyMessage(err.message));
+      setProfileError(friendlyMessage(err.message));
     } finally {
       setSavingProfile(false);
     }
@@ -229,8 +236,10 @@ const Settings = ({ userEmail, household, me, partner, profilesById = {}, onProf
                     placeholder={`${NICKNAME_MAX_LENGTH}자 이내`}
                     autoFocus
                     value={nickname}
-                    onChange={(event) => setNickname(event.target.value)}
+                    onChange={(event) => { setNickname(event.target.value); setProfileError(''); }}
                     disabled={savingProfile}
+                    aria-invalid={Boolean(profileError)}
+                    aria-describedby={profileError ? 'profile-name-error' : undefined}
                   />
                   <div className="profile-edit-actions">
                     <button
@@ -245,6 +254,7 @@ const Settings = ({ userEmail, household, me, partner, profilesById = {}, onProf
                       {savingProfile ? '저장 중…' : '저장'}
                     </button>
                   </div>
+                  {profileError && <p className="form-error" id="profile-name-error" role="alert">{profileError}</p>}
                 </form>
               ) : (
                 <>
@@ -252,7 +262,7 @@ const Settings = ({ userEmail, household, me, partner, profilesById = {}, onProf
                     <b>{savedNickname}</b>
                     <span>{userEmail || '내 프로필'}</span>
                   </div>
-                  <button className="button-secondary" onClick={() => { setNickname(savedNickname); setEditing(true); }}>
+                  <button className="button-secondary" onClick={() => { setNickname(savedNickname); setProfileError(''); setEditing(true); }}>
                     이름 수정
                   </button>
                 </>
@@ -286,8 +296,10 @@ const Settings = ({ userEmail, household, me, partner, profilesById = {}, onProf
                     placeholder={`${HOUSEHOLD_NAME_MAX_LENGTH}자 이내`}
                     autoFocus
                     value={householdName}
-                    onChange={(event) => setHouseholdName(event.target.value)}
+                    onChange={(event) => { setHouseholdName(event.target.value); setHouseholdError(''); }}
                     disabled={savingHousehold}
+                    aria-invalid={Boolean(householdError)}
+                    aria-describedby={householdError ? 'household-name-error' : undefined}
                   />
                   <div className="profile-edit-actions">
                     <button
@@ -302,6 +314,7 @@ const Settings = ({ userEmail, household, me, partner, profilesById = {}, onProf
                       {savingHousehold ? '저장 중…' : '저장'}
                     </button>
                   </div>
+                  {householdError && <p className="form-error" id="household-name-error" role="alert">{householdError}</p>}
                 </form>
               ) : (
                 <div className="household-card-side">
@@ -311,7 +324,7 @@ const Settings = ({ userEmail, household, me, partner, profilesById = {}, onProf
                       <i /> 대기 중
                     </span>
                   )}
-                  <button className="button-secondary" onClick={() => { setHouseholdName(savedHouseholdName); setEditingHousehold(true); }}>
+                  <button className="button-secondary" onClick={() => { setHouseholdName(savedHouseholdName); setHouseholdError(''); setEditingHousehold(true); }}>
                     이름 수정
                   </button>
                 </div>
@@ -361,6 +374,11 @@ const Settings = ({ userEmail, household, me, partner, profilesById = {}, onProf
             <h2>화면</h2>
             <p>대시보드 카드와 미니앱 아이콘은 길게 눌러 옮길 수 있어요.</p>
           </div>
+          <button type="button" className="settings-row" onClick={() => setOrdering(true)}>
+            화면 순서 바꾸기
+            <Icon name="chevronRight" size={16} strokeWidth={2.2} />
+          </button>
+          {ordering && <Suspense fallback={null}><OrderSheet onClose={() => setOrdering(false)} /></Suspense>}
           <button type="button" className="settings-row" onClick={() => setConfirmOrder(true)}>
             화면 순서 초기화
             <Icon name="reset" size={16} strokeWidth={2.2} />

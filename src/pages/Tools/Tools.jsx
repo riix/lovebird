@@ -3,17 +3,12 @@ import { useNavigate } from 'react-router-dom';
 import AppShell from '../../components/layout/AppShell.jsx';
 import Icon from '../../components/layout/Icon.jsx';
 import useTileSort from '../../hooks/useTileSort.js';
+import { tools } from '../../constants/tools.js';
 import { readToolOrder, saveToolOrder } from '../../utils/screenOrder.js';
 
 // 미니앱(DESIGN.md 3.19): 홈 화면 앱 아이콘처럼 한 줄 4칸. 아직 안 만든 미니앱은 '준비 중'으로 흐리게.
 // 들어올 때마다 아이콘이 왼쪽부터 .06초 간격으로 하나씩 떠올라요(tools.less tool-tile-in).
 // 길게 눌러 끌면 순서를 바꿔요(DESIGN.md 3.27). 새 미니앱은 맨 뒤에 붙어요.
-const tools = [
-  { key: 'calculator', icon: 'calculator', name: '계산기', to: '/tools/calculator' },
-  { key: 'split', icon: 'split', name: '회비 계산기', to: '/tools/split' },
-  { key: 'ladder', icon: 'ladder', name: '사다리타기', to: '/tools/ladder' },
-];
-
 const Tools = ({ household, me, partner }) => {
   const navigate = useNavigate();
   const [order, setOrder] = useState(() => readToolOrder(tools.map((tool) => tool.key)));

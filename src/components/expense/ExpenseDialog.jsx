@@ -179,6 +179,10 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
     } else if (event.key === 'Enter' && activeSuggestion >= 0) {
       event.preventDefault();
       selectSuggestion(suggestions[activeSuggestion]);
+    } else if (event.key === 'Delete' && activeSuggestion >= 0) {
+      event.preventDefault();
+      dismissSuggestion(suggestions[activeSuggestion]);
+      setActiveSuggestion(Math.min(activeSuggestion, suggestions.length - 2)); // 지운 자리의 다음 메모로(마지막이면 그 앞, 없으면 -1)
     } else if (event.key === 'Escape') {
       event.stopPropagation();
       setSuggestionsOpen(false);
@@ -225,6 +229,8 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
                 autoComplete="off"
                 role="combobox"
                 aria-autocomplete="list"
+                aria-haspopup="grid"
+                aria-describedby="expense-memo-help"
                 aria-expanded={suggestionsOpen && suggestions.length > 0}
                 aria-controls="expense-memo-options"
                 aria-activedescendant={activeSuggestion >= 0 ? `memo-option-${activeSuggestion}` : undefined}
@@ -233,15 +239,17 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
                 onKeyDown={handleMemoKeyDown}
                 onChange={(event) => { setMemo(event.target.value); setSuggestionsOpen(true); setActiveSuggestion(-1); }}
               />
+              <span className="sr-only" id="expense-memo-help">{memoHistory.length > 0 && '위아래 방향키로 이전 메모를 고르고, Delete로 목록에서 지울 수 있어요.'}</span>
               {suggestionsOpen && suggestions.length > 0 && (
-                <div className="memo-suggestions" id="expense-memo-options" role="listbox" aria-label="이전 메모">
+                <div className="memo-suggestions" id="expense-memo-options" role="grid" aria-label="이전 메모">
                   {suggestions.map((suggestion, index) => (
-                    <div className="memo-suggestion-row" key={suggestion.value} role="presentation">
+                    <div className="memo-suggestion-row" key={suggestion.value} role="row">
                       <button
                         className={`memo-suggestion${activeSuggestion === index ? ' is-active' : ''}`}
                         id={`memo-option-${index}`}
                         type="button"
-                        role="option"
+                        role="gridcell"
+                        tabIndex={-1}
                         aria-selected={activeSuggestion === index}
                         onMouseDown={(event) => event.preventDefault()}
                         onClick={() => selectSuggestion(suggestion)}
@@ -251,6 +259,8 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
                       <button
                         className="memo-suggestion-delete"
                         type="button"
+                        role="gridcell"
+                        tabIndex={-1}
                         aria-label={`${suggestion.value} 자동완성 항목 삭제`}
                         {...tip('자동완성 목록에서 삭제')}
                         onMouseDown={(event) => event.preventDefault()}

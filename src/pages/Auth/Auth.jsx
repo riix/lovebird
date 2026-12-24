@@ -24,7 +24,7 @@ const Auth = () => {
     <div className="entry-shell">
       <main className="entry-card" aria-labelledby="auth-title">
         <div className="entry-logo">
-          <img src="/brand/logo-horizontal.webp" alt="Lovebird" width="442" height="129" />
+          <img src="/brand/logo-horizontal.webp" alt="" width="442" height="129" />
           <span>함께 살림하기 커플 가계부 잉꼬</span>
         </div>
         <div className="entry-header">

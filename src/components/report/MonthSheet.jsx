@@ -13,6 +13,7 @@ import { categories } from '../../constants/categories.js';
 import { formatWon } from '../../utils/currency.js';
 import { byNewest, getDayTotals, groupExpensesByDate } from '../../utils/expenseStats.js';
 import { getCommentary, getPersonReport } from '../../utils/report.js';
+import { onRovingKeyDown, rovingTabIndex } from '../../utils/rovingFocus.js';
 
 const LIST_LIMIT = 5;
 
@@ -116,10 +117,10 @@ const MonthSheet = ({ report, people, cards, initialTab = 'all', expenses, plann
               <button type="button" className="sheet-close" onClick={() => close()} aria-label="닫기"><Icon name="close" size={18} strokeWidth={2.2} /></button>
             </div>
             {hasTabs && (
-              <div className="period-tabs month-view-tabs" role="tablist" aria-label="누구의 한 달" ref={containerRef}>
+              <div className="period-tabs month-view-tabs" role="tablist" aria-label="누구의 한 달" ref={containerRef} onKeyDown={onRovingKeyDown}>
                 <span className="tab-pill" ref={pillRef} aria-hidden="true" />
                 {[{ tone: 'all', name: '함께' }, ...people].map((item) => (
-                  <button key={item.tone} type="button" role="tab" aria-selected={current === item.tone} className={current === item.tone ? 'is-active' : ''} onClick={() => setTab(item.tone)}>
+                  <button key={item.tone} type="button" role="tab" aria-selected={current === item.tone} tabIndex={rovingTabIndex(current === item.tone)} className={current === item.tone ? 'is-active' : ''} onClick={() => setTab(item.tone)}>
                     <PersonDots tone={item.tone === 'all' ? 'both' : item.tone} /><span className="month-view-tab-name">{item.name}</span>
                   </button>
                 ))}

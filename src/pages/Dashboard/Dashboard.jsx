@@ -276,7 +276,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
         {isPlanned ? (
           <section className="total-section is-planned" aria-labelledby="total-title">
             <div className="total-main">
-              <span id="total-title" className="total-topline">{Number(month.slice(5))}월 나갈 예정</span>
+              <h2 id="total-title" className="total-topline">{Number(month.slice(5))}월 나갈 예정</h2>
               <div className={`total-amount${stats.total >= LONG_AMOUNT ? ' is-long' : ''}`}>
                 <span className="planned-amount">{formatCurrency(plannedFixedTotal + monthExpected)}</span>
                 <span className="won-label">원</span>
@@ -291,7 +291,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
         <section className="total-section" aria-labelledby="total-title">
           <div className="total-head">
             <div className="total-main">
-              <span id="total-title" className="total-topline">{partner && <PersonDots tone="both" />}함께 쓴 돈</span>
+              <h2 id="total-title" className="total-topline">{partner && <PersonDots tone="both" />}함께 쓴 돈</h2>
               <div className={`total-amount${stats.total >= LONG_AMOUNT ? ' is-long' : ''}`}>
                 <Odometer key={`${month}-${stats.total}`} value={stats.total} />
                 <span className="won-label">원</span>

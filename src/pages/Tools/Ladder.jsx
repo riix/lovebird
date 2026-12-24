@@ -100,11 +100,16 @@ const Ladder = ({ household, me, partner, onRecordResult }) => {
   const done = (i) => setRevealed((current) => (current.includes(i) ? current : [...current, i]));
   const revealedEnds = new Set(traces.filter((item) => revealed.includes(item.start)).map((item) => item.end));
   const results = traces.filter((item) => revealed.includes(item.start));
+  // 화면 읽기: 방금 열린 결과 하나, 모두 열렸으면 전체를 읽어요.
+  const spoken = (revealed.length === count ? setup.names.map((_, i) => i) : revealed.slice(-1))
+    .map((i) => results.find((item) => item.start === i)).filter(Boolean)
+    .map((item) => `${label('names', item.start)}, ${label('results', item.end)}`).join('. ');
 
   return (
     <AppShell household={household} me={me} partner={partner}>
       <div className="dashboard inner-page ladder-page">
         <ToolHeader title="사다리타기" onReset={reset} canReset={isDirty} />
+        <span className="sr-only" role="status">{stage === 'play' ? spoken : ''}</span>
 
         {stage === 'setup' ? (
           <div className="ladder-setup" ref={pageRef}>
@@ -132,7 +137,7 @@ const Ladder = ({ household, me, partner, onRecordResult }) => {
           <div className="ladder-play" ref={pageRef} style={{ '--ladder-count': count }}>
             <div className="ladder-row">
               {setup.names.map((_, i) => (
-                <button type="button" key={i} className={`ladder-name is-p${i}${traced.includes(i) ? ' is-picked' : ''}`} onClick={() => trace(i)}>{label('names', i)}</button>
+                <button type="button" key={i} className={`ladder-name is-p${i}${traced.includes(i) ? ' is-picked' : ''}`} aria-pressed={traced.includes(i)} onClick={() => trace(i)}>{label('names', i)}</button>
               ))}
             </div>
             <LadderBoard key={build} count={count} rungs={rungs} traces={traces} onDone={done} />

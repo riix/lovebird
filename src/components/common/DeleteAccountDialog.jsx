@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useBodyScrollLock } from '../../utils/scrollLock.js';
 import useFocusReturn from '../../hooks/useFocusReturn.js';
+import useFocusTrap from '../../hooks/useFocusTrap.js';
 
 const CONFIRM_WORD = '탈퇴';
 
@@ -9,6 +10,8 @@ const CONFIRM_WORD = '탈퇴';
 const DeleteAccountDialog = ({ partnerName, onCancel, onConfirm }) => {
   useBodyScrollLock();
   useFocusReturn();
+  const dialogRef = useRef(null);
+  useFocusTrap(dialogRef);
   const [keepRecords, setKeepRecords] = useState(true);
   const [typed, setTyped] = useState('');
   const [busy, setBusy] = useState(false);
@@ -39,7 +42,7 @@ const DeleteAccountDialog = ({ partnerName, onCancel, onConfirm }) => {
 
   return (
     <div className="dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) cancelLatest.current(); }}>
-      <form className="confirm-dialog delete-account-dialog" role="alertdialog" aria-modal="true" aria-labelledby="delete-account-title" aria-describedby="delete-account-message" onSubmit={submit}>
+      <form ref={dialogRef} className="confirm-dialog delete-account-dialog" role="alertdialog" aria-modal="true" aria-labelledby="delete-account-title" aria-describedby="delete-account-message" onSubmit={submit}>
         <h2 id="delete-account-title">탈퇴할까요?</h2>
         {partnerName ? (
           <>

@@ -50,7 +50,7 @@ const DayTip = ({ marked = [], rows, planned }) => (
 // 날짜 한 칸: (접힘이면 요일) · 숫자 · 기록한 사람 점(나 초록·상대방 분홍) · 그날 합계
 // 다음 달 미리 보기: 기록이 없는 날에 나갈 예정 고정 지출 합계(plannedTotals)를 흐리게 보여줘요. 고를 수는 없어요.
 // 가족 기념일(dayAnniversaries): 날짜 원 오른쪽 위에 작은 보라 점, 매년 챙기는 날만 있는 날은 빨간 점. 읽기 이름에 기념일을 붙여요.
-const DayCell = ({ date, today, thisWeek, selectedDate, dayTotals, dayPeople, dayHighlights, plannedTotals, dayAnniversaries, dayRows, onSelect, onDoubleSelect, showWeekday, outside }) => {
+const DayCell = ({ date, today, thisWeek, selectedDate, dayTotals, dayPeople, dayHighlights, plannedTotals, dayAnniversaries, dayRows, onSelect, onDoubleSelect, showWeekday, outside, tabStop }) => {
   const amount = dayTotals[date] || 0;
   const planned = amount ? 0 : plannedTotals[date] || 0;
   const people = dayPeople[date] || {};
@@ -83,7 +83,8 @@ const DayCell = ({ date, today, thisWeek, selectedDate, dayTotals, dayPeople, da
       disabled={outside && !hasTip}
       aria-disabled={outside || undefined}
       {...(hasTip ? tip(showTip) : null)}
-      aria-pressed={date === selectedDate}
+      aria-selected={date === selectedDate}
+      tabIndex={tabStop ? 0 : -1}
       aria-label={`${Number(date.slice(5, 7))}월 ${day}일 ${WEEKDAYS[weekday]}요일${date === today ? ' 오늘' : ''}, ${amount ? `${formatCurrency(amount)}원${who ? ` (${who})` : ''}` : planned ? `고정 지출 ${formatCurrency(planned)}원 예정` : '지출 없음'}${highlighted ? ', 형광펜' : ''}${marked ? `, ${marked.map((item) => item.name).join(', ')}` : ''}`}
       onClick={() => {
         if (outside) return;
@@ -106,7 +107,7 @@ const DayCell = ({ date, today, thisWeek, selectedDate, dayTotals, dayPeople, da
 // 접힌 달력: 고른 달의 1일~말일만 한 줄로 이어져 가로로 흘러가요(하루 단위로 멈춤).
 // 앞뒤 달로는 넘어가지 않고 1일·말일에서 멈춰요. 달은 위쪽 '< 12월 >'로만 바꿔요.
 // 처음엔 고른 날 > 오늘 > 1일이 있는 주의 일요일부터 보여요(1일·말일 끝을 넘지 않게).
-const DayStrip = ({ month, selectedDate, onSelect, cellProps, isOutside }) => {
+const DayStrip = ({ month, selectedDate, onSelect, cellProps, isOutside, tabDate, moveProps }) => {
   const scroller = useRef(null);
   const drag = useRef(null);
   const lastDrag = useRef(0);
@@ -161,6 +162,7 @@ const DayStrip = ({ month, selectedDate, onSelect, cellProps, isOutside }) => {
       ref={scroller}
       role="grid"
       aria-label="날짜별 지출, 좌우로 넘겨 보기"
+      {...moveProps}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={endDrag}
@@ -176,6 +178,7 @@ const DayStrip = ({ month, selectedDate, onSelect, cellProps, isOutside }) => {
               date={date}
               showWeekday
               outside={isOutside(date)}
+              tabStop={date === tabDate}
               thisWeek={time >= weekStart && time < weekStart + 7 * DAY_MS}
               selectedDate={selectedDate}
               onSelect={select}
@@ -211,6 +214,27 @@ const MonthCalendar = ({ month, months = [], dateRange, onMonthChange, dayTotals
   const today = localToday();
   const cellProps = { today, dayTotals, dayPeople, dayHighlights, plannedTotals, dayAnniversaries, dayRows, onDoubleSelect };
   const isOutside = (date) => (dateRange ? date < dateRange.min || date > dateRange.max : !months.includes(date.slice(0, 7)) && !date.startsWith(month));
+
+  // 키보드(DESIGN.md 3.32): Tab은 달력에 한 번만 멈추고(보던 날 > 고른 날 > 오늘 > 첫날), 날짜 사이는 방향키로 옮겨요.
+  const [focusDate, setFocusDate] = useState(null);
+  const monthDays = Array.from({ length: lastDay }, (_, index) => `${month}-${pad(index + 1)}`);
+  const canFocus = (date) => !isOutside(date) || Boolean(dayTotals[date] || plannedTotals[date] || dayAnniversaries[date]); // DayCell의 disabled와 반대
+  const tabDate = [focusDate, selectedDate, today].find((date) => date?.startsWith(month) && canFocus(date))
+    || monthDays.find((date) => !isOutside(date)) || monthDays.find(canFocus);
+  const moveProps = {
+    onFocus: (event) => { if (event.target.dataset.date) setFocusDate(event.target.dataset.date); },
+    onKeyDown: (event) => {
+      const from = monthDays.indexOf(event.target.dataset.date);
+      if (from < 0 || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return; // Shift+방향키는 카드 순서 바꾸기(3.27)
+      const week = collapsed ? 0 : 7;
+      const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -week, ArrowDown: week, Home: 1, End: -1 }[event.key];
+      if (!step) return;
+      event.preventDefault();
+      let to = event.key === 'Home' ? 0 : event.key === 'End' ? lastDay - 1 : from + step;
+      while (monthDays[to] && !canFocus(monthDays[to])) to += step;
+      if (monthDays[to]) event.currentTarget.querySelector(`[data-date="${monthDays[to]}"]`)?.focus();
+    },
+  };
 
   const cells = [
     ...Array.from({ length: firstWeekday }, () => null),
@@ -321,12 +345,13 @@ const MonthCalendar = ({ month, months = [], dateRange, onMonthChange, dayTotals
   return (
     <div className={`month-calendar${collapsed ? ' is-collapsed' : ''}`}>
       {collapsed ? (
-        <DayStrip key={month} month={month} selectedDate={selectedDate} onSelect={onSelect} cellProps={cellProps} isOutside={isOutside} />
+        <DayStrip key={month} month={month} selectedDate={selectedDate} onSelect={onSelect} cellProps={cellProps} isOutside={isOutside} tabDate={tabDate} moveProps={moveProps} />
       ) : (
         <div
           className="calendar-grid"
           role="grid"
           aria-label={`${monthIndex + 1}월 날짜별 지출`}
+          {...moveProps}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
@@ -341,7 +366,7 @@ const MonthCalendar = ({ month, months = [], dateRange, onMonthChange, dayTotals
             {weeks.map((week) => (
               <div className={`calendar-week${week.includes(today) ? ' is-this-week' : ''}`} role="row" key={week.find(Boolean)}>
                 {week.map((date, index) => (date
-                  ? <DayCell key={date} {...cellProps} date={date} outside={isOutside(date)} selectedDate={selectedDate} onSelect={onSelect} />
+                  ? <DayCell key={date} {...cellProps} date={date} outside={isOutside(date)} tabStop={date === tabDate} selectedDate={selectedDate} onSelect={onSelect} />
                   : <span className="calendar-day is-blank" role="gridcell" key={`blank-${index}`} />))}
               </div>
             ))}

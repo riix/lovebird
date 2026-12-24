@@ -12,6 +12,7 @@ import ConfirmDialog from '../../components/common/ConfirmDialog.jsx';
 import { evaluateAmount, getAmountError, MAX_AMOUNT } from '../../utils/amountExpression.js';
 import copyText from '../../utils/copyText.js';
 import { MAX_PEOPLE, MIN_PEOPLE, minTransfers, shareText, summarize } from '../../utils/split.js';
+import { onRovingKeyDown, rovingTabIndex } from '../../utils/rovingFocus.js';
 
 const DRAFT_KEY = 'inko.split';
 const NAME_MAX = 8;
@@ -30,8 +31,8 @@ const defaultSetup = (me, partner) => ({
 });
 
 // 고를 수 있는 이름 칩(낸 사람은 하나만, 함께한 사람은 여럿)
-const PeopleChips = ({ people, isOn, onPick, labelOf, kind }) => (
-  <div className={`split-chips is-${kind}`} role={kind === 'payer' ? 'radiogroup' : 'group'}>
+const PeopleChips = ({ people, isOn, onPick, labelOf, kind, label }) => (
+  <div className={`split-chips is-${kind}`} role={kind === 'payer' ? 'radiogroup' : 'group'} aria-label={label} onKeyDown={kind === 'payer' ? onRovingKeyDown : undefined}>
     {people.map((person) => (
       <button
         type="button"
@@ -39,6 +40,7 @@ const PeopleChips = ({ people, isOn, onPick, labelOf, kind }) => (
         className={`split-chip${isOn(person.id) ? ' is-on' : ''}`}
         role={kind === 'payer' ? 'radio' : 'checkbox'}
         aria-checked={isOn(person.id)}
+        tabIndex={kind === 'payer' ? rovingTabIndex(isOn(person.id)) : undefined}
         onClick={() => onPick(person.id)}
       >
         {kind === 'members' && <Icon name="check" size={14} strokeWidth={2.6} />}
@@ -170,9 +172,9 @@ const Split = ({ household, me, partner, onRecordAmount }) => {
                   </div>
                   <AmountField className="split-amount" id={`split-amount-${place.id}`} label="금액" inputLabel={`${placeName(place, i)} 금액`} value={place.amountText} onChange={(value) => setAmount(place, value)} />
                   <p className="split-label">낸 사람</p>
-                  <PeopleChips kind="payer" people={people} labelOf={labelOf} isOn={(id) => place.payer === id} onPick={(id) => editPlace(place.id, { payer: id })} />
+                  <PeopleChips kind="payer" label={`${placeName(place, i)} 낸 사람`} people={people} labelOf={labelOf} isOn={(id) => place.payer === id} onPick={(id) => editPlace(place.id, { payer: id })} />
                   <p className="split-label">함께한 사람 <span>{memberCount}명{place.amount ? ` · 1인 약 ${won(Math.round(Number(place.amount) / memberCount / 10) * 10)}` : ''}</span></p>
-                  <PeopleChips kind="members" people={people} labelOf={labelOf} isOn={(id) => !place.excluded.includes(id)} onPick={(id) => toggleMember(place, id)} />
+                  <PeopleChips kind="members" label={`${placeName(place, i)} 함께한 사람`} people={people} labelOf={labelOf} isOn={(id) => !place.excluded.includes(id)} onPick={(id) => toggleMember(place, id)} />
                 </Collapse>
               );
             })}
