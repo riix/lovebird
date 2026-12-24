@@ -44,3 +44,12 @@ export const createKoreanMatcher = (query) => {
     return initialsOnly && toChosung(text).replace(/\s+/g, '').includes(compact);
   };
 };
+
+// 앞말 끝소리에 맞는 조사: withJosa('쇼핑', '은', '는') → '쇼핑은'. 한글·숫자로 끝나지 않으면 받침이 있는 것으로 봐요.
+const DIGIT_HAS_JONG = [true, true, false, true, false, false, true, true, true, false];
+export const withJosa = (word, withJong, withoutJong) => {
+  const last = word.trim().slice(-1);
+  const index = last ? syllableIndex(last) : -1;
+  const hasJong = index >= 0 ? index % 28 > 0 : /\d/.test(last) ? DIGIT_HAS_JONG[Number(last)] : true;
+  return `${word}${hasJong ? withJong : withoutJong}`;
+};
