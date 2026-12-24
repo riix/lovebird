@@ -91,23 +91,11 @@
 
 // 내 기록 관리: 내보내기 | 가져오기를 같은 폭으로 나란히(12/24 사용자). 휴대폰은 › 없이 가운데, 이름이 한 줄에 안 들어가는 폭에서만 위아래.
 .settings-row-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2);
-  .settings-row + .settings-row { margin-top: 0; }
   @media @mobile { .settings-row { justify-content: center; padding-right: var(--space-2); padding-left: var(--space-2); font-size: var(--font-size-sm); white-space: nowrap; } svg { display: none; } }
   @media (max-width: 343px) { grid-template-columns: 1fr; }
 }
 
-// 화면 순서 바꾸기 시트(DESIGN.md 3.27)
-.order-group { &:not(:first-child) { padding-top: var(--space-5); }
-  h3 { color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-bold); }
-  ol { margin: 0; padding: var(--space-1) 0 0; list-style: none; }
-  li { display: flex; min-height: 52px; align-items: center; gap: var(--space-2); }
-  span { flex: 1; min-width: 0; color: var(--color-text-strong); font-size: var(--font-size-md); font-weight: var(--font-weight-medium); }
-  button { display: grid; width: 44px; height: 44px; flex: 0 0 44px; place-items: center; padding: 0; border: 0; border-radius: var(--radius-sm); background: var(--color-surface-muted); color: var(--color-text-strong); cursor: pointer;
-    &[aria-disabled='true'] { color: var(--color-text-faint); cursor: default; }
-  }
-}
-
-// 내 기록 내보내기 시트(DESIGN.md 3.22)
+// 기록 내보내기 시트(DESIGN.md 3.22)
 .export-lead { margin: 0 0 var(--space-4); color: var(--color-text-muted); font-size: var(--font-size-sm); }
 .export-periods { display: flex; flex-direction: column; gap: var(--space-1);
   button { display: flex; width: 100%; min-height: 60px; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) var(--space-3); border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-text); cursor: pointer; text-align: left;
