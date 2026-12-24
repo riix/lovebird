@@ -5,7 +5,8 @@ import { evaluateAmount, formatExpressionInput, getAmountError, isExpression, MA
 // 금액 적는 칸(DESIGN.md 3.7): 지출 기록·지출 예산·기념일·회비 계산기가 함께 써요.
 // value는 화면에 보이는 글자(12,000 또는 식 12,000+3,500)예요. 쓰는 쪽에서 evaluateAmount(value)로 계산한 값을, getAmountError로 저장할 수 없는 이유를 구해요.
 const formatAmountInput = (value) => formatExpressionInput(value, MAX_AMOUNT_DIGITS);
-const AMOUNT_OPERATORS = [['+', '더하기'], ['−', '빼기'], ['×', '곱하기'], ['÷', '나누기']];
+// 나누기 버튼은 없어요(12/24 사용자). 키보드로 / 를 치면 나눗셈도 계산해요.
+const AMOUNT_OPERATORS = [['+', '더하기'], ['−', '빼기'], ['×', '곱하기']];
 // 누르는 동안 포커스를 뺏지 않아 휴대폰 숫자 키패드가 그대로 남아요.
 const keepFocus = { onPointerDown: (event) => event.preventDefault(), onMouseDown: (event) => event.preventDefault() };
 
