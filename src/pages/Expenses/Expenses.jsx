@@ -285,14 +285,11 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
         </section>
 
         <section className="filter-panel" aria-label="지출 필터">
-          <label>
-            <span>기록한 사람</span>
-            <select value={person} onChange={(event) => setPerson(event.target.value)}>
-              <option value="all">모두</option>
-              <option value="me">{myName}</option>
-              <option value="partner">{partnerName}</option>
-            </select>
-          </label>
+          <select aria-label="기록한 사람" value={person} onChange={(event) => setPerson(event.target.value)}>
+            <option value="all">모두 보기</option>
+            <option value="me">{myName}</option>
+            <option value="partner">{partnerName}</option>
+          </select>
           {(category !== 'all' || person !== 'all') && <button className="filter-reset" onClick={resetFilters}>초기화</button>}
         </section>
 
