@@ -180,3 +180,43 @@ export const getCategoryDetail = (expenses, categoryId, month, span = 1, label =
   }, {})).sort((a, b) => b.amount - a.amount || b.count - a.count);
   return { rows, total, count: rows.length, from, bars, groups };
 };
+
+// ── 뉴스티커(DESIGN.md 3.31)에만 쓰는 요약 ──
+const shiftDate = (date, days) => new Date(Date.parse(`${date}T00:00:00Z`) + days * 86400000).toISOString().slice(0, 10);
+
+// 이번 주(일요일~오늘)와 지난주 같은 요일까지. 주중에 지난주 한 주 전체와 견주면 늘 덜 쓴 것처럼 보여서 같은 요일까지만 봐요.
+export const getWeekComparison = (expenses, today) => {
+  const weekday = new Date(`${today}T00:00:00Z`).getUTCDay();
+  const start = shiftDate(today, -weekday);
+  const sumBetween = (from, to) => expenses.reduce((sum, expense) => sum + (expense.date >= from && expense.date <= to ? expense.amount : 0), 0);
+  const current = sumBetween(start, today);
+  const previous = sumBetween(shiftDate(start, -7), shiftDate(today, -7));
+  return current && previous ? { current, previous, diff: current - previous } : null;
+};
+
+// 자주 들른 곳: 같은 메모(공백 무시)로 3번 넘게 적은 곳 중 가장 많은 것. 자동 기록, 가게에 '들르는' 게 아닌 카테고리,
+// 가게 이름이 아닌 흔한 메모(점심·커피 등)는 빼요.
+const MIN_VISITS = 3;
+const NOT_VISITED = ['transport', 'housing', 'finance', 'giving'];
+const NOT_PLACE = /^(아침|점심|저녁|야식|브런치|밥|식사|외식|회식|간식|커피|카페|음료|디저트|빵|술|맥주|치킨|피자|배달|배달음식|포장|도시락|장보기|장|마트|편의점|시장|식비|반찬|과일|고기|생필품|택배|쇼핑|옷|신발|양말|화장품|선물|용돈|생활비|약|약값|병원비|진료비|학원비|교재|책|영화|운동|여행|숙소|구독|기타)$/;
+export const getTopVisit = (expenses, month, today) => {
+  const places = {};
+  expenses.forEach((expense) => {
+    if (!expense.date.startsWith(month) || expense.date > today || expense.recurringId || NOT_VISITED.includes(expense.category)) return;
+    const name = expense.memo || '';
+    const key = name.replace(/\s+/g, '');
+    if (!key || NOT_PLACE.test(key) || name === expense.categoryLabel) return;
+    (places[key] ||= { name, count: 0 }).count += 1;
+  });
+  const [top] = Object.values(places).sort((a, b) => b.count - a.count);
+  return top && top.count >= MIN_VISITS ? top : null;
+};
+
+// 연속으로 기록한 날 수(둘 중 한 명이라도 직접 적은 날, 기록한 시각 기준). 오늘 아직 안 적었으면 어제까지. 이틀 미만이면 null.
+export const getRecordStreak = (expenses, today) => {
+  const days = new Set(expenses.filter((expense) => expense.createdAt && !expense.recurringId).map((expense) => new Date(toLocalDay(expense.createdAt)).toISOString().slice(0, 10)));
+  let day = days.has(today) ? today : shiftDate(today, -1);
+  let count = 0;
+  while (days.has(day)) { count += 1; day = shiftDate(day, -1); }
+  return count >= 2 ? count : null;
+};

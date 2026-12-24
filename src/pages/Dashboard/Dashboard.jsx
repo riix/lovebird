@@ -6,7 +6,7 @@ import Icon from '../../components/layout/Icon.jsx';
 import { categories, getCategory } from '../../constants/categories.js';
 import { formatCurrency, formatWon, formatWonShort, formatWonApprox } from '../../utils/currency.js';
 import { byNewest, getDayTotals, groupExpensesByDate, getExpenseStats, getCategoryComparison, getDaysSinceLastRecord, getMonthInsights, getPersonDayTotal } from '../../utils/expenseStats.js';
-import { getCurrentMonth, formatShortMonth, getMonthOptions, getDataDateRange, getExpenseDateRange, getNextMonth, isFutureMonth, localToday, WEEKDAYS } from '../../utils/month.js';
+import { getCurrentMonth, formatShortMonth, getMonthOptions, getDataDateRange, getExpenseDateRange, getNextMonth, isFutureMonth, localToday } from '../../utils/month.js';
 import { getBudgetFor, getBudgetLeft, getBudgetPeople, getBudgetReference, getCommentary, getMonthReport, signOf } from '../../utils/report.js';
 import BudgetSheet from '../../components/report/BudgetSheet.jsx';
 import Odometer from '../../components/common/Odometer.jsx';
@@ -16,6 +16,7 @@ import MonthSheet from '../../components/report/MonthSheet.jsx';
 import BudgetOutlook from '../../components/report/BudgetOutlook.jsx';
 import BudgetCalc from '../../components/report/BudgetCalc.jsx';
 import NewsTicker, { readTickerLines, saveTickerLines } from '../../components/report/NewsTicker.jsx';
+import { formatDaysUntil, getNewsLines, readNewsOff, saveNewsOff } from '../../components/report/newsLines.jsx';
 import NewsSheet from '../../components/report/NewsSheet.jsx';
 import Commentary from '../../components/report/Commentary.jsx';
 import FixedExpenseSheet from '../../components/expense/FixedExpenseSheet.jsx';
@@ -31,30 +32,12 @@ import { readCardLayout, saveCardLayout } from '../../utils/screenOrder.js';
 import AnniversaryStrip from '../../components/anniversary/AnniversaryStrip.jsx';
 import AnniversaryNames from '../../components/anniversary/AnniversaryNames.jsx';
 import AnniversarySheet from '../../components/anniversary/AnniversarySheet.jsx';
-import { addDays, daysBetween, getLinkedSpending, getMonthOccurrences, getOccurrences, groupByDate } from '../../utils/anniversary.js';
-
-const TotalTrend = ({ result }) => {
-  if (result.status === 'previous') return <>지난달 한 달은 <em>{formatCurrency(result.amount)}원</em> 썼어요</>;
-  if (result.status === 'same') return <>지난달과 같아요</>;
-  const isUp = result.status === 'up';
-  return (
-    <span className={`total-trend ${isUp ? 'is-up' : 'is-down'}`}>
-      <Icon name={isUp ? 'trendUp' : 'trendDown'} size={14} strokeWidth={2} />
-      지난달보다 <em>{result.percent}% {isUp ? '늘었어요' : '줄었어요'}</em>
-    </span>
-  );
-};
+import { addDays, getLinkedSpending, getMonthOccurrences, getOccurrences, groupByDate } from '../../utils/anniversary.js';
 
 // 총액 아래 다음 고정 지출 한 줄: '3일 뒤 관리비 414,370원이 나가요 · 남은 2건 ›'. 누르면 이번 달 고정 지출 시트.
-const formatDaysUntil = (date) => {
-  const days = daysBetween(localToday(), date);
-  if (days <= 0) return '오늘';
-  if (days === 1) return '내일';
-  return `${days}일 뒤`;
-};
 const NextFixed = ({ next, count, onOpen }) => (
   <button type="button" className="total-remaining" onClick={onOpen} aria-haspopup="dialog">
-    <span><em>{formatDaysUntil(next.date)}</em> {next.merchant} {formatCurrency(next.amount)}원이 나가요{count > 1 && <> · 남은 {count}건</>}</span>
+    <span><em>{formatDaysUntil(localToday(), next.date)}</em> {next.merchant} {formatCurrency(next.amount)}원이 나가요{count > 1 && <> · 남은 {count}건</>}</span>
     <Icon name="chevronRight" size={14} strokeWidth={2.2} />
   </button>
 );
@@ -132,12 +115,13 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
   const [newsOpen, setNewsOpen] = useState(false); // 뉴스티커를 전부 보는 시트
   const [tickerLines, setTickerLines] = useState(readTickerLines); // 뉴스티커에 한 번에 보이는 줄 수(1 | 3)
   const changeTickerLines = (count) => { setTickerLines(count); saveTickerLines(count); };
+  const [newsOff, setNewsOff] = useState(readNewsOff); // 뉴스티커에서 끈 문구
+  const changeNewsOff = (keys) => { setNewsOff(keys); saveNewsOff(keys); };
   const changeMonth = (value) => { setMonth(value); setSelectedDate(null); };
   // 오늘 날짜를 기준으로 비교·요약하니 날이 바뀌면 다시 구해요.
   const today = localToday();
   const stats = useMemo(() => getExpenseStats(expenses, month), [expenses, month]);
   const comparison = useMemo(() => getCategoryComparison(expenses, month), [expenses, month, today]); // eslint-disable-line react-hooks/exhaustive-deps
-  const totalTrend = comparison.total;
   // 지출 예산(DESIGN.md 3.25): 고른 달의 예산에서 남은 돈. 다음 달 미리 보기에는 안 보여요.
   const report = useMemo(() => getMonthReport({ month, today, expenses, plannedExpenses: allPlanned, budgets }), [month, today, expenses, allPlanned, budgets]);
   const budgetMembers = useMemo(() => [
@@ -250,42 +234,13 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
   const plannedTotals = {};
   allPlanned.forEach((expense) => { plannedTotals[expense.date] = (plannedTotals[expense.date] || 0) + expense.amount; });
   const plannedDays = groupExpensesByDate(plannedExpenses);
-  // 뉴스티커(DESIGN.md 3.31)에 돌아가는 그달 이야기. 지난달 기록이 없으면 비교 문구는 넣지 않아요('어디에 썼을까요' 제목 옆에 한 번만 보여요).
-  const newsLines = totalTrend.status === 'no-history' ? [] : [{ key: 'trend', node: <TotalTrend result={totalTrend} /> }];
-  if (topCategory) {
-    newsLines.push({ key: 'top', node: <>{isCurrentMonth ? '이번 달' : `${monthLabel}엔`} <em style={{ color: topCategory.color }}>{topCategory.label}</em>에서 가장 많이 썼어요</> });
-  }
-  // 고정 지출: 이미 기록된 자동 기록만 더해요(예정 금액은 세지 않음). 없으면 건너뛰어요.
-  const fixedTotal = expenses
-    .filter((expense) => expense.recurringId && expense.date.startsWith(month))
-    .reduce((sum, expense) => sum + expense.amount, 0);
-  if (fixedTotal) {
-    newsLines.push({ key: 'fixed', node: <>{isCurrentMonth ? '이번 달' : monthLabel} 고정 지출 <em>{formatWonShort(fixedTotal)}</em></> });
-  }
-  const periodLabel = isCurrentMonth ? '이번 달' : `${monthLabel}엔`;
-  const spendVerb = isCurrentMonth ? '써요' : '썼어요';
-  if (insights.dailyAverage) {
-    newsLines.push({ key: 'daily', node: <>하루 평균 <em>{formatWon(Math.round(insights.dailyAverage / 100) * 100)}</em> 썼어요</> });
-  }
-  if (insights.forecast) {
-    newsLines.push({ key: 'forecast', node: <>이대로면 이번 달 <em>{formatWonApprox(insights.forecast)}</em>쯤 써요</> });
-  }
-  if (insights.biggest) {
-    const { date, merchant, amount } = insights.biggest;
-    newsLines.push({ key: 'biggest', node: <>가장 큰 지출은 {Number(date.slice(5, 7))}/{Number(date.slice(8))} {merchant} <em>{formatWonShort(amount)}</em>이에요</> });
-  }
-  if (partner && insights.share) {
-    const { person, percent } = insights.share;
-    newsLines.push({ key: 'share', node: person === 'both'
-      ? <>{isCurrentMonth ? '이번 달은' : periodLabel} 둘이 <em>똑같이</em> 냈어요</>
-      : <>{isCurrentMonth ? '이번 달은' : periodLabel} {person === 'me' ? '내가' : `${partner.nickname}님이`} <em>{percent}%</em> 냈어요</> });
-  }
-  if (insights.topWeekday !== null) {
-    newsLines.push({ key: 'weekday', node: <><em>{insights.topWeekday === 'weekend' ? '주말' : `${WEEKDAYS[insights.topWeekday]}요일`}</em>에 가장 많이 {spendVerb}</> });
-  }
-  if (insights.noSpendDays) {
-    newsLines.push({ key: 'nospend', node: <>{periodLabel} 지출 없는 날이 <em>{insights.noSpendDays}일</em>{isCurrentMonth ? '이에요' : '이었어요'}</> });
-  }
+  // 뉴스티커(DESIGN.md 3.31): 그달 문구 중 켜 둔 것만 돌아요. 켜 둔 문구가 하나도 안 나오는 달엔 나머지를 대신 보여줘요.
+  const newsLines = isPlanned ? [] : getNewsLines({
+    month, monthLabel, isCurrent: isCurrentMonth, today, expenses, comparison, insights, topCategory, report,
+    nextFixed: remaining[0], nextAnniversary: stripOccurrences[0], partner,
+  });
+  const pickedLines = newsLines.filter((line) => !newsOff.includes(line.key));
+  const tickerNews = pickedLines.length ? pickedLines : newsLines;
   const newsTitle = `${Number(month.slice(5))}월 한눈에 보기`;
   // 카드 순서(DESIGN.md 3.27): 길게 눌러 옮긴 대로. 카드가 옆 칸으로 가면 새로 그려지니 등장 효과도 다시 지켜봐요.
   const [cardLayout, setCardLayout] = useState(readCardLayout);
@@ -314,7 +269,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
       >
         {!isPlanned && (
         <SortCard id="ticker" title="한눈에 보기">
-          <NewsTicker key={month} lines={newsLines} count={tickerLines} label={newsTitle} onOpen={() => setNewsOpen(true)} />
+          <NewsTicker key={month} lines={tickerNews} count={tickerLines} label={newsTitle} onOpen={() => setNewsOpen(true)} />
         </SortCard>
         )}
 
@@ -440,7 +395,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
       {monthTab && <MonthSheet report={report} people={budgetPeople} cards={spendCards} initialTab={monthTab} expenses={expenses} plannedExpenses={allPlanned} onEditBudget={() => setBudgetEditOpen(true)} onClose={() => setMonthTab(null)} />}
       {openCategory && <CategorySheet categoryId={openCategory.id} month={openCategory.month} expenses={expenses} onClose={() => setOpenCategory(null)} />}
       {anniversaryOpen && <AnniversarySheet title={isCurrentMonth ? '다가오는 기념일' : `${Number(month.slice(5))}월 기념일`} occurrences={sheetOccurrences} today={today} spending={spending} onClose={() => setAnniversaryOpen(false)} />}
-      {newsOpen && <NewsSheet title={newsTitle} lines={newsLines} count={tickerLines} onCountChange={changeTickerLines} onClose={() => setNewsOpen(false)} />}
+      {newsOpen && <NewsSheet title={newsTitle} lines={newsLines} count={tickerLines} onCountChange={changeTickerLines} off={newsOff} onOffChange={changeNewsOff} isCouple={Boolean(partner)} notify={notify} onClose={() => setNewsOpen(false)} />}
       {fixedOpen && <FixedExpenseSheet month={getCurrentMonth()} done={fixedDone} upcoming={remaining} onClose={() => setFixedOpen(false)} />}
       {budgetEditOpen && (
         <BudgetSheet
