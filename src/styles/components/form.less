@@ -111,10 +111,11 @@ input[type='date'].text-input { position: relative;
   input:focus-visible + i { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 }
 .repeat-hint { margin-top: var(--space-2); color: var(--color-text-muted); font-size: var(--font-size-sm); line-height: var(--leading-normal); }
-// 지출 기록 창의 스위치 줄: 이름은 왼쪽 끝, 설명은 스위치 바로 왼쪽. 좁으면 설명만 두 줄로 나뉘어요.
-.repeat-toggle.is-inline-hint { justify-content: space-between;
+// 지출 기록 창의 스위치 줄: '설명 · 이름 · 스위치' 순으로 오른쪽에 모아요. 좁으면 설명만 두 줄로 나뉘어요.
+.repeat-toggle.is-inline-hint {
   > span { flex: none; }
-  .repeat-hint { flex: 1; min-width: 0; margin-top: 0; text-align: right; word-break: keep-all; }
+  .repeat-hint { min-width: 0; margin-top: 0; text-align: right; word-break: keep-all; }
+  mark { margin: 0 calc(var(--space-hair) * -1); } // 형광펜 여백만큼 되돌려 켜고 꺼도 이름 너비가 그대로
 }
 @media (prefers-reduced-motion: reduce) { .repeat-toggle i, .repeat-toggle i::after { transition: none; } }
 
