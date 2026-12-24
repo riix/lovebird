@@ -63,6 +63,7 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
   // 미니앱에서 넘어온 금액·메모는 미리 채워 두되 '입력한 것'으로 쳐서, 바깥을 눌러도 바로 닫히지 않아요.
   const [amount, setAmount] = useState(() => initial.amount || formatAmountField(defaultAmount));
   const amountValue = evaluateAmount(amount);
+  const amountRef = useRef(null);
   const [category, setCategory] = useState(initial.category);
   const [memo, setMemo] = useState(() => initial.memo || defaultMemo || '');
   const [date, setDate] = useState(initial.date);
@@ -117,9 +118,8 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
   const submit = async (event) => {
     event.preventDefault();
     const value = amountValue;
-    if (!amount) { setError('금액을 입력해 주세요.'); return; }
-    const amountError = getAmountError(value);
-    if (amountError) { setError(amountError); return; }
+    const amountError = amount ? getAmountError(value) : '금액을 적어 주세요.';
+    if (amountError) { setError(''); amountRef.current.warn(amountError); return; }
     if (!date) { setError('날짜를 골라 주세요.'); return; }
     if (date < dateRange.min || date > dateRange.max) {
       setError(`${formatDateLabel(dateRange.min)}부터 ${formatDateLabel(dateRange.max)}까지 고를 수 있어요.`);
@@ -241,7 +241,7 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
       {pasting ? <PasteExpenses initialText={pasteText} read={readPasted} onTextChange={setPasteText} onPasted={(text) => fillFrom(readPasted(text))} onSave={onSaveMany} /> : <form className="expense-form" onSubmit={submit}>
         <div className="month-sheet-body">
           {filled && <p ref={filledRef} className="paste-filled" role="status" tabIndex={-1}>{filled.note}</p>}
-          <AmountField id="expense-amount" label={planned ? '얼마가 나가나요?' : '얼마를 썼나요?'} value={amount} onChange={setAmount} autoFocus={!filled} operatorsBeside headAction={!expense && <button type="button" className="paste-button" onClick={paste}><Icon name="wand" size={16} />클립보드 붙여넣기</button>} />
+          <AmountField ref={amountRef} id="expense-amount" label={planned ? '얼마가 나가나요?' : '얼마를 썼나요?'} value={amount} onChange={setAmount} autoFocus={!filled} operatorsBeside headAction={!expense && <button type="button" className="paste-button" onClick={paste}><Icon name="wand" size={16} />클립보드 붙여넣기</button>} />
           <>
             <div className="field-label" id="expense-category-label">카테고리</div>
             <div className="category-picker" role="group" aria-labelledby="expense-category-label">

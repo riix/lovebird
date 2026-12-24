@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import AmountField from '../common/AmountField.jsx';
 import BottomSheet from '../common/BottomSheet.jsx';
 import SortTabs from '../common/SortTabs.jsx';
@@ -26,6 +26,7 @@ const AnniversaryEditSheet = ({ anniversary, onSave, onDelete, onClose }) => {
   const [month, setMonth] = useState(anniversary?.month || Number(localToday().slice(5, 7)));
   const [day, setDay] = useState(anniversary?.day || Number(localToday().slice(8)));
   const [amount, setAmount] = useState(formatAmountField(anniversary?.expectedAmount));
+  const amountRef = useRef(null);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -54,7 +55,7 @@ const AnniversaryEditSheet = ({ anniversary, onSave, onDelete, onClose }) => {
     if (!yearValid) { setError(`연도는 ${START_YEAR_MIN}년부터 올해까지 네 자리로 적어 주세요.`); return; }
     const expectedAmount = amount ? evaluateAmount(amount) : null;
     const amountError = amount ? getAmountError(expectedAmount) : '';
-    if (amountError) { setError(amountError); return; }
+    if (amountError) { setError(''); amountRef.current.warn(amountError); return; }
     setSaving(true);
     setError('');
     try {
@@ -108,7 +109,7 @@ const AnniversaryEditSheet = ({ anniversary, onSave, onDelete, onClose }) => {
                   ? `양력으로는 ${startDate.slice(0, 4)}년 ${formatMonthDay(startDate)}이에요`
                   : !startYear && `${YEAR_LABELS[kind]}를 적으면 ${COUNT_EXAMPLES[kind]}인지도 보여드려요`}
               </p>
-              <AmountField operatorsBeside className="anniversary-amount" id="anniversary-amount" label={<>예상 지출 <span>선택</span></>} value={amount} onChange={setAmount} hint="그 달에 미리 알려드려요. 쓴 돈 합계에는 넣지 않아요." />
+              <AmountField ref={amountRef} operatorsBeside className="anniversary-amount" id="anniversary-amount" label={<>예상 지출 <span>선택</span></>} value={amount} onChange={setAmount} hint="그 달에 미리 알려드려요. 쓴 돈 합계에는 넣지 않아요." />
               {error && <p className="form-error" role="alert">{error}</p>}
               <div className="expense-sheet-actions anniversary-actions">
                 {anniversary && <button type="button" className="button-secondary" onClick={() => setConfirmDelete(true)} disabled={saving}>삭제</button>}

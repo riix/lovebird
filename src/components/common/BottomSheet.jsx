@@ -101,6 +101,7 @@ const BottomSheet = ({ className = '', labelledBy, dismissible = true, closeRef,
     const reveal = () => {
       const field = document.activeElement;
       if (!field || !root.contains(field) || !field.matches('input:not([type="date"]), textarea')) return;
+      if (field.closest('[data-revealing]')) return; // 금액 칸 경고가 부드럽게 스크롤하는 중
       const body = field.closest('.month-sheet-body');
       if (!body) return;
       const gap = 16;
