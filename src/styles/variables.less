@@ -41,6 +41,7 @@
   --color-saturday: #2f62d0;
   --color-warning-soft: #ffe18f;
   --color-on-warning: #4a3a00;
+  --color-highlighter: #ffec8a; // 형광펜(달력 금액·지출 메모). 위 글자는 --color-text-strong
   --color-ladder-gold: #d19a12;
 
   /* ── 색: 부품 ── */
@@ -108,6 +109,7 @@
   --button-height-lg: 54px; // 시트 아래 꽉 찬 버튼
   --icon-mark: 40px; // 목록 카테고리 아이콘
   --sidebar-width: 240px;
+  --fab-size: 56px; // 떠 있는 지출 기록 버튼
   --content-width: 1040px;
   --split-gap: 20px;
   --page-header-height: 48px; // 페이지 머리(제목 줄). 모바일은 44px(layout.less)
@@ -126,6 +128,7 @@
   --shadow-nav: inset 0 0 0 1px var(--material-bar-highlight), 0 0 0 .5px var(--material-bar-edge), 0 6px 20px rgba(16, 24, 20, .08);
 
   /* ── 시트·누르기·스위치 ── */
+  --sheet-width: 520px; // 아래 시트 최대 너비. PC(761px 이상)는 660px
   --sheet-grabber-width: 36px;
   --sheet-grabber-height: 5px;
   --press-scale: .97;
@@ -152,7 +155,7 @@
 }
 
 @media (min-width: 761px) {
-  :root { --font-size-display: 48px; --card-pad: 24px; }
+  :root { --font-size-display: 48px; --card-pad: 24px; --sheet-width: 660px; }
 }
 
 // Less 변수: 미디어 쿼리처럼 CSS 변수를 쓸 수 없는 곳만
@@ -164,4 +167,6 @@
 .card() { padding: var(--card-pad); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-card); }
 .focus-ring() { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 .ellipsis() { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+// 형광펜: 글자 아래쪽을 두껍게 칠한 노란 줄
+.highlighter() { border-radius: 2px; background: linear-gradient(transparent 22%, var(--color-highlighter) 22%, var(--color-highlighter) 94%, transparent 94%); color: var(--color-text-strong); }
 .tnum() { font-variant-numeric: tabular-nums; font-feature-settings: 'tnum'; }

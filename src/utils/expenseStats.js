@@ -34,11 +34,13 @@ export const groupExpensesByDate = (list) => list.reduce((result, expense) => {
 export const getDayTotals = (list) => {
   const dayTotals = {};
   const dayPeople = {};
+  const dayHighlights = {};
   list.forEach((expense) => {
     dayTotals[expense.date] = (dayTotals[expense.date] || 0) + expense.amount;
     (dayPeople[expense.date] ||= {})[expense.person] = true;
+    if (expense.highlighted) dayHighlights[expense.date] = true;
   });
-  return { dayTotals, dayPeople };
+  return { dayTotals, dayPeople, dayHighlights };
 };
 
 // 변화율 상태: 지난 값이 없으면 비교 불가

@@ -2,6 +2,7 @@ import { Children, useLayoutEffect, useEffect, useRef, useState } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import Icon from '../layout/Icon.jsx';
 import useLongPressDrag from '../../hooks/useLongPressDrag.js';
+import usePinnedColumn from '../../hooks/usePinnedColumn.js';
 import { fromColumns, moveItem, toColumns } from '../../utils/screenOrder.js';
 import { animateSpring, prefersReducedMotion, SPRING } from '../../utils/motion.js';
 
@@ -34,6 +35,8 @@ const CardSorter = ({ header, layout, onLayoutChange, isSplit, children }) => {
   const columns = toColumns(layout, cards.map((card) => card.id), isSplit);
 
   const root = useRef(null);
+  const mainColumn = useRef(null);
+  const { sync: syncPin, isPinned } = usePinnedColumn(mainColumn, isSplit);
   const rows = useRef({});
   const drag = useRef(null);
   const timer = useRef(0);
@@ -122,7 +125,14 @@ const CardSorter = ({ header, layout, onLayoutChange, isSplit, children }) => {
       setSorting((value) => ({ ...value, dropping: true }));
     });
     // 순서가 바뀌었으면 옮긴 카드가 놓은 자리 근처에서 펼쳐지게 스크롤을 맞춰요. 그대로면 보던 자리 그대로.
-    if (changed) window.scrollBy({ top: slotOf(id).getBoundingClientRect().top - rowTop, behavior: 'instant' });
+    // 붙어 있는 왼쪽 칸에 놓았고 이미 보이면 스크롤하지 않아요(왼쪽은 그대로고 오른쪽 칸만 튀어서).
+    if (changed) {
+      syncPin();
+      const slot = slotOf(id);
+      const { top, bottom } = slot.getBoundingClientRect();
+      const stays = mainColumn.current.contains(slot) && isPinned() && bottom > 0 && top < window.innerHeight;
+      if (!stays) window.scrollBy({ top: top - rowTop, behavior: 'instant' });
+    }
     current.ids.flat().forEach((item) => { const slot = slotOf(item); if (slot) place(rows.current[item], rectOf(slot)); });
     drag.current = null;
     timer.current = window.setTimeout(() => setSorting(null), prefersReducedMotion() ? 0 : UNFOLD_MS);
@@ -187,7 +197,7 @@ const CardSorter = ({ header, layout, onLayoutChange, isSplit, children }) => {
   return (
     <div className={`dashboard is-split${folding ? ' is-folded' : ''}`} ref={root} onKeyDown={onKeyDown}>
       {/* PC(넓은 화면)에서만 두 칸. 한 칸 화면에선 모든 카드가 왼쪽 묶음에 차례로 들어가요. */}
-      <div className="split-main">{header}{renderColumn(columns[0])}</div>
+      <div className="split-main" ref={mainColumn}>{header}{renderColumn(columns[0])}</div>
       {isSplit && <div className="split-side">{renderColumn(columns[1])}</div>}
       <span className="sr-only" role="status">{message}</span>
       {sorting && createPortal(
