@@ -241,7 +241,7 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
       {pasting ? <PasteExpenses initialText={pasteText} read={readPasted} onTextChange={setPasteText} onPasted={(text) => fillFrom(readPasted(text))} onSave={onSaveMany} /> : <form className="expense-form" onSubmit={submit}>
         <div className="month-sheet-body">
           {filled && <p ref={filledRef} className="paste-filled" role="status" tabIndex={-1}>{filled.note}</p>}
-          <AmountField id="expense-amount" label={planned ? '얼마가 나가나요?' : '얼마를 썼나요?'} value={amount} onChange={setAmount} autoFocus={!filled} operatorsBeside headAction={!expense && <button type="button" className="paste-button" onClick={paste}>클립보드 내용 붙여넣기</button>} />
+          <AmountField id="expense-amount" label={planned ? '얼마가 나가나요?' : '얼마를 썼나요?'} value={amount} onChange={setAmount} autoFocus={!filled} operatorsBeside headAction={!expense && <button type="button" className="paste-button" onClick={paste}><Icon name="wand" size={16} />클립보드 붙여넣기</button>} />
           <>
             <div className="field-label" id="expense-category-label">카테고리</div>
             <div className="category-picker" role="group" aria-labelledby="expense-category-label">
