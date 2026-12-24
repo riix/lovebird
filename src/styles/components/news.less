@@ -16,6 +16,9 @@
   > span { display: -webkit-box; min-width: 0; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; word-break: keep-all; }
 }
 .news-ticker.is-multi .news-line > span { .ellipsis(); display: block; }
+// 3줄씩은 한 줄에 하나씩이라, 좁으면(휴대폰) 덧붙인 말('쇼핑 등')을 빼서 금액이 덜 잘리게
+.news-ticker.is-multi .news-window { container-type: inline-size; }
+@container (max-width: 345px) { .news-ticker.is-multi .news-extra { display: none; } }
 // 3줄씩일 때 맨 윗줄은 제목처럼 조금 크고 굵게. 줄 높이는 셋이 같아 카드 높이는 그대로예요.
 .news-ticker.is-multi .is-lead > span { color: var(--color-text-strong); font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); transform-origin: left center; }
 .news-track.is-rolling .is-lead + .is-lead > span { animation: news-grow .5s var(--ease-out) both; }
@@ -31,6 +34,10 @@
     &.is-down { svg, em { color: var(--color-trend-down); } }
   }
 }
+
+// 시트에서 문구 아래에 작게 붙는 설명
+.news-item-note { display: block; color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-regular); }
+.news-check .news-item-note { margin-left: 0; }
 
 // 문구를 고르는 시트: 맨 위 왼쪽 고르기 버튼·오른쪽 줄 수, 아래는 점 목록(고르는 동안은 체크박스)
 .news-sheet-tools { display: flex; flex: 0 0 auto; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); padding-bottom: var(--space-3); border-bottom: 1px solid var(--color-border);

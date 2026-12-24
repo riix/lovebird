@@ -1,11 +1,11 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { SAVABLE_LABEL, categories, defaultCategoryId, getCategory, isSavableCategory } from '../../constants/categories.js';
+import { categories, defaultCategoryId, getCategory } from '../../constants/categories.js';
 import AmountField from '../common/AmountField.jsx';
 import BottomSheet from '../common/BottomSheet.jsx';
 import Icon from '../layout/Icon.jsx';
 import CategoryIcon from './CategoryIcon.jsx';
 import PasteExpenses from './PasteExpenses.jsx';
-import { createKoreanMatcher, withJosa } from '../../utils/hangul.js';
+import { createKoreanMatcher } from '../../utils/hangul.js';
 import { getExpenseDateRange, lastDayOf, localToday } from '../../utils/month.js';
 import { friendlyMessage } from '../../utils/errors.js';
 import { tip } from '../../utils/tooltip.js';
@@ -193,10 +193,6 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
     repeatHint = '다음 달부터 자동 기록하지 않아요. 이미 기록된 지출은 남아요';
   }
 
-  // '카테고리' 줄 오른쪽 설명(DESIGN.md 3.34): 매달 반복은 정해진 돈이라 설명하지 않아요.
-  const savableHint = isSavableCategory(category) && !repeat && !planned && !expense?.recurringId
-    && <><i>{withJosa(getCategory(category).label, '은', '는')} </i><i>{SAVABLE_LABEL}에 포함되어요</i></>;
-
   const selectSuggestion = (suggestion) => {
     setMemo(suggestion.value);
     setSuggestionsOpen(false);
@@ -260,7 +256,7 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
           {filled && <p ref={filledRef} className="paste-filled" role="status" tabIndex={-1}>{filled.note}</p>}
           <div className="sheet-col">
             <AmountField ref={amountRef} id="expense-amount" label={planned ? '얼마가 나가나요?' : '얼마를 썼나요?'} value={amount} onChange={setAmount} autoFocus={!filled} headAction={!expense && <button type="button" className="paste-button" onClick={paste}><Icon name="wand" size={16} />클립보드 붙여넣기</button>} />
-            <div className="field-label category-heading"><b id="expense-category-label">카테고리</b><span role="status">{savableHint}</span></div>
+            <div className="field-label category-heading" id="expense-category-label">카테고리</div>
             <div className="category-picker" role="group" aria-labelledby="expense-category-label">
               {categories.map((item) => (
                 <button

@@ -19,6 +19,8 @@ const categoriesById = Object.fromEntries(categories.map((category) => [category
 export const SAVABLE_LABEL = '아낄 수 있는 지출';
 const savableCategoryIds = ['food', 'cafe', 'mart', 'shopping', 'leisure'];
 export const isSavableCategory = (id) => savableCategoryIds.includes(id);
+export const SAVABLE_EXAMPLES = '쇼핑 등'; // 문장에서 이름 앞에 붙이는 보기(12/25 사용자)
+export const savableLabels = categories.filter(({ id }) => isSavableCategory(id)).map(({ label }) => label).join(', ');
 
 export const defaultCategoryId = categories[0].id;
 
