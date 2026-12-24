@@ -41,6 +41,7 @@
   --color-saturday: #2f62d0;
   --color-warning-soft: #ffe18f;
   --color-on-warning: #4a3a00;
+  --color-highlighter: #ffec8a; // 형광펜(달력 금액·지출 메모). 위 글자는 --color-text-strong
   --color-ladder-gold: #d19a12;
 
   /* ── 색: 부품 ── */
@@ -167,4 +168,6 @@
 .card() { padding: var(--card-pad); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-card); }
 .focus-ring() { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 .ellipsis() { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+// 형광펜: 글자 아래쪽을 두껍게 칠한 노란 줄
+.highlighter() { border-radius: 2px; background: linear-gradient(transparent 22%, var(--color-highlighter) 22%, var(--color-highlighter) 94%, transparent 94%); color: var(--color-text-strong); }
 .tnum() { font-variant-numeric: tabular-nums; font-feature-settings: 'tnum'; }

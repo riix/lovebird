@@ -60,6 +60,7 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
     date: expense?.date || defaultDate || localToday(),
     repeat: Boolean(expense?.recurring),
     anniversaryId: expense?.anniversaryId || null,
+    highlighted: Boolean(expense?.highlighted),
   }));
   // 미니앱에서 넘어온 금액·메모는 미리 채워 두되 '입력한 것'으로 쳐서, 바깥을 눌러도 바로 닫히지 않아요.
   const [amount, setAmount] = useState(() => initial.amount || formatAmountField(defaultAmount));
@@ -68,12 +69,13 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
   const [memo, setMemo] = useState(() => initial.memo || defaultMemo || '');
   const [date, setDate] = useState(initial.date);
   const [repeat, setRepeat] = useState(initial.repeat);
+  const [highlighted, setHighlighted] = useState(initial.highlighted);
   const [anniversaryId, setAnniversaryId] = useState(initial.anniversaryId);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [suggestionsOpen, setSuggestionsOpen] = useState(false);
   const [activeSuggestion, setActiveSuggestion] = useState(-1);
-  const dirty = amount !== initial.amount || category !== initial.category || memo !== initial.memo || date !== initial.date || repeat !== initial.repeat || anniversaryId !== initial.anniversaryId;
+  const dirty = amount !== initial.amount || category !== initial.category || memo !== initial.memo || date !== initial.date || repeat !== initial.repeat || anniversaryId !== initial.anniversaryId || highlighted !== initial.highlighted;
 
   // 카테고리를 직접 골랐는지(수정 중이면 고른 것으로 쳐요). 처음부터 골라져 있는 식비는 직접 고른 게 아니라서 기념일 버튼이 바꿀 수 있어요.
   const [categoryPicked, setCategoryPicked] = useState(Boolean(expense));
@@ -138,7 +140,7 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
     setSaving(true);
     setError('');
     try {
-      await onSave({ amount: value, category, memo: memo.trim(), date, repeat, anniversaryId });
+      await onSave({ amount: value, category, memo: memo.trim(), date, repeat, anniversaryId, highlighted });
     } catch (err) {
       setError(friendlyMessage(err?.message) || '저장하지 못했어요.');
     } finally {
@@ -307,6 +309,17 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
                 </div>
               )}
             </div>
+            {/* 형광펜은 기록 한 건에만 칠해요. 반복 규칙만 고치는 '예정 수정'에는 없어요. */}
+            {!planned && (
+              <div className="repeat-field">
+                <label className="repeat-toggle" htmlFor="expense-highlight">
+                  <span>{highlighted ? <mark>형광펜</mark> : '형광펜'}</span>
+                  <input id="expense-highlight" type="checkbox" role="switch" checked={highlighted} onChange={(event) => setHighlighted(event.target.checked)} aria-describedby={highlighted ? 'expense-highlight-hint' : undefined} />
+                  <i aria-hidden="true" />
+                </label>
+                {highlighted && <p className="repeat-hint" id="expense-highlight-hint">{repeat ? '달력과 목록에서 이번 기록에만 칠해요' : '달력과 목록에 칠해서 눈에 띄게 해요'}</p>}
+              </div>
+            )}
             <label className="field-label" htmlFor="expense-date">{planned ? '날짜 (매달 이 날)' : '날짜'}</label><input className="text-input" id="expense-date" type="date" min={dateRange.min} max={dateRange.max} value={date} onChange={(event) => setDate(event.target.value)} />
             {nearby.length > 0 && (
               <>

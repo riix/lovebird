@@ -27,11 +27,12 @@ const formatExpenseRow = (row, currentUserId, profilesById = {}) => {
     createdAt: row.created_at,
     recurringId: row.recurring_id || null,
     anniversaryId: row.anniversary_id || null,
+    highlighted: Boolean(row.is_highlighted),
     time: formatTime(row.created_at),
   };
 };
 
-const COLUMNS = 'id, household_id, user_id, amount, category, memo, expense_date, created_at, updated_at, recurring_id, anniversary_id';
+const COLUMNS = 'id, household_id, user_id, amount, category, memo, expense_date, created_at, updated_at, recurring_id, anniversary_id, is_highlighted';
 
 // 가계부의 지출을 최신순으로 받아요(이름 붙이기 전 원본 행). 앱을 열 때 가족 정보와 동시에 받으려고 나눠 두었어요.
 // 서버는 한 번에 1,000줄까지만 돌려줘요. 가져오기로 기록이 많아져도 빠짐없이 받도록 1,000줄씩 이어 받아요.
@@ -64,7 +65,7 @@ const withAnniversary = (values, anniversaryId) => (
   anniversaryId !== undefined ? { ...values, anniversary_id: anniversaryId } : values
 );
 
-export const createExpense = async ({ householdId, userId, amount, category, memo, date, anniversaryId }, profilesById) => {
+export const createExpense = async ({ householdId, userId, amount, category, memo, date, anniversaryId, highlighted = false }, profilesById) => {
   const client = requireSupabase();
   const { data, error } = await client
     .from('expenses')
@@ -75,6 +76,7 @@ export const createExpense = async ({ householdId, userId, amount, category, mem
       category,
       memo: (memo || '').trim(),
       expense_date: date,
+      is_highlighted: highlighted,
     }, anniversaryId || undefined))
     .select(COLUMNS)
     .single();
@@ -83,7 +85,7 @@ export const createExpense = async ({ householdId, userId, amount, category, mem
   return formatExpenseRow(data, userId, profilesById);
 };
 
-export const updateExpense = async (id, { amount, category, memo, date, anniversaryId }, currentUserId, profilesById) => {
+export const updateExpense = async (id, { amount, category, memo, date, anniversaryId, highlighted = false }, currentUserId, profilesById) => {
   const client = requireSupabase();
   const { data, error } = await client
     .from('expenses')
@@ -92,6 +94,7 @@ export const updateExpense = async (id, { amount, category, memo, date, annivers
       category,
       memo: (memo || '').trim(),
       expense_date: date,
+      is_highlighted: highlighted,
     }, anniversaryId))
     .eq('id', id)
     .select(COLUMNS)
