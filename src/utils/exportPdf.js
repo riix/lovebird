@@ -11,7 +11,9 @@ const LINE = 13; // 메모가 여러 줄일 때 줄 간격
 const ROW_PAD = 4;
 const HEAD_HEIGHT = 22;
 const FONT = 'InkoPdf';
-const COLOR = { text: '#161c19', muted: '#5c6560', planned: '#737b77', line: '#dfe3e1', strong: '#161c19', highlight: '#bdfb4b' };
+const COLOR = { text: '#161c19', muted: '#5c6560', planned: '#737b77', line: '#dfe3e1', strong: '#161c19' };
+// 형광펜 색은 화면과 같은 CSS 토큰 하나에서 읽어요(variables.less).
+const readHighlighter = () => getComputedStyle(document.documentElement).getPropertyValue('--color-highlighter').trim();
 
 // 메모 칸은 남는 폭을 모두 써요. 금액순은 날짜 묶음이 없어 '하루 합계' 칸을 빼요.
 const getColumns = (flat, wideDate) => {
@@ -161,6 +163,7 @@ export const createListPdf = async ({ days, title, summary, conditions = '', not
   doc.setLanguage('ko');
 
   const writer = createWriter(doc);
+  const highlighter = readHighlighter();
   const columns = getColumns(flat, wideDate);
   const column = Object.fromEntries(columns.map((item) => [item.key, item]));
   const rows = buildListRows(days, { flat, wideDate }).map((row) => ({ ...row, memo: cleanText(row.memo), name: cleanText(row.name) }));
@@ -213,7 +216,7 @@ export const createListPdf = async ({ days, title, summary, conditions = '', not
     lines.forEach((graphemes, index) => {
       const lineBase = baseline + index * LINE;
       if (row.highlighted) {
-        doc.setFillColor(COLOR.highlight);
+        doc.setFillColor(highlighter);
         doc.rect(column.memo.x - 2, lineBase - 9, writer.measure(graphemes) + 4, 12, 'F');
       }
       writer.write(graphemes, column.memo.x, lineBase, { color });
