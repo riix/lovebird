@@ -6,6 +6,14 @@
   p { margin-top: var(--space-hair); color: var(--color-text-muted); font-size: var(--font-size-sm); line-height: var(--leading-normal); }
 }
 
+// PC 두 칸: 제목·카드 줄을 두 묶음이 함께 써서(subgrid) 설명 줄 수가 달라도 카드 윗선과 높이가 맞아요. 그보다 좁으면 위아래.
+.settings-pair { display: contents; }
+@media @split-up {
+  .settings-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--split-gap); margin-top: var(--space-4);
+    > .settings-section { display: grid; grid-row: span 3; grid-template-rows: subgrid; grid-template-columns: minmax(0, 1fr); margin-top: 0; }
+  }
+}
+
 // 프로필·가계부 카드
 .profile-card, .household-card { display: flex; min-height: 76px; align-items: center; gap: var(--space-3); .card(); padding-top: var(--space-4); padding-bottom: var(--space-4); }
 .settings-avatar { width: 44px; height: 44px; font-size: var(--font-size-sm); }
@@ -73,7 +81,7 @@
   .delete-account-error { color: var(--color-danger); }
 }
 
-// 내 기록: 누르면 시트가 열리는 한 줄(›)
+// 내 기록 관리: 누르면 시트가 열리는 한 줄(›)
 .settings-row { display: flex; width: 100%; align-items: center; justify-content: space-between; .card(); padding-top: var(--space-4); padding-bottom: var(--space-4); border: 0; color: var(--color-text-strong); cursor: pointer; font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); text-align: left;
   svg { color: var(--color-text-faint); }
   @media (hover: hover) { &:hover { background: var(--color-surface-muted); } }

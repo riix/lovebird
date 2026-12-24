@@ -61,7 +61,9 @@
   > span { color: var(--color-text-muted); font-size: var(--font-size-sm); > span { display: inline-block; word-break: keep-all; } } // 줄은 · 사이에서 바꾸고, 한 덩이가 칸보다 길 때만 띄어쓰기에서
 }
 .anniversary-add { justify-content: center; gap: var(--space-1); color: var(--color-primary); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
-.anniversary-holidays { margin-top: var(--space-3); padding: 0 var(--space-1); .repeat-toggle { justify-content: space-between; } .repeat-hint { text-align: left; word-break: keep-all; } } // 글자는 섹션 제목 줄, 스위치는 카드 오른쪽 끝
+// 즐거운 날 자동 포함하기: 스위치 + 설명 + 날 이름. PC에선 왼쪽 목록 카드와 윗선을 맞추고 내용만큼만.
+.holiday-card { .card(); .repeat-toggle { justify-content: space-between; } .repeat-hint { word-break: keep-all; } }
+@media @split-up { .holiday-card { grid-area: 2 / 2; align-self: start; } }
 
 // 기념일 등록·수정 창
 .anniversary-kinds { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }

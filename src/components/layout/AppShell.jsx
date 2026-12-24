@@ -41,7 +41,8 @@ const AppShell = ({ children, household, me, partner, onAddExpense }) => {
               <span>{item.label}</span>
             </NavLink>
           ))}
-          <NavLink className={({ isActive }) => `nav-item nav-item-spaced${isActive ? ' is-active' : ''}`} to="/settings"><Icon name="settings" /><span>설정</span></NavLink>
+          {/* 설정은 기록 메뉴와 떼어 사이드바 맨 아래 */}
+          <NavLink className={({ isActive }) => `nav-item nav-item-bottom${isActive ? ' is-active' : ''}`} to="/settings"><Icon name="settings" /><span>설정</span></NavLink>
         </nav>
       </aside>
       <main className="main-area">
