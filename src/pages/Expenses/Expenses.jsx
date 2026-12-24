@@ -5,9 +5,10 @@ import AppShell from '../../components/layout/AppShell.jsx';
 import Icon from '../../components/layout/Icon.jsx';
 import { categories, getCategory } from '../../constants/categories.js';
 import ExpenseDayList from '../../components/expense/ExpenseDayList.jsx';
+import ListPdfButton from '../../components/expense/ListPdfButton.jsx';
 import CategorySheet from '../../components/expense/CategorySheet.jsx';
-import { formatCurrency, formatWonApprox } from '../../utils/currency.js';
-import { getCurrentMonth, formatShortMonth, getMonthOptions, getDataDateRange, getDefaultExpenseDate, getExpenseDateRange, isFutureMonth, localToday } from '../../utils/month.js';
+import { formatCurrency, formatWon, formatWonApprox } from '../../utils/currency.js';
+import { getCurrentMonth, formatMonth, formatShortMonth, getMonthOptions, getDataDateRange, getDefaultExpenseDate, getExpenseDateRange, isFutureMonth, localToday } from '../../utils/month.js';
 import { byNewest, getDayTotals, groupExpensesByDate } from '../../utils/expenseStats.js';
 import { flashHighlight, prefersReducedMotion } from '../../utils/motion.js';
 import MonthNav from '../../components/common/MonthNav.jsx';
@@ -21,7 +22,7 @@ import { isUsingKeyboard } from '../../hooks/useFocusReturn.js';
 const PERSON_PARAMS = ['me', 'partner'];
 const SORT_OPTIONS = [{ value: 'latest', label: '최신순' }, { value: 'oldest', label: '오래된순' }, { value: 'amount', label: '고액순' }];
 
-const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = [], showHolidays = true, household, me, partner, onAddExpense, onEditExpense, onDeleteExpense, onStopRecurring, highlightId }) => {
+const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = [], showHolidays = true, household, me, partner, onAddExpense, onEditExpense, onDeleteExpense, onStopRecurring, highlightId, onNotify }) => {
   // 카테고리 상세 시트의 '지출 내역에서 보기'로 오면 ?category=food&month=2026-12, 대시보드 각자 시트에서 오면 ?person=me&month=2026-12 로 골라 둬요.
   const [searchParams, setSearchParams] = useSearchParams();
   const [month, setMonth] = useState(() => (/^\d{4}-\d{2}$/.test(searchParams.get('month') || '') ? searchParams.get('month') : getCurrentMonth()));
@@ -192,6 +193,29 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
   const myName = me?.nickname || '나';
   const partnerName = partner?.nickname || '상대방';
 
+  // PDF(DESIGN.md 3.29): 지금 보고 있는 목록을 고른 조건·정렬 그대로 담아요.
+  const getPdfList = () => {
+    const conditions = [
+      category !== 'all' && getCategory(category).label,
+      person !== 'all' && `${person === 'me' ? myName : partnerName} 기록`,
+      sort !== 'latest' && SORT_OPTIONS.find((option) => option.value === sort).label,
+    ].filter(Boolean).join(' · ');
+    const scope = searching ? `'${deferredQuery}' 찾기` : formatMonth(month);
+    const hasPlanned = !isPlanned && days.some(([, rows]) => rows.some((expense) => expense.planned));
+    return {
+      list: {
+        days,
+        title: `${household?.name || '우리집'} ${isPlanned ? '나갈 예정' : '지출 내역'} · ${scope}`,
+        conditions,
+        note: isPlanned ? '지난 금액 기준이라 달라질 수 있어요.' : hasPlanned ? '흐린 글자는 아직 나가지 않은 고정 지출이라 합계에 들어가지 않아요.' : '',
+        flat: sort === 'amount',
+        wideDate: searching,
+      },
+      summary: `${formatCurrency(count)}건 · ${formatWon(total)}`,
+      fileName: `inko_${searching ? `search_${today}` : month}.pdf`, // 파일 이름은 영문(3.22와 같은 이유)
+    };
+  };
+
   return (
     <AppShell household={household} me={me} partner={partner} onAddExpense={addExpense}>
       <div className="dashboard inner-page expenses-page is-split">
@@ -275,8 +299,11 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
             <div className={`history-toolbar${searching ? ' is-search' : ''}`}>
               {searching ? (
                 <p className="search-summary" aria-live="polite"><b>{deferredQuery}</b> · {count}건 · {formatCurrency(total)}원</p>
-              ) : isPlanned ? <p className="planned-note">지난 금액 기준이라 달라질 수 있어요</p> : <span />}
-              <SortTabs options={SORT_OPTIONS} value={sort} onChange={setSort} label="지출 목록 정렬" />
+              ) : isPlanned ? <p className="planned-note">지난 금액 기준이라 달라질 수 있어요</p> : null}
+              <div className="history-tools">
+                <ListPdfButton getList={getPdfList} onNotify={onNotify} />
+                <SortTabs options={SORT_OPTIONS} value={sort} onChange={setSort} label="지출 목록 정렬" />
+              </div>
             </div>
           )}
           {hasRows && monthGroups.length > 0 ? monthGroups.map(([key, monthDays, monthTotal, monthCount]) => (

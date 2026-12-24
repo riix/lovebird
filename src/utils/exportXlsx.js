@@ -60,23 +60,3 @@ export const createExportFile = async (rows, options, fileName) => {
   }).toBlob();
   return new File([blob], fileName, { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
 };
-
-// 휴대폰 공유 시트로 보낼 수 있는지(아이폰 '파일에 저장'·카톡·메일 등)
-export const canShareFile = (file) => {
-  try {
-    return typeof navigator !== 'undefined' && !!navigator.canShare?.({ files: [file] });
-  } catch {
-    return false;
-  }
-};
-
-export const downloadFile = (file) => {
-  const url = URL.createObjectURL(file);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = file.name;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-};
