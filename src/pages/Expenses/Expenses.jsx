@@ -17,6 +17,7 @@ import MonthCalendar from '../../components/common/MonthCalendar.jsx';
 import SortTabs from '../../components/common/SortTabs.jsx';
 import { addDays, getOccurrences, groupByDate } from '../../utils/anniversary.js';
 import { createKoreanMatcher } from '../../utils/hangul.js';
+import { tip } from '../../utils/tooltip.js';
 import { isUsingKeyboard } from '../../hooks/useFocusReturn.js';
 
 const PERSON_PARAMS = ['me', 'partner'];
@@ -113,14 +114,18 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
   // 카테고리 칩: 앱의 기본 카테고리 순서 그대로, 이 달(사람 필터 적용) 기록이 없는 카테고리만 숨겨요. 고른 카테고리는 기록이 없어도 남겨요.
   const chipRows = useMemo(() => {
     const totals = {};
+    const counts = {};
     (searching ? searchMatches : isPlanned ? monthPlanned : expenses.filter((expense) => expense.date.startsWith(month)))
       .filter((expense) => person === 'all' || expense.person === person)
-      .forEach((expense) => { totals[expense.category] = (totals[expense.category] || 0) + expense.amount; });
+      .forEach((expense) => { totals[expense.category] = (totals[expense.category] || 0) + expense.amount; counts[expense.category] = (counts[expense.category] || 0) + 1; });
     return categories
       .filter((item) => item.id in totals || item.id === category)
-      .map((item) => ({ ...item, amount: totals[item.id] || 0 }));
+      .map((item) => ({ ...item, amount: totals[item.id] || 0, count: counts[item.id] || 0 }));
   }, [expenses, allPlanned, isPlanned, month, person, category, searching, searchMatches]); // eslint-disable-line react-hooks/exhaustive-deps
   const chipTotal = chipRows.reduce((sum, item) => sum + item.amount, 0);
+  const chipCount = chipRows.reduce((sum, item) => sum + item.count, 0);
+  // 칩 금액은 만 원 단위로 줄여 보여주니, 정확한 금액과 건수는 툴팁으로(DESIGN.md 3.28)
+  const chipTip = (amount, rows) => tip(rows > 0 && `${formatCurrency(amount)}원 · ${rows}건`);
   // 칩을 고르면(지출 내역에서 보기로 골라진 채 열릴 때도) 칩 줄이 부드럽게 움직여 고른 칩을 가운데쯤 보여줘요(DESIGN.md 3.16).
   // 줄 끝에서는 더 못 가니 그만큼만. 모션 줄이기면 바로 옮겨요. PC 두 칸은 줄바꿈이라 스크롤할 게 없어요.
   const chipsRef = useRef(null);
@@ -162,6 +167,8 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
 
   // PC 왼쪽 달력: 카테고리·사람 필터를 따른 날짜별 합계와 기록한 사람
   const { dayTotals, dayPeople, dayHighlights } = useMemo(() => getDayTotals(expenses.filter(matchesFilter)), [expenses, category, person]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const dayRows = (date, planned) => (planned ? allPlanned : expenses).filter((expense) => expense.date === date && matchesFilter(expense));
 
   // 달력에서 날짜를 고르면 오른쪽 목록을 그날(없으면 그 전 가장 가까운 날)로 옮겨요.
   // 12/23 사용자: 달력 날짜를 두 번 누르면 그날로 정해진 지출 기록 창(기록할 수 있는 날만)
@@ -225,7 +232,7 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
           <h1>지출 내역</h1>
           <div className="page-header-end">
             {/* 검색 칸이 열려 있으면 돋보기는 자리만 남겨요(검색 칸을 열어도 월 이동이 움직이지 않게). */}
-            <button ref={searchToggleRef} type="button" className={`search-toggle${searchOpen ? ' is-hidden' : ''}`} aria-label="메모로 찾기" aria-hidden={searchOpen || undefined} tabIndex={searchOpen ? -1 : undefined} onClick={openSearch}>
+            <button ref={searchToggleRef} type="button" className={`search-toggle${searchOpen ? ' is-hidden' : ''}`} {...tip('메모 검색')} aria-label="메모로 찾기" aria-hidden={searchOpen || undefined} tabIndex={searchOpen ? -1 : undefined} onClick={openSearch}>
               <Icon name="search" size={22} strokeWidth={2} />
             </button>
             {/* 찾는 중엔 모든 달에서 찾으니 월 이동은 자리만 두고 감춰요(머리말 높이가 흔들리지 않게). */}
@@ -264,11 +271,11 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
         )}
 
         <section className="category-chips" aria-label="카테고리" ref={chipsRef}>
-          <button type="button" className={`category-chip${category === 'all' ? ' is-active' : ''}`} aria-pressed={category === 'all'} onClick={() => setCategory('all')}>
+          <button type="button" className={`category-chip${category === 'all' ? ' is-active' : ''}`} aria-pressed={category === 'all'} {...chipTip(chipTotal, chipCount)} onClick={() => setCategory('all')}>
             전체{chipTotal > 0 && <small>{formatWonApprox(chipTotal)}</small>}
           </button>
           {chipRows.map((item) => (
-            <button key={item.id} type="button" className={`category-chip${category === item.id ? ' is-active' : ''}`} aria-pressed={category === item.id} style={{ '--category-color': item.color }} onClick={() => pickCategory(item.id)}>
+            <button key={item.id} type="button" className={`category-chip${category === item.id ? ' is-active' : ''}`} aria-pressed={category === item.id} {...chipTip(item.amount, item.count)} style={{ '--category-color': item.color }} onClick={() => pickCategory(item.id)}>
               <i aria-hidden="true" />{item.label}{item.amount > 0 && <small>{formatWonApprox(item.amount)}</small>}
             </button>
           ))}
@@ -288,7 +295,7 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
 
         {!searching && (
         <section className="calendar-section expenses-calendar" aria-label="달력">
-          <MonthCalendar alwaysExpanded month={month} months={months} dateRange={dateRange} onMonthChange={changeMonth} dayTotals={dayTotals} dayPeople={dayPeople} dayHighlights={dayHighlights} plannedTotals={plannedTotals} dayAnniversaries={dayAnniversaries} selectedDate={selectedDate} onSelect={selectDate} onDoubleSelect={addExpenseOn} />
+          <MonthCalendar alwaysExpanded month={month} months={months} dateRange={dateRange} onMonthChange={changeMonth} dayTotals={dayTotals} dayPeople={dayPeople} dayHighlights={dayHighlights} plannedTotals={plannedTotals} dayAnniversaries={dayAnniversaries} dayRows={dayRows} selectedDate={selectedDate} onSelect={selectDate} onDoubleSelect={addExpenseOn} />
         </section>
         )}
         </div>

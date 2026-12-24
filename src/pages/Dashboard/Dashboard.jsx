@@ -226,6 +226,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
   const sorted = useMemo(() => [...stats.expenses].sort(byNewest), [stats]);
   // 날짜별 합계와 기록한 사람(달력 날짜 아래, 지출 목록 날짜 머리말). 달력은 달을 넘어 이어지므로 전체 기록으로 모아요.
   const { dayTotals, dayPeople, dayHighlights } = useMemo(() => getDayTotals(expenses), [expenses]);
+  const dayRows = (date, planned) => (planned ? allPlanned : expenses).filter((expense) => expense.date === date);
   // 날짜를 고르면 그날 지출 전부, 아니면 최근 5건. 날짜별로 묶고 합계는 그날 전체 지출이에요.
   const listed = selectedDate ? sorted.filter((expense) => expense.date === selectedDate) : sorted.slice(0, 5);
   const listedDays = groupExpensesByDate(listed);
@@ -385,7 +386,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
 
         <SortCard id="calendar" title="달력">
         <section className="calendar-section" aria-label={`${monthLabel} 달력`}>
-          <MonthCalendar alwaysExpanded={isSplit} month={month} months={months} dateRange={dateRange} onMonthChange={changeMonth} dayTotals={dayTotals} dayPeople={dayPeople} dayHighlights={dayHighlights} plannedTotals={plannedTotals} dayAnniversaries={dayAnniversaries} selectedDate={selectedDate} onSelect={setSelectedDate} />
+          <MonthCalendar alwaysExpanded={isSplit} month={month} months={months} dateRange={dateRange} onMonthChange={changeMonth} dayTotals={dayTotals} dayPeople={dayPeople} dayHighlights={dayHighlights} plannedTotals={plannedTotals} dayAnniversaries={dayAnniversaries} dayRows={dayRows} selectedDate={selectedDate} onSelect={setSelectedDate} />
         </section>
         </SortCard>
 

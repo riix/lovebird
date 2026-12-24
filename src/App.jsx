@@ -35,6 +35,7 @@ import LoadError from './pages/Onboarding/LoadError.jsx';
 import PageErrorBoundary from './components/common/PageErrorBoundary.jsx';
 import ExpenseDialog from './components/expense/ExpenseDialog.jsx';
 import Toast from './components/common/Toast.jsx';
+import TooltipLayer from './components/common/TooltipLayer.jsx';
 import { isSupabaseConfigured } from './lib/supabase.js';
 import { deleteMyAccount, getSession, onAuthStateChange, signOut } from './services/auth.js';
 import { getMyHouseholdContext, listUnseenDepartures, markDeparturesSeen } from './services/household.js';
@@ -597,6 +598,7 @@ const App = () => {
         />
       )}
       <Toast message={toast} />
+      <TooltipLayer />
     </>
   );
 };

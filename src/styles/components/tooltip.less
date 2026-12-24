@@ -1,0 +1,10 @@
+// PC 툴팁(DESIGN.md 3.28): 검은 바탕 흰 글자. 마우스를 막지 않아 옆 칸으로 바로 옮겨 갈 수 있어요.
+.tooltip { position: fixed; top: 0; left: 0; z-index: 60; width: max-content; max-width: min(var(--tooltip-max-width), calc(100vw - var(--space-4))); padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--color-text-strong); box-shadow: var(--shadow-float); color: var(--color-on-strong); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); line-height: var(--leading-normal); overflow-wrap: anywhere; pointer-events: none; word-break: keep-all; .tnum(); animation: motion-fade-in .12s ease-out both;
+  p { margin: 0; }
+  .tooltip-row { display: flex; justify-content: space-between; gap: var(--space-4);
+    span { .ellipsis(); min-width: 0; }
+    b { flex: 0 0 auto; font-weight: var(--font-weight-semibold); }
+  }
+}
+// 툴팁이 있는 숫자·막대(누르는 버튼이 아닌 곳)
+.has-tip { border-radius: var(--radius-xs); cursor: help; &:focus-visible { .focus-ring(); } }
