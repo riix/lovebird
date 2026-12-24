@@ -36,6 +36,8 @@
 .sheet-backdrop { position: fixed; inset: 0; z-index: 25; display: flex; align-items: flex-end; justify-content: center; }
 .sheet-scrim { position: absolute; inset: 0; background: var(--color-overlay); backdrop-filter: var(--material-scrim-blur); -webkit-backdrop-filter: var(--material-scrim-blur); }
 .month-sheet { position: relative; display: flex; width: min(100%, var(--sheet-width)); height: 80vh; height: min(80dvh, calc(100% - var(--space-6))); flex-direction: column; padding: var(--space-2) var(--space-6) calc(var(--space-4) + env(safe-area-inset-bottom)); border-radius: var(--radius-xl) var(--radius-xl) 0 0; background: var(--color-surface); box-shadow: var(--shadow-sheet); touch-action: none; user-select: none; -webkit-user-select: none; }
+// 휴대폰은 시트 윗선을 첫 카드 시작점에 맞춰요(12/24 사용자). 눕힌 휴대폰은 80% 그대로, 키보드가 올라오면 보이는 영역 안에.
+@media @mobile and (orientation: portrait) { @supports (height: 1dvh) { .month-sheet { height: min(calc(100dvh - var(--first-card-top)), calc(100% - var(--space-6) - env(safe-area-inset-top))); } } }
 @media @tablet-up { .month-sheet { height: 90vh; height: min(90dvh, calc(100% - var(--space-6))); } } // 노트북·패드는 더 높게(12/24 사용자)
 .sheet-grabber { display: block; flex: 0 0 auto; width: var(--sheet-grabber-width); height: var(--sheet-grabber-height); margin: 0 auto var(--space-4); border-radius: var(--radius-full); background: var(--color-grabber); }
 .sheet-backdrop.is-reduced { .sheet-scrim, .month-sheet { animation: motion-fade-in .2s ease-out both; } &.is-closing { .sheet-scrim, .month-sheet { animation: motion-fade-out .2s ease-in both; } } }
