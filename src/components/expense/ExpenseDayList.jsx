@@ -10,6 +10,8 @@ import { addDays } from '../../utils/anniversary.js';
 import { collapseOut, flashHighlight, prefersReducedMotion } from '../../utils/motion.js';
 import { tip, tipWhenCut } from '../../utils/tooltip.js';
 import { isUsingKeyboard } from '../../hooks/useFocusReturn.js';
+import useHoldToCopy from '../../hooks/useHoldToCopy.js';
+import copyText from '../../utils/copyText.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const toUtc = (date) => Date.parse(`${date}T00:00:00Z`);
@@ -34,6 +36,9 @@ const getGapLabel = (dateA, dateB) => {
   const range = first === last ? formatMonthDay(first) : `${formatMonthDay(first)} ~ ${formatMonthDay(last)}`;
   return `${range} 지출 내역 없음`;
 };
+
+// 꾹 눌러 복사하는 한 줄: '12/24 외식 65,830원'. 메모가 없으면 카테고리 이름, 아직 안 나간 고정 지출은 '(나갈 예정)'을 붙여요.
+const getCopyLine = (expense) => `${formatMonthDay(toUtc(expense.date))} ${expense.merchant || getCategory(expense.category).label} ${formatCurrency(expense.amount)}원${expense.planned ? ' (나갈 예정)' : ''}`;
 
 // 고정 지출 표시: 메모 옆 작은 ↻. 누르면 '매달 5일 반복 중 · 끄기' 말풍선(부부 둘 다 끌 수 있어요).
 const RecurringMark = ({ recurring, label, onStop }) => {
@@ -77,10 +82,13 @@ const RecurringMark = ({ recurring, label, onStop }) => {
 // highlightId: 방금 기록한 지출 id. 목록에 있으면 그 자리로 스크롤하고 옅은 초록으로 잠깐 빛나요(키보드로 쓰는 중이면 포커스도).
 // selectedDate: 달력에서 고른 날. 그날 머리말을 초록 알약으로 감싸고, flat이면 그날 지출의 날짜 글자를 초록으로 써요(지출 내역).
 // onOpenCategory(카테고리 id, 'YYYY-MM'): 있으면 왼쪽 카테고리 아이콘이 버튼이 되어 그 지출이 있는 달의 카테고리 상세 시트를 열어요.
-const ExpenseDayList = ({ days, dayTotals = {}, dayNotes = {}, showGaps = false, flat = false, highlightId = null, selectedDate = null, onEditExpense, onDeleteExpense, onStopRecurring, onOpenCategory }) => {
+// onNotify(문구): 있으면 휴대폰에서 줄을 꾹 눌렀다 뗄 때 한 줄로 복사하고 알려요(DESIGN.md 3.30).
+const ExpenseDayList = ({ days, dayTotals = {}, dayNotes = {}, showGaps = false, flat = false, highlightId = null, selectedDate = null, onEditExpense, onDeleteExpense, onStopRecurring, onOpenCategory, onNotify }) => {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [stopTarget, setStopTarget] = useState(null); // 다음 달 예정 항목의 '반복 끄기'
+  const holdToCopy = useHoldToCopy(Boolean(onNotify));
+  const copyRow = async (expense) => onNotify(await copyText(getCopyLine(expense)) ? '복사했어요.' : '복사하지 못했어요. 다시 해 주세요.');
   const rowNodes = useRef(new Map());
   const rowRef = (id) => (node) => { if (node) rowNodes.current.set(id, node); else rowNodes.current.delete(id); };
 
@@ -133,7 +141,7 @@ const ExpenseDayList = ({ days, dayTotals = {}, dayNotes = {}, showGaps = false,
     const item = getCategory(expense.category);
     const hasMemo = expense.merchant && expense.merchant !== item.label;
     return (
-      <article className={`history-row${expense.person === 'partner' ? ' is-partner' : expense.person === 'gone' ? ' is-gone' : ''}${expense.planned ? ' is-planned' : ''}`} key={expense.id} ref={rowRef(expense.id)} tabIndex={expense.id === highlightId ? -1 : undefined} data-reveal>
+      <article className={`history-row${expense.person === 'partner' ? ' is-partner' : expense.person === 'gone' ? ' is-gone' : ''}${expense.planned ? ' is-planned' : ''}`} key={expense.id} ref={rowRef(expense.id)} tabIndex={expense.id === highlightId ? -1 : undefined} data-reveal {...holdToCopy(() => copyRow(expense))}>
         {onOpenCategory
           ? <button type="button" className="category-mark" style={{ '--category-color': item.color }} {...tip(`${item.label} 자세히 보기`)} aria-label={`${item.label} 자세히 보기`} aria-haspopup="dialog" onClick={() => onOpenCategory(item.id, expense.date.slice(0, 7))}><CategoryIcon name={item.icon} size={19} /></button>
           : <span className="category-mark" style={{ '--category-color': item.color }}><CategoryIcon name={item.icon} size={19} /></span>}

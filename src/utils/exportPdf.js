@@ -1,8 +1,6 @@
 import regularUrl from '../assets/pdf/InkoPdf-Regular.ttf?url';
 import semiboldUrl from '../assets/pdf/InkoPdf-SemiBold.ttf?url';
-import { getCategory } from '../constants/categories.js';
-import { formatWon } from './currency.js';
-import { formatDay } from './month.js';
+import { buildListRows } from './listRows.js';
 
 // 지출 목록 PDF(DESIGN.md 3.29). 기기 안에서 만들어요. jspdf와 글꼴은 버튼을 누를 때만 받아요.
 // 단위는 pt(A4 세로 595 × 842).
@@ -34,25 +32,6 @@ const getColumns = (flat, wideDate) => {
     return placed;
   });
 };
-
-// 화면 목록([[날짜, 지출들], ...])을 표의 줄로 바꿔요. 날짜와 하루 합계는 그날 첫 줄에만 보여요.
-const buildRows = (days, { flat, wideDate }) => days.flatMap(([, rows]) => {
-  // 하루 합계는 화면과 같아요: 나갈 예정은 빼고, 나갈 예정만 있는 날은 그 합계
-  const plannedOnly = rows.every((expense) => expense.planned);
-  const dayTotal = rows.reduce((sum, expense) => sum + (plannedOnly || !expense.planned ? expense.amount : 0), 0);
-  return rows.map((expense, index) => ({
-    date: `${wideDate ? `${expense.date.slice(0, 4)}. ` : ''}${formatDay(expense.date)}`,
-    startsDay: flat || index === 0,
-    memo: expense.merchant,
-    category: getCategory(expense.category).label,
-    name: expense.name,
-    amount: formatWon(expense.amount),
-    dayTotal: !flat && index === 0 ? formatWon(dayTotal) : '',
-    dayPlanned: plannedOnly,
-    planned: Boolean(expense.planned),
-    highlighted: Boolean(expense.highlighted),
-  }));
-});
 
 const loadFont = async (url) => {
   const response = await fetch(url);
@@ -184,7 +163,7 @@ export const createListPdf = async ({ days, title, summary, conditions = '', not
   const writer = createWriter(doc);
   const columns = getColumns(flat, wideDate);
   const column = Object.fromEntries(columns.map((item) => [item.key, item]));
-  const rows = buildRows(days, { flat, wideDate }).map((row) => ({ ...row, memo: cleanText(row.memo), name: cleanText(row.name) }));
+  const rows = buildListRows(days, { flat, wideDate }).map((row) => ({ ...row, memo: cleanText(row.memo), name: cleanText(row.name) }));
 
   // 그림으로 그릴 글자가 있으면 그 글자의 웹 글꼴부터 받아 둬요(안 받아져도 기기 글꼴로 그려요).
   const missing = [...new Set(splitGraphemes([title, conditions, ...rows.flatMap((row) => [row.memo, row.name])].map(cleanText).join(' ')))].filter((item) => !writer.covers(item));

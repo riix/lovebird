@@ -398,7 +398,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
             </div>
             <p className="planned-note">{plannedExpenses.length ? '지난 금액 기준이라 달라질 수 있어요' : '나갈 고정 지출이 없어요'}</p>
             <div className="recent-days" key="planned" ref={recentRef}>
-              <ExpenseDayList days={Object.entries(plannedDays)} dayNotes={dayAnniversaries} onEditExpense={onEditExpense} onStopRecurring={onStopRecurring} />
+              <ExpenseDayList days={Object.entries(plannedDays)} dayNotes={dayAnniversaries} onEditExpense={onEditExpense} onStopRecurring={onStopRecurring} onNotify={notify} />
             </div>
           </section>
         ) : (
@@ -409,7 +409,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
           </div>
           {/* 날짜를 바꾸면 목록을 새로 그려 항목이 다시 차례로 떠오르게 해요. */}
           <div className="recent-days" key={selectedDate || 'recent'} ref={recentRef}>
-            <ExpenseDayList highlightId={highlightId} days={Object.entries(listedDays)} dayTotals={dayTotals} dayNotes={dayAnniversaries} onEditExpense={onEditExpense} onDeleteExpense={onDeleteExpense} onStopRecurring={onStopRecurring} onOpenCategory={(id, rowMonth) => setOpenCategory({ id, month: rowMonth })} />
+            <ExpenseDayList highlightId={highlightId} days={Object.entries(listedDays)} dayTotals={dayTotals} dayNotes={dayAnniversaries} onEditExpense={onEditExpense} onDeleteExpense={onDeleteExpense} onStopRecurring={onStopRecurring} onOpenCategory={(id, rowMonth) => setOpenCategory({ id, month: rowMonth })} onNotify={notify} />
             {!listed.length && (selectedDate ? (
               <div className="dashboard-empty" data-reveal>
                 <p>{selectedLabel} ({formatWeekday(selectedDate).slice(0, 1)}) 에는 지출이 없어요</p>

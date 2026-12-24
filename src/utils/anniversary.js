@@ -23,6 +23,7 @@ export const HOLIDAYS = [
   { id: 'holiday-teachers', name: '스승의 날', kind: 'holiday', month: 5, day: 15, isLunar: false },
   { id: 'holiday-spouses', name: '부부의 날', kind: 'holiday-couple', month: 5, day: 21, isLunar: false },
   { id: 'holiday-chuseok', name: '추석', kind: 'holiday-lunar', month: 8, day: 15, isLunar: true },
+  { id: 'holiday-halloween', name: '핼러윈', kind: 'holiday', month: 10, day: 31, isLunar: false },
   { id: 'holiday-pepero', name: '빼빼로데이', kind: 'holiday-couple', month: 11, day: 11, isLunar: false },
   { id: 'holiday-christmas', name: '크리스마스', kind: 'holiday', month: 12, day: 25, isLunar: false },
 ];
@@ -71,6 +72,8 @@ const solarDate = (year, month, day) => {
 export const formatAnniversaryDate = ({ startYear, month, day, isLunar }) => `${isLunar ? '음력 ' : ''}${startYear ? `${startYear}년 ` : ''}${month}월 ${day}일`;
 // 'YYYY-MM-DD' → '4월 2일'
 export const formatMonthDay = (date) => `${Number(date.slice(5, 7))}월 ${Number(date.slice(8, 10))}일`;
+// 'YYYY-MM-DD' → '4/2'
+export const formatSlashDay = (date) => `${Number(date.slice(5, 7))}/${Number(date.slice(8, 10))}`;
 export const formatLunarShort = ({ month, day }) => `음 ${month}.${day}`;
 
 // from~to(YYYY-MM-DD, 포함) 사이에 돌아오는 가족 기념일과 매년 챙기는 날(holiday: true). 날짜순, 같은 날이면 가족 기념일 먼저.
