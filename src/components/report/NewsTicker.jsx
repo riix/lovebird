@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import Icon from '../layout/Icon.jsx';
 import { prefersReducedMotion } from '../../utils/motion.js';
 import { isUsingKeyboard } from '../../hooks/useFocusReturn.js';
-import useTickerAuto from '../../hooks/useTickerAuto.js';
 
 const TICKER_MS = 3200;
 const LINES_KEY = 'inko.tickerLines';
@@ -20,12 +19,11 @@ const NewsTicker = ({ lines, count: picked, label, onOpen }) => {
   const count = lines.length > 1 ? picked : 1; // 문구가 하나뿐이면 3줄씩이어도 1줄씩 모습(긴 문구가 잘리지 않고 두 줄까지)
   const [step, setStep] = useState(0);
   const [reduceMotion] = useState(prefersReducedMotion);
-  // 마우스를 올리거나 키보드 포커스가 있는 동안은 잠깐 멈추고, 시트에서 '자동으로 넘기기'를 끄면 앞의 줄만 보여요.
-  const [auto] = useTickerAuto();
+  // 마우스를 올리거나 키보드 포커스가 있는 동안은 잠깐 멈춰요.
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const paused = hovered || focused;
-  const rolls = auto && !reduceMotion && lines.length > count;
+  const rolls = !reduceMotion && lines.length > count;
   useEffect(() => setStep(0), [lines.length, count, rolls]);
   useEffect(() => {
     if (!rolls || paused) return undefined;
