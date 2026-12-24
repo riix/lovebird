@@ -46,7 +46,7 @@ const NewsSheet = ({ title, lines, count, onCountChange, off, onOffChange, isCou
             {groups.map((group) => (
               <section key={group.title} className="news-group">
                 <h3>{group.title}</h3>
-                <ul className={picking ? `news-chips${examples ? ' is-examples' : ''}` : undefined}>
+                <ul className={picking ? 'news-chips' : undefined}>
                   {group.items.map(({ key, name, example }) => (picking ? (
                     <li key={key}>
                       <button type="button" className={`news-chip${off.includes(key) ? '' : ' is-on'}`} aria-pressed={!off.includes(key)} onClick={() => toggle(key)}>
