@@ -37,6 +37,8 @@
   &.is-error { color: var(--color-danger); font-size: var(--font-size-xl); animation: calc-shake .42s cubic-bezier(.36, .07, .19, .97) both; }
 }
 .calc-result .rolling-number { font-size: inherit; }
+// 가장 긴 숫자(-999,999,999.99)도 말줄임표로 잘리지 않게
+@media (max-width: 359px) { .calc-result { font-size: var(--font-size-2xl); } }
 .calc-pop { display: inline-block; transform-origin: right center; animation: calc-pop .42s cubic-bezier(.3, 1.6, .5, 1) both; }
 @keyframes calc-pop { 40% { transform: scale(1.07); } }
 @keyframes calc-shake { 15%, 85% { transform: translateX(-2px); } 30%, 70% { transform: translateX(5px); } 45% { transform: translateX(-7px); } 60% { transform: translateX(7px); } }
