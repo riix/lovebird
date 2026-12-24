@@ -31,6 +31,7 @@ const BudgetSheet = ({ month, budget, reference, members = [], onClose, onSave }
   const [error, setError] = useState('');
   const [confirmRemove, setConfirmRemove] = useState(false);
   const closeRef = useRef(null);
+  const amountRef = useRef(null);
 
   const save = async (value) => {
     setSaving(true);
@@ -47,8 +48,8 @@ const BudgetSheet = ({ month, budget, reference, members = [], onClose, onSave }
   const submit = (event) => {
     event.preventDefault();
     if (!changed) { closeRef.current?.(); return; }
-    if (amountError) { setError(amountError); return; }
-    if (total > MAX_AMOUNT) { setError(`합계가 ${formatAmountField(MAX_AMOUNT)}원까지예요.`); return; }
+    if (amountError) { amountRef.current.warn(amountError); return; }
+    if (total > MAX_AMOUNT) { amountRef.current.warn(`합계가 ${formatAmountField(MAX_AMOUNT)}원까지예요.`); return; }
     // 내 칸을 비워 예산이 아예 없어지면 한 번 물어봐요.
     if (!myValue && !othersTotal && budget) { setConfirmRemove(true); return; }
     save(myValue || null);
@@ -68,6 +69,7 @@ const BudgetSheet = ({ month, budget, reference, members = [], onClose, onSave }
               {mine && (
                 <div className="budget-member is-me">
                   <AmountField
+                    ref={amountRef}
                     id="budget-amount"
                     label={<><i aria-hidden="true" />{mine.name}</>}
                     value={amount}
