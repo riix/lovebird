@@ -8,7 +8,7 @@ import { friendlyMessage } from '../../utils/errors.js';
 const isPc = () => Boolean(window.matchMedia?.('(hover: hover) and (pointer: fine)').matches);
 const canShareFiles = () => canShareFile(new File([''], 'list.pdf', { type: 'application/pdf' }));
 
-// 지출 내역 목록 위 'PDF' 버튼(DESIGN.md 3.29). 지금 보고 있는 목록 그대로 PDF 파일을 만들어요.
+// 지출 내역 목록 위 'PDF 내려받기' 버튼(DESIGN.md 3.29). 지금 보고 있는 목록 그대로 PDF 파일을 만들어요.
 // PC는 바로 내려받고, 휴대폰은 시트에서 보내거나 저장해요(파일을 다 만든 뒤 눌러야 공유 창이 열려서 한 번 더 눌러요).
 // getList: 누른 순간의 목록({ list, summary, fileName })을 돌려주는 함수
 const ListPdfButton = ({ getList, onNotify }) => {
@@ -41,15 +41,15 @@ const ListPdfButton = ({ getList, onNotify }) => {
 
   return (
     <>
-      <button type="button" className="list-pdf" aria-label="이 목록을 PDF로 받기" aria-busy={working || undefined} disabled={working} onClick={make}>
-        <Icon name="download" size={16} strokeWidth={2} />{working ? '만드는 중…' : 'PDF'}
+      <button type="button" className="list-pdf" aria-label="PDF 내려받기" aria-busy={working || undefined} disabled={working} onClick={make}>
+        <Icon name="download" size={16} strokeWidth={2} />{working ? '만드는 중…' : <span>PDF<span className="list-pdf-more"> 내려받기</span></span>}
       </button>
       {sheet && (
         <BottomSheet className="export-sheet" labelledBy="list-pdf-title" onClose={closeSheet}>
           {(close) => (
             <>
               <div className="sheet-heading">
-                <h2 id="list-pdf-title">PDF로 받기</h2>
+                <h2 id="list-pdf-title">PDF 내려받기</h2>
                 <button type="button" className="sheet-close" onClick={() => close()} aria-label="닫기"><Icon name="close" size={18} strokeWidth={2.2} /></button>
               </div>
               <div className="month-sheet-body export-sheet-body">

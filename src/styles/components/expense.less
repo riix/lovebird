@@ -78,6 +78,7 @@ mark { .highlighter(); padding: 0 var(--space-hair); }
 .list-pdf { position: relative; display: inline-flex; align-items: center; gap: var(--space-1); padding: var(--space-1) var(--space-2); margin-left: calc(-1 * var(--space-2)); border: 0; border-radius: var(--radius-full); background: transparent; color: var(--color-text-muted); cursor: pointer; font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); white-space: nowrap;
   @media (hover: hover) { &:hover:not(:disabled) { background: var(--color-surface-muted); color: var(--color-text-strong); } }
   &:disabled { cursor: default; }
+  @media (max-width: 359px) { .list-pdf-more { display: none; } } // 좁은 휴대폰(320px)은 정렬 탭과 한 줄에 들어가게 'PDF'만
   &::after { position: absolute; inset: -10px 0; content: ''; } // 누르는 칸은 높이 44px
 }
 
