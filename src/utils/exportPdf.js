@@ -151,7 +151,7 @@ const createWriter = (doc) => {
 
 // 목록 → PDF 파일.
 // days: 화면에 보이는 순서 그대로의 [[날짜, 지출들], ...]. title·summary: 맨 위 왼쪽·오른쪽 글자. conditions: 제목 아래 작은 글자(고른 조건).
-// flat: 금액순(날짜 묶음 없음). newestFirst: 최신순. wideDate: 날짜에 연도까지(여러 달을 찾은 결과). note: 표 아래 안내.
+// flat: 고액순(날짜 묶음 없음). newestFirst: 최신순. wideDate: 날짜에 연도까지(여러 달을 찾은 결과). note: 표 아래 안내.
 export const createListPdf = async ({ days, title, summary, conditions = '', note = '', flat = false, newestFirst = false, wideDate = false }, fileName) => {
   const [{ jsPDF }, regular, semibold] = await Promise.all([import('jspdf'), loadFont(regularUrl), loadFont(semiboldUrl)]);
   const doc = new jsPDF({ unit: 'pt', format: 'a4', compress: true, putOnlyUsedFonts: true });

@@ -150,7 +150,7 @@ const ExpenseDayList = ({ days, dayTotals = {}, dayNotes = {}, showGaps = false,
     return () => cancelAnimationFrame(frame);
   }, [highlightId]);
 
-  // 한 줄. withDate(금액순처럼 날짜 묶음이 없을 때)면 시간 자리에 날짜('12. 10(수)')를 보여요.
+  // 한 줄. withDate(고액순처럼 날짜 묶음이 없을 때)면 시간 자리에 날짜('12. 10(수)')를 보여요.
   const renderRow = (expense, withDate = false) => {
     const item = getCategory(expense.category);
     const hasMemo = expense.merchant && expense.merchant !== item.label;
