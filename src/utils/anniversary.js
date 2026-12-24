@@ -152,33 +152,3 @@ export const formatDaysTogether = ({ anniversary, kind }, today) => {
   const start = kind === 'wedding' && anniversary ? getStartDate(anniversary) : null;
   return start && start <= today ? `함께한 지 ${(daysBetween(start, today) + 1).toLocaleString('ko-KR')}일` : null;
 };
-
-// 지출을 기념일과 연결하면(expense.anniversaryId) 그 지출 날짜에 가장 가까운 해의 기념일로 묶어요.
-// 돌려주는 값: { [`${id}|${date}`]: 합계 }. '이번에 N원 / 작년엔 N원'에 써요.
-export const getLinkedSpending = (expenses, anniversaries) => {
-  const byId = Object.fromEntries(anniversaries.map((item) => [item.id, item]));
-  const totals = {};
-  expenses.forEach((expense) => {
-    const item = expense.anniversaryId && byId[expense.anniversaryId];
-    if (!item) return;
-    const near = getOccurrences([item], addDays(expense.date, -200), addDays(expense.date, 200), { holidays: false });
-    if (!near.length) return;
-    const nearest = near.reduce((best, occurrence) => (
-      Math.abs(daysBetween(expense.date, occurrence.date)) < Math.abs(daysBetween(expense.date, best.date)) ? occurrence : best
-    ));
-    const key = `${item.id}|${nearest.date}`;
-    totals[key] = (totals[key] || 0) + expense.amount;
-  });
-  return totals;
-};
-
-// 한 해 전 같은 기념일 날짜(없으면 null)
-export const getPreviousOccurrence = (occurrence) => {
-  if (occurrence.holiday || !occurrence.anniversary) return null;
-  const previous = getOccurrences([occurrence.anniversary], addDays(occurrence.date, -400), addDays(occurrence.date, -1), { holidays: false });
-  return previous[previous.length - 1] || null;
-};
-
-// 지출 기록 창 제안: 고른 날짜가 기념일 7일 전 ~ 당일이면 그 기념일(가까운 순).
-export const SUGGEST_DAYS_BEFORE = 7;
-export const getNearbyOccurrences = (anniversaries, date, options) => getOccurrences(anniversaries, date, addDays(date, SUGGEST_DAYS_BEFORE), options);

@@ -32,7 +32,7 @@ import { readCardLayout, saveCardLayout } from '../../utils/screenOrder.js';
 import AnniversaryStrip from '../../components/anniversary/AnniversaryStrip.jsx';
 import AnniversaryNames from '../../components/anniversary/AnniversaryNames.jsx';
 import AnniversarySheet from '../../components/anniversary/AnniversarySheet.jsx';
-import { addDays, getLinkedSpending, getMonthOccurrences, getOccurrences, groupByDate } from '../../utils/anniversary.js';
+import { addDays, getMonthOccurrences, getOccurrences, groupByDate } from '../../utils/anniversary.js';
 
 // 총액 아래 다음 고정 지출 한 줄: '3일 뒤 관리비 414,370원이 나가요 · 남은 2건 ›'. 누르면 이번 달 고정 지출 시트.
 const NextFixed = ({ next, count, onOpen }) => (
@@ -225,7 +225,6 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
     ? getOccurrences(anniversaries, today, addDays(today, SHEET_DAYS), holidayOption)
     : monthOccurrences), [anniversaries, isCurrentMonth, today, monthOccurrences, holidayOption]);
   const monthExpected = monthOccurrences.reduce((sum, item) => sum + (item.date >= today ? item.expectedAmount || 0 : 0), 0);
-  const spending = useMemo(() => getLinkedSpending(expenses, anniversaries), [expenses, anniversaries]);
   // 달력은 앞뒤 달로 넘어가니 앞뒤 1년치를 모아요.
   const dayAnniversaries = useMemo(() => groupByDate(getOccurrences(anniversaries, addDays(`${month}-01`, -400), addDays(`${month}-01`, 400), holidayOption)), [anniversaries, month, holidayOption]);
   // 다음 달 미리 보기: 쓴 돈과 섞이지 않게 '나갈 예정' 고정 지출만 보여줘요(뉴스티커·오도미터·각자 칸·어디에 썼을까요 숨김).
@@ -322,7 +321,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
         </SortCard>
 
         <SortCard id="anniversary" title="기념일">
-        <AnniversaryStrip occurrences={stripOccurrences} today={today} spending={spending} isEmpty={isCurrentMonth && !anniversaries.length} onOpen={() => setAnniversaryOpen(true)} />
+        <AnniversaryStrip occurrences={stripOccurrences} today={today} isEmpty={isCurrentMonth && !anniversaries.length} onOpen={() => setAnniversaryOpen(true)} />
         </SortCard>
 
         <SortCard id="calendar" title="달력">
@@ -394,7 +393,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
       </CardSorter>
       {monthTab && <MonthSheet report={report} people={budgetPeople} cards={spendCards} initialTab={monthTab} expenses={expenses} plannedExpenses={allPlanned} onEditBudget={() => setBudgetEditOpen(true)} onClose={() => setMonthTab(null)} />}
       {openCategory && <CategorySheet categoryId={openCategory.id} month={openCategory.month} expenses={expenses} onClose={() => setOpenCategory(null)} />}
-      {anniversaryOpen && <AnniversarySheet title={isCurrentMonth ? '다가오는 기념일' : `${Number(month.slice(5))}월 기념일`} occurrences={sheetOccurrences} today={today} spending={spending} onClose={() => setAnniversaryOpen(false)} />}
+      {anniversaryOpen && <AnniversarySheet title={isCurrentMonth ? '다가오는 기념일' : `${Number(month.slice(5))}월 기념일`} occurrences={sheetOccurrences} today={today} onClose={() => setAnniversaryOpen(false)} />}
       {newsOpen && <NewsSheet title={newsTitle} lines={newsLines} count={tickerLines} onCountChange={changeTickerLines} off={newsOff} onOffChange={changeNewsOff} isCouple={Boolean(partner)} notify={notify} onClose={() => setNewsOpen(false)} />}
       {fixedOpen && <FixedExpenseSheet month={getCurrentMonth()} done={fixedDone} upcoming={remaining} onClose={() => setFixedOpen(false)} />}
       {budgetEditOpen && (
