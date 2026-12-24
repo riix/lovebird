@@ -108,7 +108,7 @@ const PasteExpenses = ({ reason, onBack, initialText, read, onTextChange, onPast
       </div>
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="expense-sheet-actions">
-        <button className="button-primary" type="button" disabled={saving || !chosen.length} onClick={save}>{saving ? '저장 중…' : chosen.length ? `${chosen.length}건 기록하기` : '기록하기'}</button>
+        <button className="button-primary" type="button" disabled={saving || !chosen.length} onClick={save}>{saving ? '저장 중…' : chosen.length ? `${chosen.length}건 추가하기` : '추가하기'}</button>
       </div>
     </div>
   );

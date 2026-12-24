@@ -224,7 +224,7 @@ const Split = ({ household, me, partner, onRecordAmount }) => {
                 <button type="button" className="button-secondary" onClick={copy}><Icon name={copied ? 'check' : 'copy'} size={16} strokeWidth={2.2} />{copied ? '복사했어요' : '카톡 문구 복사'}</button>
                 <button type="button" className="calc-record" disabled={!canRecord} onClick={() => { if (!warnAmount()) onRecordAmount(ourShare, memo); }}>
                   <Icon name="plus" size={18} strokeWidth={2.2} />
-                  {`${ourLabel} ${won(ourShare)} 지출로 기록하기`}
+                  {`${ourLabel} ${won(ourShare)} 지출로 추가하기`}
                 </button>
               </div>
             </section>
