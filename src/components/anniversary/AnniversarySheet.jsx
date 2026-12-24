@@ -4,22 +4,20 @@ import Icon from '../layout/Icon.jsx';
 import BottomSheet from '../common/BottomSheet.jsx';
 import AnniversaryMark from './AnniversaryMark.jsx';
 import { formatCurrency } from '../../utils/currency.js';
-import { formatCount, formatDday, formatLunarShort } from '../../utils/anniversary.js';
-import { formatDay } from '../../utils/month.js';
+import { formatCount, formatDday, formatOccurrenceDate } from '../../utils/anniversary.js';
 
 // 'D-12' 강조 표시: 가족 기념일은 보라, 매년 챙기는 날은 빨강.
 export const Dday = ({ occurrence, today }) => (
   <em className={`anniversary-dday${occurrence.holiday ? ' is-holiday' : ''}`}>{formatDday(occurrence.date, today)}</em>
 );
 
-// 이름 아래 줄: '70번째 생신 · D-3 · 12. 20(일) · 음 11.3'(기념일 시트·설정 목록).
+// 이름 아래 줄: '12 / 20 (음력 11/3) · D-3 · 70번째 생신'(대시보드 줄·기념일 시트·설정 목록).
 // 몇 번째인지는 연도를 적은 생일·제사만. 좁으면 ' · ' 사이에서만 줄을 바꿔요.
 export const AnniversaryMeta = ({ occurrence, today }) => {
   const meta = [
-    formatCount(occurrence),
+    formatOccurrenceDate(occurrence),
     occurrence.date >= today && <Dday occurrence={occurrence} today={today} />,
-    formatDay(occurrence.date),
-    occurrence.isLunar && !occurrence.holiday && formatLunarShort(occurrence),
+    formatCount(occurrence),
   ].filter(Boolean);
   return <span className="anniversary-meta">{meta.map((part, index) => <Fragment key={index}><span>{part}{index < meta.length - 1 && ' ·'}</span> </Fragment>)}</span>;
 };

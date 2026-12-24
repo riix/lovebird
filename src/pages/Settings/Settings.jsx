@@ -41,7 +41,7 @@ const AnniversarySection = ({ anniversaries, onSave, onDelete }) => {
                 {/* 등록한 연도와 날짜는 눌러서 여는 수정 창에서 봐요. */}
                 {next && <AnniversaryMeta occurrence={next} today={today} />}
               </span>
-              {item.expectedAmount > 0 && <small>예상 {formatWonApprox(item.expectedAmount)}</small>}
+              {item.expectedAmount > 0 && <small>예상 <span>{formatWonApprox(item.expectedAmount)}</span></small>}
               <span className="sr-only">수정</span>
               <Icon name="chevronRight" size={16} strokeWidth={2.2} />
             </button>
