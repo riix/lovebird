@@ -62,7 +62,7 @@
     th, td { padding-bottom: 0; border: 0; white-space: nowrap; }
     .report-total th, .report-total td { padding-top: var(--space-2); border: 0; font-size: inherit; }
   }
-  + .report-commentary { margin-top: var(--space-3); font-size: var(--font-size-sm); }
+  + .report-commentary { margin-top: var(--space-3); padding-left: var(--calc-indent); font-size: var(--font-size-sm); b { white-space: nowrap; } } // 지출 목록 제목과 같은 들여쓰기 선(12/25 사용자)
 }
 // 계산표의 '남은 고정 지출 ›': 누르면 남은 고정 지출 시트
 .calc-link { .hit-area(-4px 0); display: inline-flex; align-items: center; gap: var(--space-hair); padding: 0; border: 0; background: none; color: inherit; cursor: pointer; font: inherit; text-align: left; white-space: nowrap; svg { color: var(--color-text-muted); } }
