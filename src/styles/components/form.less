@@ -120,7 +120,7 @@ input[type='date'].text-input { position: relative;
 }
 @media (prefers-reduced-motion: reduce) { .repeat-toggle i, .repeat-toggle i::after { transition: none; } }
 
-// 지출 기록 창(공용 아래 시트): 위 제목·✕, 가운데 입력 칸 스크롤, 아래 '기록하기'는 늘 보여요.
+// 지출 기록 창(공용 아래 시트): 위 제목·✕, 가운데 입력 칸 스크롤, 아래 '추가하기'는 늘 보여요.
 .month-sheet.expense-sheet {
   input, textarea { user-select: text; -webkit-user-select: text; } // 시트는 끌기 때문에 글자 선택을 꺼 둬요: 입력 칸은 다시 켜야 iOS에서 입력돼요.
   .month-sheet-body > .field-label:first-child { margin-top: 0; }
@@ -134,7 +134,7 @@ input[type='date'].text-input { position: relative;
 @media @split-up { .expense-sheet.is-wide {
   .expense-form .month-sheet-body { grid-template-columns: minmax(0, 1fr) var(--sheet-side-width); } // 오른쪽 칸은 좁게(12/25 사용자)
   .paste-filled { grid-column: 1 / -1; }
-  // 기록하기(12/25 사용자): 두 칸 아래 가운데, 한 칸 너비
+  // 추가하기(12/25 사용자): 두 칸 아래 가운데, 한 칸 너비
   .form-error, .expense-sheet-actions { grid-column: 1 / -1; text-align: center; }
   .expense-sheet-actions .button-primary { width: calc((100% - var(--space-8)) / 2); }
   .memo-heading { min-height: var(--control-height-sm); align-items: center; margin-top: 0; }
@@ -145,7 +145,7 @@ input[type='date'].text-input { position: relative;
   .paste-note { margin-top: 0; }
 } }
 
-// 새 기록을 열 때(DESIGN.md 3.7): 시트가 절반쯤 올라왔을 때(.1초) 금액 → 카테고리 → 메모·형광펜 → 날짜·매달 반복 → 기록하기 순으로 .08초 간격 페이드인+슬라이드업, 연 뒤 .62초에 끝나요.
+// 새 기록을 열 때(DESIGN.md 3.7): 시트가 절반쯤 올라왔을 때(.1초) 금액 → 카테고리 → 메모·형광펜 → 날짜·매달 반복 → 추가하기 순으로 .08초 간격 페이드인+슬라이드업, 연 뒤 .62초에 끝나요.
 // 자리는 처음부터 잡혀 있고, 안 보이는 동안에도 금액 칸에 바로 적을 수 있어요. 모션 줄이기는 기다림 없이 한 번에 보여요.
 // 순서는 뒤 규칙이 앞 규칙을 덮어서 정해져요: 우선순위가 같도록 #id 대신 [id]를 써요.
 @media (prefers-reduced-motion: no-preference) { .expense-sheet.is-entering .expense-form .month-sheet-body {
