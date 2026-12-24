@@ -1,14 +1,26 @@
+import { useLayoutEffect, useRef, useState } from 'react';
 import { buildListRows } from '../../utils/listRows.js';
 
-const PREVIEW_ROWS = 5;
+const PREVIEW_ROWS = 10; // 화면이 낮으면 이보다 적게 보여요(남는 높이에 맞춰 잘려요)
 
 // PDF 시트의 미리보기(DESIGN.md 3.29): 지금 뽑는 목록의 윗부분을 종이처럼 보여 줘요. 보기만 하는 그림이라 눌리지 않고, 화면 읽기에서도 빼요.
 const ListPdfPreview = ({ list, summary }) => {
   const { days, title, conditions, flat, wideDate } = list;
   const allRows = buildListRows(days, { flat, wideDate });
   const rows = allRows.slice(0, PREVIEW_ROWS);
+  // 줄이 더 있거나 시트 높이에 잘렸을 때만 아래를 흐려요.
+  const ref = useRef(null);
+  const [clipped, setClipped] = useState(false);
+  useLayoutEffect(() => {
+    const node = ref.current;
+    const check = () => setClipped(node.scrollHeight > node.clientHeight + 2);
+    check();
+    const observer = new ResizeObserver(check);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
   return (
-    <div className={`pdf-preview${allRows.length > PREVIEW_ROWS ? ' is-cut' : ''}`} aria-hidden="true">
+    <div ref={ref} className={`pdf-preview${clipped || allRows.length > PREVIEW_ROWS ? ' is-cut' : ''}`} aria-hidden="true">
       <div className="pdf-preview-head"><b>{title}</b><span>{summary}</span></div>
       {conditions && <p>{conditions}</p>}
       <table>
