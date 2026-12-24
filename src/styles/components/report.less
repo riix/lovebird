@@ -67,5 +67,6 @@
 }
 // 계산표의 '남은 고정 지출 ›': 누르면 남은 고정 지출 시트
 .calc-link { .hit-area(-4px 0); display: inline-flex; align-items: center; gap: var(--space-hair); padding: 0; border: 0; background: none; color: inherit; cursor: pointer; font: inherit; text-align: left; white-space: nowrap; svg { color: var(--color-text-muted); } }
-.month-view-categories { margin: 0; padding: 0; list-style: none; li { padding: var(--space-2) 0; } .category-track { margin-top: var(--space-2); } }
+.month-view-categories.fixed-sheet-group h3 { margin-bottom: var(--space-3); } // 대시보드 '어디에 썼을까요' 제목과 같은 간격
+.month-view-body { margin-left: calc(-1 * var(--space-2)); padding-left: var(--space-2); } // 카테고리 줄 배경·초점 테두리가 왼쪽에서 잘리지 않게
 .month-view-more { display: flex; width: 100%; align-items: center; justify-content: center; gap: var(--space-hair); padding: var(--space-3) 0 var(--space-1); }
