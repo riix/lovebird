@@ -6,8 +6,8 @@ import { LINE_OPTIONS } from './NewsTicker.jsx';
 import { MIN_NEWS, NEWS_GROUPS } from './newsLines.jsx';
 
 // 'N월 한눈에 보기' 시트(DESIGN.md 3.31): 그달 문구를 소제목별로 모두, 금액은 정확하게(뉴스티커에서 끈 문구도 보여요).
-// 맨 위에서 대시보드에 보일 줄 수를 고르고, '문구 고르기'를 누르면 같은 자리에서 문구마다 켜고 꺼요.
-const NewsSheet = ({ title, lines, count, onCountChange, off, onOffChange, isCouple, reasonOf, notify, onClose }) => {
+// 맨 위에서 대시보드에 보일 줄 수를 고르고, '문구 고르기'를 누르면 같은 자리에서 문구 이름마다 켜고 꺼요('예시 문구로 보기'를 켜면 이름 대신 예시 문장).
+const NewsSheet = ({ title, lines, count, onCountChange, off, onOffChange, isCouple, notify, onClose }) => {
   const [picking, setPicking] = useState(false);
   const [examples, setExamples] = useState(false); // 예시 문구로 보기: 저장하지 않고, 고르기를 마치거나 시트를 닫으면 꺼져요
   const lineOf = (key) => lines.find((line) => line.key === key);
@@ -32,7 +32,7 @@ const NewsSheet = ({ title, lines, count, onCountChange, off, onOffChange, isCou
             {picking ? (
               <>
                 <button type="button" className="text-link" onClick={() => { setPicking(false); setExamples(false); }}>다 골랐어요</button>
-                <button type="button" className="text-link pill-link" aria-pressed={examples} onClick={() => setExamples((value) => !value)}>예시 문구로 보기</button>
+                <div className="sort-tabs"><button type="button" className={examples ? 'is-active is-pill' : ''} aria-pressed={examples} onClick={() => setExamples((value) => !value)}>예시 문구로 보기</button></div>
               </>
             ) : (
               <>
@@ -50,10 +50,8 @@ const NewsSheet = ({ title, lines, count, onCountChange, off, onOffChange, isCou
                   {group.items.map(({ key, name, example }) => (picking ? (
                     <li key={key}>
                       <label className="repeat-toggle" htmlFor={`news-${key}`}>
-                        <span><b>{name}</b>{examples
-                          ? <small className="news-line is-example"><i>예시</i>{example}</small>
-                          : <small className={`news-line${lineOf(key) ? '' : ' is-missing'}`}>{lineOf(key)?.node || reasonOf(key)}</small>}</span>
-                        <input id={`news-${key}`} type="checkbox" role="switch" checked={!off.includes(key)} onChange={() => toggle(key)} />
+                        {examples ? <span className="news-line is-example"><small>예시</small>{example}</span> : <span>{name}</span>}
+                        <input id={`news-${key}`} type="checkbox" role="switch" aria-label={name} checked={!off.includes(key)} onChange={() => toggle(key)} />
                         <i aria-hidden="true" />
                       </label>
                     </li>

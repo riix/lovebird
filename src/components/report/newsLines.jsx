@@ -10,20 +10,20 @@ import { WEEKDAYS } from '../../utils/month.js';
 // name은 문구 고르기에서 보이는 이름, example은 '예시 문구로 보기'를 켰을 때만 보이는 예시 문장이에요(뉴스티커엔 안 나와요). 새 문구는 여기에 더하고 getNewsLines에서 문장을 만들어요.
 export const NEWS_GROUPS = [
   { title: '비교', items: [
-    { key: 'trend', name: '지난달에 쓴 돈', example: <>지난달엔 모두 <em>123만 원</em> 썼어요</> },
-    { key: 'week', name: '이번 주와 지난주', example: <>이번 주 <em>18만 원</em>, 지난주보다 <em>3만 원</em> 덜 썼어요</> },
+    { key: 'trend', name: '지난달과 비교', example: <>지난달엔 모두 <em>123만 원</em> 썼어요</> },
+    { key: 'week', name: '지난주와 비교', example: <>이번 주 <em>18만 원</em>, 지난주보다 <em>3만 원</em> 덜 썼어요</> },
   ] },
   { title: '카테고리와 쓴 곳', items: [
     { key: 'top', name: '가장 많이 쓴 카테고리', example: <>이번 달은 <em>식비</em>에 가장 많이 썼어요</> },
-    { key: 'rise', name: '지난달보다 늘어난 카테고리', example: <><em>카페·간식</em>이 지난달보다 <em>5만 원</em> 늘었어요</> },
-    { key: 'fall', name: '지난달보다 아낀 카테고리', example: <><em>쇼핑</em>은 지난달보다 <em>12만 원</em> 아꼈어요</> },
+    { key: 'rise', name: '늘어난 카테고리', example: <><em>카페·간식</em>이 지난달보다 <em>5만 원</em> 늘었어요</> },
+    { key: 'fall', name: '아낀 카테고리', example: <><em>쇼핑</em>은 지난달보다 <em>12만 원</em> 아꼈어요</> },
     { key: 'visit', name: '자주 들른 곳', example: <>이번 달 <em>스타벅스</em>에 <em>7번</em> 들렀어요</> },
   ] },
   { title: '금액과 예상', items: [
-    { key: 'daily', name: '하루에 쓰는 돈', example: <>하루에 <em>3만 2천 원</em>쯤 쓰고 있어요</> },
-    { key: 'forecast', name: '이번 달 예상 지출', example: <>이대로면 이번 달 <em>98만 원</em>쯤 써요</> },
+    { key: 'daily', name: '하루 평균', example: <>하루에 <em>3만 2천 원</em>쯤 쓰고 있어요</> },
+    { key: 'forecast', name: '이번 달 예상', example: <>이대로면 이번 달 <em>98만 원</em>쯤 써요</> },
     { key: 'biggest', name: '가장 큰 지출', example: <>가장 큰 지출은 관리비 <em>21만 원</em>이에요</> },
-    { key: 'allowance', name: '남은 예산으로 하루에 쓸 돈', example: <>남은 예산으로 하루 <em>4만 원</em>씩 쓸 수 있어요</> },
+    { key: 'allowance', name: '하루에 쓸 수 있는 돈', example: <>남은 예산으로 하루 <em>4만 원</em>씩 쓸 수 있어요</> },
   ] },
   { title: '고정 지출', items: [
     { key: 'fixed', name: '나간 고정 지출', example: <>고정 지출로 <em>45만 원</em> 나갔어요</> },
@@ -32,10 +32,10 @@ export const NEWS_GROUPS = [
   { title: '날짜와 습관', items: [
     { key: 'weekday', name: '많이 쓰는 요일', example: <><em>금요일</em>에 가장 많이 써요</> },
     { key: 'nospend', name: '한 푼도 안 쓴 날', example: <>한 푼도 안 쓴 날이 <em>9일</em>이에요</> },
-    { key: 'streak', name: '연속으로 기록한 날', example: <><em>5일</em> 연속으로 기록했어요</> },
+    { key: 'streak', name: '연속 기록', example: <><em>5일</em> 연속으로 기록했어요</> },
   ] },
   { title: '우리', items: [
-    { key: 'share', name: '누가 얼마나 냈는지', example: <>이번 달은 내가 <em>62%</em> 냈어요</>, forTwo: true },
+    { key: 'share', name: '둘의 비중', example: <>이번 달은 내가 <em>62%</em> 냈어요</>, forTwo: true },
     { key: 'anniversary', name: '다가오는 기념일', example: <>엄마 생신이 <em>12일</em> 남았어요</> },
   ] },
 ];
@@ -148,26 +148,4 @@ export const getNewsLines = ({ month, monthLabel, isCurrent, today, expenses, co
       : <><em>{days ? '내일은' : '오늘은'}</em> {withJosa(name, '이에요', '예요')}</>));
   }
   return lines;
-};
-
-// 문구 고르기에서 지금 안 나오는 문구의 이유 한 줄
-const NOW_ONLY = ['week', 'forecast', 'allowance', 'nextFixed', 'streak', 'anniversary'];
-export const getMissingReason = (key, { isCurrent, report, hasHistory }) => {
-  if (!isCurrent && NOW_ONLY.includes(key)) return '이번 달에만 나와요';
-  if (!hasHistory && ['trend', 'rise', 'fall'].includes(key)) return '지난달 기록이 없어요';
-  switch (key) {
-    case 'week': return '이번 주나 지난주 기록이 없어요';
-    case 'rise': return '만 원 넘게 늘어난 카테고리가 없어요';
-    case 'fall': return isCurrent && report.daysLeft >= FALL_LAST_DAYS ? `이번 달은 ${report.totalDays - FALL_LAST_DAYS + 1}일부터 나와요` : '만 원 넘게 아낀 카테고리가 없어요';
-    case 'visit': return '같은 곳에 3번 들르면 나와요';
-    case 'forecast': return report.daysLeft ? '아직 기록이 부족해요' : '말일엔 나오지 않아요';
-    case 'allowance': return !report.budget ? '정한 예산이 없어요' : report.daysLeft ? '남은 예산이 없어요' : '말일엔 나오지 않아요';
-    case 'fixed': return '나간 고정 지출이 없어요';
-    case 'nextFixed': return '이번 달에 더 나갈 고정 지출이 없어요';
-    case 'nospend': return report.elapsedDays < 7 ? '7일이 지나면 나와요' : '안 쓴 날이 없어요';
-    case 'streak': return '이틀 연속으로 기록하면 나와요';
-    case 'share': return '둘 다 기록이 쌓이면 나와요';
-    case 'anniversary': return '30일 안에 다가오는 기념일이 없어요';
-    default: return '아직 기록이 부족해요';
-  }
 };
