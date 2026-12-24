@@ -9,6 +9,7 @@ import { fadeReset } from '../../utils/motion.js';
 import ConfirmDialog from '../../components/common/ConfirmDialog.jsx';
 import { formatAmountField } from '../../utils/currency.js';
 import { evaluateAmount, getAmountError, MAX_AMOUNT } from '../../utils/amountExpression.js';
+import copyText from '../../utils/copyText.js';
 import { MAX_PEOPLE, MIN_PEOPLE, minTransfers, shareText, summarize } from '../../utils/split.js';
 
 const STORAGE_KEY = 'inko.split';
@@ -135,19 +136,7 @@ const Split = ({ household, me, partner, onRecordAmount }) => {
 
   const copy = async () => {
     const text = shareText({ people, places, summary, transfers, nameOf: labelOf, placeName });
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      const area = document.createElement('textarea');
-      area.value = text;
-      area.setAttribute('readonly', '');
-      area.style.position = 'fixed';
-      area.style.opacity = '0';
-      document.body.appendChild(area);
-      area.select();
-      document.execCommand('copy');
-      area.remove();
-    }
+    await copyText(text);
     setCopied(true);
     window.clearTimeout(copiedTimer.current);
     copiedTimer.current = window.setTimeout(() => setCopied(false), 2000);

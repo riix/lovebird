@@ -35,6 +35,7 @@ import LoadError from './pages/Onboarding/LoadError.jsx';
 import PageErrorBoundary from './components/common/PageErrorBoundary.jsx';
 import ExpenseDialog from './components/expense/ExpenseDialog.jsx';
 import Toast from './components/common/Toast.jsx';
+import TooltipLayer from './components/common/TooltipLayer.jsx';
 import { isSupabaseConfigured } from './lib/supabase.js';
 import { deleteMyAccount, getSession, onAuthStateChange, signOut } from './services/auth.js';
 import { getMyHouseholdContext, listUnseenDepartures, markDeparturesSeen } from './services/household.js';
@@ -532,7 +533,7 @@ const App = () => {
         <Route
           path="/expenses"
           element={(
-            <Expenses {...listPageProps} />
+            <Expenses {...listPageProps} onNotify={notify} />
           )}
         />
         {/* 예전 지출 예산 페이지 주소: 대시보드에 합쳤어요(12/23) */}
@@ -597,6 +598,7 @@ const App = () => {
         />
       )}
       <Toast message={toast} />
+      <TooltipLayer />
     </>
   );
 };

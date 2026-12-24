@@ -17,7 +17,7 @@ import { getCommentary, getPersonReport } from '../../utils/report.js';
 const LIST_LIMIT = 5;
 
 // 탭 하나의 내용. 세 탭 모두 같은 순서: 예산 줄 → 쓴 돈 카드(대시보드 각자 칸과 같은 모양 + 남은 계산) → 해설 문장 → 지출 목록(최근 5건 + 더 보기) → 카테고리별 → '지출 내역에서 보기'.
-// person이 없으면 합쳐서(탈퇴한 사람이 남긴 기록까지, 대시보드 총액과 같은 숫자)예요.
+// person이 없으면 함께(탈퇴한 사람이 남긴 기록까지, 대시보드 총액과 같은 숫자)예요.
 // 예산과 해설은 카드 밖 흰 바탕에 둬요(12/23 사용자). 위에서부터 예산 − 쓴 돈 − 남은 고정 지출 = 남은 돈으로 읽혀요.
 const MonthView = ({ report, person, card, expenses, plannedExpenses, onEditBudget, onOpenFixed, onOpenExpenses }) => {
   const { month } = report;
@@ -78,7 +78,7 @@ const MonthView = ({ report, person, card, expenses, plannedExpenses, onEditBudg
   );
 };
 
-// 한 달 시트(DESIGN.md 3.26, 12/23 사용자 '공통 UI로 합쳐서 | 리촤드 | 짝꿍 탭'): 대시보드의 예산 줄은 '합쳐서', 각자 칸은 그 사람 탭으로 열려요.
+// 한 달 시트(DESIGN.md 3.26, 12/23 사용자 '공통 UI로 합쳐서 | 리촤드 | 짝꿍 탭'): 대시보드의 예산 줄은 '함께', 각자 칸은 그 사람 탭으로 열려요.
 // 지출은 보기만 하고, 예산은 이번 달 내 탭에서만 바꿔요(각자 자기 예산만). 혼자 쓰면 탭 없이 하나만 보이고 거기서 바꿔요.
 // people: getBudgetPeople(나 먼저). cards: 대시보드 각자 칸의 값 { me, partner }. initialTab: 'all' | 'me' | 'partner'
 const MonthSheet = ({ report, people, cards, initialTab = 'all', expenses, plannedExpenses = [], onEditBudget, onClose }) => {
@@ -90,7 +90,7 @@ const MonthSheet = ({ report, people, cards, initialTab = 'all', expenses, plann
   const person = hasTabs ? people.find((item) => item.tone === tab) : undefined;
   const current = person ? person.tone : 'all';
   const canEdit = !report.isPast && (person ? person.tone === 'me' : !hasTabs);
-  // 합쳐서 카드: 쓴 돈은 대시보드 총액, 비율은 두 사람 예산을 더한 금액 기준. 한 사람만 정했으면 비율이 맞지 않아 빈 막대로 두고 알려요.
+  // 함께 카드: 쓴 돈은 대시보드 총액, 비율은 두 사람 예산을 더한 금액 기준. 한 사람만 정했으면 비율이 맞지 않아 빈 막대로 두고 알려요.
   // 남은 돈은 바로 아래 계산표에 있어 카드에서는 빼요(12/23 사용자).
   const members = [cards.me, cards.partner].filter(Boolean);
   const recordDays = members.map((item) => item.days).filter((days) => days !== null);
@@ -118,7 +118,7 @@ const MonthSheet = ({ report, people, cards, initialTab = 'all', expenses, plann
             {hasTabs && (
               <div className="period-tabs month-view-tabs" role="tablist" aria-label="누구의 한 달" ref={containerRef}>
                 <span className="tab-pill" ref={pillRef} aria-hidden="true" />
-                {[{ tone: 'all', name: '합쳐서' }, ...people].map((item) => (
+                {[{ tone: 'all', name: '함께' }, ...people].map((item) => (
                   <button key={item.tone} type="button" role="tab" aria-selected={current === item.tone} className={current === item.tone ? 'is-active' : ''} onClick={() => setTab(item.tone)}>
                     <PersonDots tone={item.tone === 'all' ? 'both' : item.tone} /><span className="month-view-tab-name">{item.name}</span>
                   </button>

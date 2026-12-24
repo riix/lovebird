@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import Icon from '../layout/Icon.jsx';
 import BottomSheet from './BottomSheet.jsx';
-import { formatMonth, formatShortMonth } from '../../utils/month.js';
+import { formatMonth, formatShortMonth, getCurrentMonth, getNextMonth, shiftMonth } from '../../utils/month.js';
+import { tip } from '../../utils/tooltip.js';
 
 // '월 선택' 시트: 아래에서 올라오고, 왼쪽에 연도·오른쪽에 그 해의 달(최신순), 고른 달에 체크.
 const MonthSheet = ({ months, value, onSelect, onClose }) => {
@@ -39,6 +40,15 @@ const MonthSheet = ({ months, value, onSelect, onClose }) => {
   );
 };
 
+// 화살표 툴팁: 오늘 기준으로 '지난달'·'이번 달'·'다음 달', 그 밖의 달은 달 이름('10월').
+const stepLabel = (month) => {
+  if (!month) return null;
+  const current = getCurrentMonth();
+  if (month === current) return '이번 달';
+  if (month === shiftMonth(current, -1)) return '지난달';
+  return month === getNextMonth() ? '다음 달' : formatShortMonth(month);
+};
+
 // '< 12월 ▾ >': 화살표는 목록에서 바로 앞뒤 달로(없으면 비활성화), 월 이름을 누르면 '월 선택' 시트.
 // months: 최신순 목록(이번 달 + 기록이 있는 달).
 const MonthNav = ({ months, value, onChange }) => {
@@ -51,13 +61,13 @@ const MonthNav = ({ months, value, onChange }) => {
 
   return (
     <div className="month-nav">
-      <button type="button" className="month-step" onClick={() => onChange(prevMonth)} disabled={!prevMonth} aria-label={prevMonth ? `이전 달 (${formatMonth(prevMonth)})` : '이전 달'}>
+      <button type="button" className="month-step" onClick={() => onChange(prevMonth)} disabled={!prevMonth} {...tip(stepLabel(prevMonth))} aria-label={prevMonth ? `이전 달 (${formatMonth(prevMonth)})` : '이전 달'}>
         <Icon name="chevronLeft" size={22} strokeWidth={2.2} />
       </button>
       <button type="button" className="month-title" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label={`${formatMonth(value)}, 월 선택`}>
         {year && <span className="month-title-year">{year} </span>}{monthName}<Icon name="caretDown" size={16} strokeWidth={0} />
       </button>
-      <button type="button" className="month-step" onClick={() => onChange(nextMonth)} disabled={!nextMonth} aria-label={nextMonth ? `다음 달 (${formatMonth(nextMonth)})` : '다음 달'}>
+      <button type="button" className="month-step" onClick={() => onChange(nextMonth)} disabled={!nextMonth} {...tip(stepLabel(nextMonth))} aria-label={nextMonth ? `다음 달 (${formatMonth(nextMonth)})` : '다음 달'}>
         <Icon name="chevronRight" size={22} strokeWidth={2.2} />
       </button>
       {open && <MonthSheet months={months} value={value} onSelect={onChange} onClose={() => setOpen(false)} />}

@@ -8,7 +8,8 @@ import ExpenseDayList from './ExpenseDayList.jsx';
 import { getCategory } from '../../constants/categories.js';
 import { formatCurrency, formatWonApprox } from '../../utils/currency.js';
 import { getCategoryComparison, getCategoryDetail } from '../../utils/expenseStats.js';
-import { formatMonth, formatShortMonth } from '../../utils/month.js';
+import { tip, tipWhenCut } from '../../utils/tooltip.js';
+import { formatMonth, formatShortMonth, shiftMonth } from '../../utils/month.js';
 import SortTabs from '../common/SortTabs.jsx';
 import useSlidingPill from '../../hooks/useSlidingPill.js';
 import SpringBar from '../common/SpringBar.jsx';
@@ -20,6 +21,18 @@ const GROUP_LIMIT = 5;
 const BAR_DELAY = 200; // 시트가 다 올라온 뒤 막대가 자라기 시작하기까지(ms)
 const BAR_STAGGER = 50; // 막대마다 시차(ms)
 const monthNumber = (value) => `${Number(value.slice(5))}월`;
+
+// 막대 툴팁(DESIGN.md 3.28): 그달의 정확한 금액과 앞 달보다 얼마나 늘고 줄었는지. '지난달과 비교'와 같은 표기(↑ 금액 (퍼센트)).
+const getBarLines = ({ month, amount, before }) => {
+  const diff = amount - before;
+  const beforeName = monthNumber(shiftMonth(month, -1));
+  return [
+    `${formatShortMonth(month)} ${amount ? `${formatCurrency(amount)}원` : '지출 없음'}`,
+    !before ? (amount ? `${beforeName}엔 없던 지출이에요` : null)
+      : !diff ? `${beforeName}과 같아요`
+      : `${beforeName}보다 ${diff > 0 ? '↑' : '↓'} ${formatCurrency(Math.abs(diff))}원 (${Math.round((Math.abs(diff) / before) * 100)}%)`,
+  ].filter(Boolean);
+};
 
 // 카테고리 상세 시트(DESIGN.md 3.16): '어디에 썼을까요'의 카테고리 줄이나 지출 목록의 카테고리 아이콘을 누르면 열려요.
 // 위: 이름·기간(그 달/3개월/6개월)·합계. 스크롤 영역: 최근 6달 막대, 자주 쓴 곳(메모별 묶음), 날짜별 목록(읽기 전용).
@@ -94,7 +107,7 @@ const CategorySheet = ({ categoryId, month, expenses, onClose }) => {
           <div className="month-sheet-body">
             <section className={`category-bars${opened ? ' is-shown' : ''}`} aria-label="최근 6개월">
               {detail.bars.map((bar, index) => (
-                <div key={bar.month} className={`category-bar${bar.inPeriod ? ' is-in' : ''}${bar.month === month ? ' is-current' : ''}`}>
+                <div key={bar.month} role="img" tabIndex={0} aria-label={getBarLines(bar).join(', ')} {...tip(() => getBarLines(bar).map((line) => <p key={line}>{line}</p>))} className={`category-bar has-tip${bar.inPeriod ? ' is-in' : ''}${bar.month === month ? ' is-current' : ''}`}>
                   <small>{bar.amount ? formatWonApprox(bar.amount).replace(' 원', '').replace('원', '') : ''}</small>
                   <span className="category-bar-track"><SpringBar value={bar.amount ? Math.max(4, (bar.amount / maxBar) * 100) : 0} start={opened} delay={BAR_DELAY + index * BAR_STAGGER} style={{ backgroundColor: category.color }} /></span>
                   <em>{bar.month === month && <>{month.slice(0, 4)}년<br /></>}{monthNumber(bar.month)}</em>
@@ -115,7 +128,7 @@ const CategorySheet = ({ categoryId, month, expenses, onClose }) => {
                 <ul ref={groupsRef} className={opened && groupsInView ? 'is-shown' : ''}>
                   {groups.slice(0, GROUP_LIMIT).map((group, index) => (
                     <li key={group.name}>
-                      <div className="category-group-label"><b>{group.name}</b><small>{group.count}건</small><span>{formatCurrency(group.amount)}원</span></div>
+                      <div className="category-group-label"><b {...tipWhenCut(group.name)}>{group.name}</b><small>{group.count}건</small><span>{formatCurrency(group.amount)}원</span></div>
                       <span className="category-group-track"><SpringBar axis="x" value={Math.max(4, (groupValue(group) / maxGroup) * 100)} start={opened && groupsInView} delay={index * BAR_STAGGER} style={{ backgroundColor: category.color }} /></span>
                     </li>
                   ))}

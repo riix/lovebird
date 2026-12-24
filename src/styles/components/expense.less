@@ -15,9 +15,15 @@
   h3 { color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
   small { color: var(--color-text-muted); font-size: var(--font-size-sm); .tnum(); }
 }
+// 달력에서 고른 날: 옅은 초록 알약. 여백만큼 바깥으로 빼서 글자 자리와 줄 높이는 그대로예요.
+.history-day.is-selected h3 { margin: calc(-1 * var(--space-1)) calc(-1 * var(--space-2)); padding: var(--space-1) var(--space-2); border-radius: var(--radius-full); background: var(--color-primary-soft); color: var(--color-primary); }
+.expense-time.is-selected { color: var(--color-primary); font-weight: var(--font-weight-semibold); }
 .history-rows { min-width: 0; }
 .history-row { display: flex; min-height: 64px; align-items: flex-start; gap: var(--space-3); padding: var(--space-3) 0; } // 금액은 이름 줄 높이에 맞춰요(가운데 정렬 아님)
 .history-row > .category-mark { align-self: center; }
+// 꾹 눌러 복사(DESIGN.md 3.30): 휴대폰의 글자 선택·메뉴가 먼저 뜨지 않게. 누르는 중에는 살짝 눌린 모습(좌우 여백이 없어 그림자로 넓혀요).
+@media (pointer: coarse) { .history-row[data-hold-copy] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } }
+.history-row[data-held] { border-radius: var(--radius-xs); background: var(--color-surface-muted); box-shadow: calc(-1 * var(--space-2)) 0 var(--color-surface-muted), var(--space-2) 0 var(--color-surface-muted); scale: var(--press-scale); }
 // 누르면 카테고리 상세 시트. 보이는 크기는 그대로, 누르는 범위만 48px로 넓혀요.
 button.category-mark { position: relative; padding: 0; border: 0; cursor: pointer;
   &::after { position: absolute; inset: calc(-1 * var(--space-1)); content: ''; }
@@ -49,6 +55,9 @@ button.category-mark { position: relative; padding: 0; border: 0; cursor: pointe
   .category-mark { opacity: .55; }
 }
 
+/* ── 형광펜(지출 목록 메모, 지출 기록 창 스위치 이름) ── */
+mark { .highlighter(); padding: 0 var(--space-hair); }
+
 /* ── 고정 지출 ↻와 말풍선 ── */
 .expense-title { display: flex; min-width: 0; align-items: center; gap: var(--space-1); }
 .recurring-mark { position: relative; display: inline-flex; flex: 0 0 auto; }
@@ -61,8 +70,15 @@ button.category-mark { position: relative; padding: 0; border: 0; cursor: pointe
 @keyframes popover-in { from { opacity: 0; transform: translateX(-50%) scale(.9); } }
 
 // 목록 위: 왼쪽 안내, 오른쪽 정렬
-.history-toolbar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-3);
-  .planned-note { padding: 0; }
+.history-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-3);
+  .planned-note, .search-summary { flex: 1 0 100%; padding: 0; }
+}
+// 왼쪽 PDF, 오른쪽 정렬. 안내나 찾은 결과가 함께 있으면 그 아래 줄로 내려가요.
+.history-tools { display: flex; flex: 1 0 auto; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.list-pdf { position: relative; display: inline-flex; align-items: center; gap: var(--space-1); padding: var(--space-1) var(--space-2); margin-left: calc(-1 * var(--space-2)); border: 0; border-radius: var(--radius-full); background: transparent; color: var(--color-text-muted); cursor: pointer; font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); white-space: nowrap;
+  @media (hover: hover) { &:hover:not(:disabled) { background: var(--color-surface-muted); color: var(--color-text-strong); } }
+  &:disabled { cursor: default; }
+  &::after { position: absolute; inset: -10px 0; content: ''; } // 누르는 칸은 높이 44px
 }
 
 // 대시보드 최근 지출·지출 내역: 화면에 들어올 때 0.06초 간격 fade in + slide up (useRevealOnScroll)

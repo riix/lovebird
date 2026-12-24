@@ -82,7 +82,7 @@ const NextFixed = ({ next, count, onOpen }) => (
   </button>
 );
 
-// 총액 카드의 예산 줄(DESIGN.md 3.25): 막대(쓴 돈 진하게, 이번 달 남은 고정 지출 옅게) + '예산에서 남은 돈 2,788,330원 ›'. 누르면 한 달 시트 '합쳐서'.
+// 총액 카드의 예산 줄(DESIGN.md 3.25): 막대(쓴 돈 진하게, 이번 달 남은 고정 지출 옅게) + '예산에서 남은 돈 2,788,330원 ›'. 누르면 한 달 시트 '함께'.
 // 예산은 각자 칸을 눌러 여는 한 달 시트의 내 탭에서 바꿔요(12/23 사용자).
 // 예산이 없으면 빈 막대로 자리를 지키고(12/23 사용자), 이번 달은 '이번 달 예산 정하기'(바로 적는 시트), 지난달은 '예산 없음'.
 const BudgetLine = ({ report, onOpen, onSet }) => {
@@ -225,7 +225,8 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
     .sort((a, b) => a.date.localeCompare(b.date) || b.amount - a.amount);
   const sorted = useMemo(() => [...stats.expenses].sort(byNewest), [stats]);
   // 날짜별 합계와 기록한 사람(달력 날짜 아래, 지출 목록 날짜 머리말). 달력은 달을 넘어 이어지므로 전체 기록으로 모아요.
-  const { dayTotals, dayPeople } = useMemo(() => getDayTotals(expenses), [expenses]);
+  const { dayTotals, dayPeople, dayHighlights } = useMemo(() => getDayTotals(expenses), [expenses]);
+  const dayRows = (date, planned) => (planned ? allPlanned : expenses).filter((expense) => expense.date === date);
   // 날짜를 고르면 그날 지출 전부, 아니면 최근 5건. 날짜별로 묶고 합계는 그날 전체 지출이에요.
   const listed = selectedDate ? sorted.filter((expense) => expense.date === selectedDate) : sorted.slice(0, 5);
   const listedDays = groupExpensesByDate(listed);
@@ -385,7 +386,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
 
         <SortCard id="calendar" title="달력">
         <section className="calendar-section" aria-label={`${monthLabel} 달력`}>
-          <MonthCalendar alwaysExpanded={isSplit} month={month} months={months} dateRange={dateRange} onMonthChange={changeMonth} dayTotals={dayTotals} dayPeople={dayPeople} plannedTotals={plannedTotals} dayAnniversaries={dayAnniversaries} selectedDate={selectedDate} onSelect={setSelectedDate} />
+          <MonthCalendar alwaysExpanded={isSplit} month={month} months={months} dateRange={dateRange} onMonthChange={changeMonth} dayTotals={dayTotals} dayPeople={dayPeople} dayHighlights={dayHighlights} plannedTotals={plannedTotals} dayAnniversaries={dayAnniversaries} dayRows={dayRows} selectedDate={selectedDate} onSelect={setSelectedDate} />
         </section>
         </SortCard>
 
@@ -397,7 +398,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
             </div>
             <p className="planned-note">{plannedExpenses.length ? '지난 금액 기준이라 달라질 수 있어요' : '나갈 고정 지출이 없어요'}</p>
             <div className="recent-days" key="planned" ref={recentRef}>
-              <ExpenseDayList days={Object.entries(plannedDays)} dayNotes={dayAnniversaries} onEditExpense={onEditExpense} onStopRecurring={onStopRecurring} />
+              <ExpenseDayList days={Object.entries(plannedDays)} dayNotes={dayAnniversaries} onEditExpense={onEditExpense} onStopRecurring={onStopRecurring} onNotify={notify} />
             </div>
           </section>
         ) : (
@@ -408,7 +409,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
           </div>
           {/* 날짜를 바꾸면 목록을 새로 그려 항목이 다시 차례로 떠오르게 해요. */}
           <div className="recent-days" key={selectedDate || 'recent'} ref={recentRef}>
-            <ExpenseDayList highlightId={highlightId} days={Object.entries(listedDays)} dayTotals={dayTotals} dayNotes={dayAnniversaries} onEditExpense={onEditExpense} onDeleteExpense={onDeleteExpense} onStopRecurring={onStopRecurring} onOpenCategory={(id, rowMonth) => setOpenCategory({ id, month: rowMonth })} />
+            <ExpenseDayList highlightId={highlightId} days={Object.entries(listedDays)} dayTotals={dayTotals} dayNotes={dayAnniversaries} onEditExpense={onEditExpense} onDeleteExpense={onDeleteExpense} onStopRecurring={onStopRecurring} onOpenCategory={(id, rowMonth) => setOpenCategory({ id, month: rowMonth })} onNotify={notify} />
             {!listed.length && (selectedDate ? (
               <div className="dashboard-empty" data-reveal>
                 <p>{selectedLabel} ({formatWeekday(selectedDate).slice(0, 1)}) 에는 지출이 없어요</p>

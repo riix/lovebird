@@ -8,7 +8,10 @@ import { formatDay, localToday } from '../../utils/month.js';
 import AnniversaryNames from '../anniversary/AnniversaryNames.jsx';
 import { addDays } from '../../utils/anniversary.js';
 import { collapseOut, flashHighlight, prefersReducedMotion } from '../../utils/motion.js';
+import { tip, tipWhenCut } from '../../utils/tooltip.js';
 import { isUsingKeyboard } from '../../hooks/useFocusReturn.js';
+import useHoldToCopy from '../../hooks/useHoldToCopy.js';
+import copyText from '../../utils/copyText.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const toUtc = (date) => Date.parse(`${date}T00:00:00Z`);
@@ -34,6 +37,9 @@ const getGapLabel = (dateA, dateB) => {
   return `${range} 지출 내역 없음`;
 };
 
+// 꾹 눌러 복사하는 한 줄: '12/24 외식 65,830원'. 메모가 없으면 카테고리 이름, 아직 안 나간 고정 지출은 '(나갈 예정)'을 붙여요.
+const getCopyLine = (expense) => `${formatMonthDay(toUtc(expense.date))} ${expense.merchant || getCategory(expense.category).label} ${formatCurrency(expense.amount)}원${expense.planned ? ' (나갈 예정)' : ''}`;
+
 // 고정 지출 표시: 메모 옆 작은 ↻. 누르면 '매달 5일 반복 중 · 끄기' 말풍선(부부 둘 다 끌 수 있어요).
 const RecurringMark = ({ recurring, label, onStop }) => {
   const [open, setOpen] = useState(false);
@@ -53,7 +59,7 @@ const RecurringMark = ({ recurring, label, onStop }) => {
   };
   return (
     <span className="recurring-mark" ref={ref}>
-      <button type="button" className="recurring-button" aria-label={`${label} 매달 반복 중`} aria-expanded={open} onClick={() => setOpen((value) => !value)}>
+      <button type="button" className="recurring-button" {...tip('매달 자동으로 기록돼요')} aria-label={`${label} 매달 반복 중`} aria-expanded={open} onClick={() => setOpen((value) => !value)}>
         <Icon name="repeat" size={14} strokeWidth={2} />
       </button>
       {open && (
@@ -68,16 +74,21 @@ const RecurringMark = ({ recurring, label, onStop }) => {
 
 // 대시보드 지출 목록과 지출 내역 페이지가 함께 쓰는 날짜별 지출 묶음.
 // '12. 16(수) · 오늘' 머리말(오른쪽에 그날 합계) 아래로 항목: 카테고리 아이콘, 메모, '●이름 · 카테고리 18:38', 금액.
+// 형광펜을 켠 지출(highlighted)은 메모에 노란 형광펜을 칠해요(<mark>).
 // 본인 지출은 수정·삭제할 수 있어요. planned(이번 달 남은·다음 달 예정 고정 지출) 항목은 흐리게, 본인 것은 '수정·반복 끄기', 상대방 것은 ↻ 말풍선(끄기)만.
 // days: [[date, rows], ...] 보여줄 순서대로. flat이면 날짜 머리말 없이 rows를 그 순서대로 한 줄씩(날짜는 줄 안에). dayTotals: 날짜별 합계(없으면 rows 합계).
 // data-reveal: 감싼 쪽이 useRevealOnScroll로 화면에 들어올 때 차례로 떠오르게 해요(대시보드·지출 내역 공통).
 // dayNotes: 날짜별 기념일({ date: [{ name: '엄마 생신', holiday: false }] }), 머리말에 ' · 엄마 생신'으로 붙여요.
 // highlightId: 방금 기록한 지출 id. 목록에 있으면 그 자리로 스크롤하고 옅은 초록으로 잠깐 빛나요(키보드로 쓰는 중이면 포커스도).
+// selectedDate: 달력에서 고른 날. 그날 머리말을 초록 알약으로 감싸고, flat이면 그날 지출의 날짜 글자를 초록으로 써요(지출 내역).
 // onOpenCategory(카테고리 id, 'YYYY-MM'): 있으면 왼쪽 카테고리 아이콘이 버튼이 되어 그 지출이 있는 달의 카테고리 상세 시트를 열어요.
-const ExpenseDayList = ({ days, dayTotals = {}, dayNotes = {}, showGaps = false, flat = false, highlightId = null, onEditExpense, onDeleteExpense, onStopRecurring, onOpenCategory }) => {
+// onNotify(문구): 있으면 휴대폰에서 줄을 꾹 눌렀다 뗄 때 한 줄로 복사하고 알려요(DESIGN.md 3.30).
+const ExpenseDayList = ({ days, dayTotals = {}, dayNotes = {}, showGaps = false, flat = false, highlightId = null, selectedDate = null, onEditExpense, onDeleteExpense, onStopRecurring, onOpenCategory, onNotify }) => {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [stopTarget, setStopTarget] = useState(null); // 다음 달 예정 항목의 '반복 끄기'
+  const holdToCopy = useHoldToCopy(Boolean(onNotify));
+  const copyRow = async (expense) => onNotify(await copyText(getCopyLine(expense)) ? '복사했어요.' : '복사하지 못했어요. 다시 해 주세요.');
   const rowNodes = useRef(new Map());
   const rowRef = (id) => (node) => { if (node) rowNodes.current.set(id, node); else rowNodes.current.delete(id); };
 
@@ -130,19 +141,19 @@ const ExpenseDayList = ({ days, dayTotals = {}, dayNotes = {}, showGaps = false,
     const item = getCategory(expense.category);
     const hasMemo = expense.merchant && expense.merchant !== item.label;
     return (
-      <article className={`history-row${expense.person === 'partner' ? ' is-partner' : expense.person === 'gone' ? ' is-gone' : ''}${expense.planned ? ' is-planned' : ''}`} key={expense.id} ref={rowRef(expense.id)} tabIndex={expense.id === highlightId ? -1 : undefined} data-reveal>
+      <article className={`history-row${expense.person === 'partner' ? ' is-partner' : expense.person === 'gone' ? ' is-gone' : ''}${expense.planned ? ' is-planned' : ''}`} key={expense.id} ref={rowRef(expense.id)} tabIndex={expense.id === highlightId ? -1 : undefined} data-reveal {...holdToCopy(() => copyRow(expense))}>
         {onOpenCategory
-          ? <button type="button" className="category-mark" style={{ '--category-color': item.color }} title={item.label} aria-label={`${item.label} 자세히 보기`} aria-haspopup="dialog" onClick={() => onOpenCategory(item.id, expense.date.slice(0, 7))}><CategoryIcon name={item.icon} size={19} /></button>
-          : <span className="category-mark" style={{ '--category-color': item.color }} title={item.label}><CategoryIcon name={item.icon} size={19} /></span>}
+          ? <button type="button" className="category-mark" style={{ '--category-color': item.color }} {...tip(`${item.label} 자세히 보기`)} aria-label={`${item.label} 자세히 보기`} aria-haspopup="dialog" onClick={() => onOpenCategory(item.id, expense.date.slice(0, 7))}><CategoryIcon name={item.icon} size={19} /></button>
+          : <span className="category-mark" style={{ '--category-color': item.color }}><CategoryIcon name={item.icon} size={19} /></span>}
         <div className="expense-main">
           <div className="expense-title">
-            <b>{expense.merchant || item.label}</b>
+            <b {...tipWhenCut(expense.merchant || item.label)}>{expense.highlighted ? <mark>{expense.merchant || item.label}</mark> : expense.merchant || item.label}</b>
             {expense.recurring && <RecurringMark recurring={expense.recurring} label={expense.merchant || item.label} onStop={onStopRecurring} />}
           </div>
           <span>
             <span className="expense-person"><i aria-hidden="true" />{expense.name}</span>
             {hasMemo && <> · {item.label}</>}
-            {(withDate || expense.time) && <> <time className="expense-time">{withDate ? formatDayHeading(expense.date).label : expense.time}</time></>}
+            {(withDate || expense.time) && <> <time className={`expense-time${withDate && expense.date === selectedDate ? ' is-selected' : ''}`}>{withDate ? formatDayHeading(expense.date).label : expense.time}</time></>}
           </span>
         </div>
         <div className="expense-side">
@@ -181,9 +192,9 @@ const ExpenseDayList = ({ days, dayTotals = {}, dayNotes = {}, showGaps = false,
         return (
           <Fragment key={date}>
             {gapLabel && <div className="history-gap" role="separator" data-reveal><b aria-hidden="true">...</b><span>{gapLabel}</span></div>}
-            <div className="history-day" data-date={date}>
+            <div className={`history-day${date === selectedDate ? ' is-selected' : ''}`} data-date={date}>
               <div className="history-date" data-reveal>
-                <h3>{heading.label}{heading.relative && <span> · {heading.relative}</span>}<AnniversaryNames items={dayNotes[date]} /></h3>
+                <h3 aria-current={date === selectedDate ? 'date' : undefined}>{heading.label}{heading.relative && <span> · {heading.relative}</span>}<AnniversaryNames items={dayNotes[date]} /></h3>
                 <small>{formatCurrency(total)}원</small>
               </div>
               <div className="history-rows">

@@ -5,23 +5,27 @@ import AppShell from '../../components/layout/AppShell.jsx';
 import Icon from '../../components/layout/Icon.jsx';
 import { categories, getCategory } from '../../constants/categories.js';
 import ExpenseDayList from '../../components/expense/ExpenseDayList.jsx';
+import ListPdfButton from '../../components/expense/ListPdfButton.jsx';
 import CategorySheet from '../../components/expense/CategorySheet.jsx';
-import { formatCurrency, formatWonApprox } from '../../utils/currency.js';
-import { getCurrentMonth, formatShortMonth, getMonthOptions, getDataDateRange, getDefaultExpenseDate, getExpenseDateRange, isFutureMonth, localToday } from '../../utils/month.js';
+import { formatCurrency, formatWon, formatWonApprox } from '../../utils/currency.js';
+import { getCurrentMonth, formatMonth, formatShortMonth, getMonthOptions, getDataDateRange, getDefaultExpenseDate, getExpenseDateRange, isFutureMonth, localToday } from '../../utils/month.js';
 import { byNewest, getDayTotals, groupExpensesByDate } from '../../utils/expenseStats.js';
-import { prefersReducedMotion } from '../../utils/motion.js';
+import { flashHighlight, prefersReducedMotion } from '../../utils/motion.js';
 import MonthNav from '../../components/common/MonthNav.jsx';
 import useRevealOnScroll from '../../hooks/useRevealOnScroll.js';
 import MonthCalendar from '../../components/common/MonthCalendar.jsx';
 import SortTabs from '../../components/common/SortTabs.jsx';
 import { addDays, getOccurrences, groupByDate } from '../../utils/anniversary.js';
 import { createKoreanMatcher } from '../../utils/hangul.js';
+import { tip } from '../../utils/tooltip.js';
+import useMediaQuery from '../../hooks/useMediaQuery.js';
+import { TOUCH_DEVICE } from '../../hooks/useHoldToCopy.js';
 import { isUsingKeyboard } from '../../hooks/useFocusReturn.js';
 
 const PERSON_PARAMS = ['me', 'partner'];
 const SORT_OPTIONS = [{ value: 'latest', label: '최신순' }, { value: 'oldest', label: '오래된순' }, { value: 'amount', label: '고액순' }];
 
-const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = [], showHolidays = true, household, me, partner, onAddExpense, onEditExpense, onDeleteExpense, onStopRecurring, highlightId }) => {
+const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = [], showHolidays = true, household, me, partner, onAddExpense, onEditExpense, onDeleteExpense, onStopRecurring, highlightId, onNotify }) => {
   // 카테고리 상세 시트의 '지출 내역에서 보기'로 오면 ?category=food&month=2026-12, 대시보드 각자 시트에서 오면 ?person=me&month=2026-12 로 골라 둬요.
   const [searchParams, setSearchParams] = useSearchParams();
   const [month, setMonth] = useState(() => (/^\d{4}-\d{2}$/.test(searchParams.get('month') || '') ? searchParams.get('month') : getCurrentMonth()));
@@ -112,14 +116,18 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
   // 카테고리 칩: 앱의 기본 카테고리 순서 그대로, 이 달(사람 필터 적용) 기록이 없는 카테고리만 숨겨요. 고른 카테고리는 기록이 없어도 남겨요.
   const chipRows = useMemo(() => {
     const totals = {};
+    const counts = {};
     (searching ? searchMatches : isPlanned ? monthPlanned : expenses.filter((expense) => expense.date.startsWith(month)))
       .filter((expense) => person === 'all' || expense.person === person)
-      .forEach((expense) => { totals[expense.category] = (totals[expense.category] || 0) + expense.amount; });
+      .forEach((expense) => { totals[expense.category] = (totals[expense.category] || 0) + expense.amount; counts[expense.category] = (counts[expense.category] || 0) + 1; });
     return categories
       .filter((item) => item.id in totals || item.id === category)
-      .map((item) => ({ ...item, amount: totals[item.id] || 0 }));
+      .map((item) => ({ ...item, amount: totals[item.id] || 0, count: counts[item.id] || 0 }));
   }, [expenses, allPlanned, isPlanned, month, person, category, searching, searchMatches]); // eslint-disable-line react-hooks/exhaustive-deps
   const chipTotal = chipRows.reduce((sum, item) => sum + item.amount, 0);
+  const chipCount = chipRows.reduce((sum, item) => sum + item.count, 0);
+  // 칩 금액은 만 원 단위로 줄여 보여주니, 정확한 금액과 건수는 툴팁으로(DESIGN.md 3.28)
+  const chipTip = (amount, rows) => tip(rows > 0 && `${formatCurrency(amount)}원 · ${rows}건`);
   // 칩을 고르면(지출 내역에서 보기로 골라진 채 열릴 때도) 칩 줄이 부드럽게 움직여 고른 칩을 가운데쯤 보여줘요(DESIGN.md 3.16).
   // 줄 끝에서는 더 못 가니 그만큼만. 모션 줄이기면 바로 옮겨요. PC 두 칸은 줄바꿈이라 스크롤할 게 없어요.
   const chipsRef = useRef(null);
@@ -160,7 +168,9 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
   const dayAnniversaries = useMemo(() => groupByDate(getOccurrences(anniversaries, addDays(`${month}-01`, -400), addDays(`${month}-01`, 400), { holidays: showHolidays })), [anniversaries, month, showHolidays]);
 
   // PC 왼쪽 달력: 카테고리·사람 필터를 따른 날짜별 합계와 기록한 사람
-  const { dayTotals, dayPeople } = useMemo(() => getDayTotals(expenses.filter(matchesFilter)), [expenses, category, person]); // eslint-disable-line react-hooks/exhaustive-deps
+  const { dayTotals, dayPeople, dayHighlights } = useMemo(() => getDayTotals(expenses.filter(matchesFilter)), [expenses, category, person]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const dayRows = (date, planned) => (planned ? allPlanned : expenses).filter((expense) => expense.date === date && matchesFilter(expense));
 
   // 달력에서 날짜를 고르면 오른쪽 목록을 그날(없으면 그 전 가장 가까운 날)로 옮겨요.
   // 12/23 사용자: 달력 날짜를 두 번 누르면 그날로 정해진 지출 기록 창(기록할 수 있는 날만)
@@ -170,17 +180,51 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
     if (sort === 'amount') setSort('latest'); // 날짜로 옮기려면 날짜 묶음이 있어야 해요
     setSelectedDate(date);
   };
+  // 정렬만 바꿀 때는 옮기지 않으려고 sort는 deps에 넣지 않아요.
   useEffect(() => {
-    if (!selectedDate || !historyRef.current) return;
+    if (!selectedDate || !historyRef.current) return undefined;
     const nodes = [...historyRef.current.querySelectorAll('.history-day[data-date]')];
     const ordered = sort === 'oldest' ? nodes.reverse() : nodes;
     const target = ordered.find((node) => node.dataset.date <= selectedDate) || ordered[ordered.length - 1];
-    if (!target) return;
+    if (!target) return undefined;
     target.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
-  }, [selectedDate, month, sort]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (target.dataset.date !== selectedDate) return undefined; // 기록이 없는 날이면 가까운 날로 옮기기만 해요
+    // 멀리 스크롤하는 동안 끝나 버리지 않게, 그날 머리말이 화면에 들어올 때 비춰요.
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      observer.disconnect();
+      flashHighlight(target);
+    });
+    observer.observe(target.querySelector('.history-date'));
+    return () => observer.disconnect();
+  }, [selectedDate, month]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const isTouch = useMediaQuery(TOUCH_DEVICE);
   const myName = me?.nickname || '나';
   const partnerName = partner?.nickname || '상대방';
+
+  // PDF(DESIGN.md 3.29): 지금 보고 있는 목록을 고른 조건·정렬 그대로 담아요.
+  const getPdfList = () => {
+    const conditions = [
+      category !== 'all' && getCategory(category).label,
+      person !== 'all' && `${person === 'me' ? myName : partnerName} 기록`,
+      sort !== 'latest' && SORT_OPTIONS.find((option) => option.value === sort).label,
+    ].filter(Boolean).join(' · ');
+    const scope = searching ? `'${deferredQuery}' 찾기` : formatMonth(month);
+    const hasPlanned = !isPlanned && days.some(([, rows]) => rows.some((expense) => expense.planned));
+    return {
+      list: {
+        days,
+        title: `${household?.name || '우리집'} ${isPlanned ? '나갈 예정' : '지출 내역'} · ${scope}`,
+        conditions,
+        note: isPlanned ? '지난 금액 기준이라 달라질 수 있어요.' : hasPlanned ? '흐린 글자는 아직 나가지 않은 고정 지출이라 합계에 들어가지 않아요.' : '',
+        flat: sort === 'amount',
+        wideDate: searching,
+      },
+      summary: `${formatCurrency(count)}건 · ${formatWon(total)}`,
+      fileName: `inko_${searching ? `search_${today}` : month}.pdf`, // 파일 이름은 영문(3.22와 같은 이유)
+    };
+  };
 
   return (
     <AppShell household={household} me={me} partner={partner} onAddExpense={addExpense}>
@@ -191,7 +235,7 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
           <h1>지출 내역</h1>
           <div className="page-header-end">
             {/* 검색 칸이 열려 있으면 돋보기는 자리만 남겨요(검색 칸을 열어도 월 이동이 움직이지 않게). */}
-            <button ref={searchToggleRef} type="button" className={`search-toggle${searchOpen ? ' is-hidden' : ''}`} aria-label="메모로 찾기" aria-hidden={searchOpen || undefined} tabIndex={searchOpen ? -1 : undefined} onClick={openSearch}>
+            <button ref={searchToggleRef} type="button" className={`search-toggle${searchOpen ? ' is-hidden' : ''}`} {...tip('메모 검색')} aria-label="메모로 찾기" aria-hidden={searchOpen || undefined} tabIndex={searchOpen ? -1 : undefined} onClick={openSearch}>
               <Icon name="search" size={22} strokeWidth={2} />
             </button>
             {/* 찾는 중엔 모든 달에서 찾으니 월 이동은 자리만 두고 감춰요(머리말 높이가 흔들리지 않게). */}
@@ -230,11 +274,11 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
         )}
 
         <section className="category-chips" aria-label="카테고리" ref={chipsRef}>
-          <button type="button" className={`category-chip${category === 'all' ? ' is-active' : ''}`} aria-pressed={category === 'all'} onClick={() => setCategory('all')}>
+          <button type="button" className={`category-chip${category === 'all' ? ' is-active' : ''}`} aria-pressed={category === 'all'} {...chipTip(chipTotal, chipCount)} onClick={() => setCategory('all')}>
             전체{chipTotal > 0 && <small>{formatWonApprox(chipTotal)}</small>}
           </button>
           {chipRows.map((item) => (
-            <button key={item.id} type="button" className={`category-chip${category === item.id ? ' is-active' : ''}`} aria-pressed={category === item.id} style={{ '--category-color': item.color }} onClick={() => pickCategory(item.id)}>
+            <button key={item.id} type="button" className={`category-chip${category === item.id ? ' is-active' : ''}`} aria-pressed={category === item.id} {...chipTip(item.amount, item.count)} style={{ '--category-color': item.color }} onClick={() => pickCategory(item.id)}>
               <i aria-hidden="true" />{item.label}{item.amount > 0 && <small>{formatWonApprox(item.amount)}</small>}
             </button>
           ))}
@@ -254,7 +298,7 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
 
         {!searching && (
         <section className="calendar-section expenses-calendar" aria-label="달력">
-          <MonthCalendar alwaysExpanded month={month} months={months} dateRange={dateRange} onMonthChange={changeMonth} dayTotals={dayTotals} dayPeople={dayPeople} plannedTotals={plannedTotals} dayAnniversaries={dayAnniversaries} selectedDate={selectedDate} onSelect={selectDate} onDoubleSelect={addExpenseOn} />
+          <MonthCalendar alwaysExpanded month={month} months={months} dateRange={dateRange} onMonthChange={changeMonth} dayTotals={dayTotals} dayPeople={dayPeople} dayHighlights={dayHighlights} plannedTotals={plannedTotals} dayAnniversaries={dayAnniversaries} dayRows={dayRows} selectedDate={selectedDate} onSelect={selectDate} onDoubleSelect={addExpenseOn} />
         </section>
         )}
         </div>
@@ -265,8 +309,11 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
             <div className={`history-toolbar${searching ? ' is-search' : ''}`}>
               {searching ? (
                 <p className="search-summary" aria-live="polite"><b>{deferredQuery}</b> · {count}건 · {formatCurrency(total)}원</p>
-              ) : isPlanned ? <p className="planned-note">지난 금액 기준이라 달라질 수 있어요</p> : <span />}
-              <SortTabs options={SORT_OPTIONS} value={sort} onChange={setSort} label="지출 목록 정렬" />
+              ) : isPlanned ? <p className="planned-note">지난 금액 기준이라 달라질 수 있어요</p> : null}
+              <div className="history-tools">
+                <ListPdfButton getList={getPdfList} onNotify={onNotify} />
+                <SortTabs options={SORT_OPTIONS} value={sort} onChange={setSort} label="지출 목록 정렬" />
+              </div>
             </div>
           )}
           {hasRows && monthGroups.length > 0 ? monthGroups.map(([key, monthDays, monthTotal, monthCount]) => (
@@ -275,10 +322,10 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
                 <h3>{formatShortMonth(key)}</h3>
                 <small>{monthCount}건 · {formatCurrency(monthTotal)}원</small>
               </div>
-              <ExpenseDayList highlightId={highlightId} days={monthDays} dayNotes={dayAnniversaries} onEditExpense={onEditExpense} onDeleteExpense={onDeleteExpense} onStopRecurring={onStopRecurring} onOpenCategory={openCategorySheet} />
+              <ExpenseDayList highlightId={highlightId} days={monthDays} dayNotes={dayAnniversaries} onEditExpense={onEditExpense} onDeleteExpense={onDeleteExpense} onStopRecurring={onStopRecurring} onOpenCategory={openCategorySheet} onNotify={onNotify} />
             </Fragment>
           )) : hasRows ? (
-            <ExpenseDayList highlightId={highlightId} days={days} dayNotes={dayAnniversaries} flat={sort === 'amount'} showGaps={!isPlanned} onEditExpense={onEditExpense} onDeleteExpense={onDeleteExpense} onStopRecurring={onStopRecurring} onOpenCategory={isPlanned ? undefined : openCategorySheet} />
+            <ExpenseDayList highlightId={highlightId} days={days} dayNotes={dayAnniversaries} selectedDate={selectedDate} flat={sort === 'amount'} showGaps={!isPlanned} onEditExpense={onEditExpense} onDeleteExpense={onDeleteExpense} onStopRecurring={onStopRecurring} onOpenCategory={isPlanned ? undefined : openCategorySheet} onNotify={onNotify} />
           ) : (
             <div className="empty-state">
               {searching ? (
@@ -311,6 +358,7 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
           <span>흐린 &apos;나갈 예정&apos;은 아직 나가지 않은 고정 지출이라 합계에 들어가지 않아요.</span>
           <span>31일처럼 없는 날이 있는 달에는 말일에 기록돼요.</span>
           <span>고정 지출이 있으면 다음 달까지 미리 볼 수 있어요.</span>
+          {isTouch && <span>지출을 꾹 눌렀다 떼면 한 줄로 복사돼요.</span>}
         </footer>
         </div>
       </div>

@@ -12,6 +12,12 @@ export const formatShortMonth = (value) => {
   return value.slice(0, 4) === getCurrentMonth().slice(0, 4) ? `${monthNumber}월` : `${value.slice(0, 4)}년 ${monthNumber}월`;
 };
 
+// 'YYYY-MM'에서 delta달 뒤(음수면 앞)
+export const shiftMonth = (month, delta) => {
+  const date = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)) - 1 + delta, 1));
+  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`;
+};
+
 // 이번 달의 다음 달('2026-12' → '2027-01')
 export const getNextMonth = () => {
   const now = new Date();

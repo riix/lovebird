@@ -38,7 +38,7 @@
   svg { flex: 0 0 auto; }
 }
 
-// 예산 줄(DESIGN.md 3.25): 막대 + '예산에서 남은 돈 +N원 ›'. 넘으면 빨강. 누르면 한 달 시트 '합쳐서'
+// 예산 줄(DESIGN.md 3.25): 막대 + '예산에서 남은 돈 +N원 ›'. 넘으면 빨강. 누르면 한 달 시트 '함께'
 .total-budget { display: flex; width: 100%; flex-direction: column; gap: var(--space-2); margin-top: var(--space-4); padding: 0; border: 0; background: none; color: var(--color-text); cursor: pointer; font-size: var(--font-size-sm); text-align: left;
   svg { flex: 0 0 auto; color: var(--color-text-muted); }
   // 예산이 없을 때: 빈 막대 + '이번 달 예산 정하기'(지난달은 '예산 없음')
@@ -75,7 +75,7 @@ button.total-person { border: 0; cursor: pointer; font: inherit; text-align: lef
 .total-person-bar { width: 100%; height: 4px; overflow: hidden; border-radius: var(--radius-full); background: var(--color-surface-pressed);
   span { display: block; height: 100%; border-radius: inherit; background: var(--color-me); transform-origin: left center; animation: total-rule-grow 1.1s var(--ease-out) both; }
 }
-// 예산 중 쓴 비율. 합쳐서는 주색, 예산을 넘으면 빨강, 예산이 없으면 빈 막대
+// 예산 중 쓴 비율. 함께는 주색, 예산을 넘으면 빨강, 예산이 없으면 빈 막대
 .total-person-bar.is-partner span { background: var(--color-partner); }
 .total-person-bar.is-both span { background: var(--color-primary); }
 .total-person-bar.is-over span { background: var(--color-danger); }
@@ -142,7 +142,9 @@ button.total-person { border: 0; cursor: pointer; font: inherit; text-align: lef
 .calendar-weekday { color: var(--color-text-muted); font-size: var(--font-size-xs); line-height: 1.4; }
 .calendar-day.is-sunday .calendar-weekday { color: var(--color-sunday); }
 .calendar-day.is-saturday .calendar-weekday { color: var(--color-saturday); }
-.calendar-amount { .ellipsis(); max-width: 100%; color: var(--color-text-muted); font-size: var(--font-size-xs); letter-spacing: -.03em; line-height: var(--leading-tight); }
+.calendar-amount { .ellipsis(); max-width: 100%; color: var(--color-text-muted); font-size: var(--font-size-xs); letter-spacing: -.03em; line-height: var(--leading-tight);
+  .calendar-day &.is-highlighted { .highlighter(); } // 칸이 좁아 여백·굵기를 더하면 여섯 자리 금액이 잘려요
+}
 // 접힌 달력: 고른 달 1일~말일이 한 줄로 가로 스크롤, 하루 단위로 멈춰요
 .calendar-strip { overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; user-select: none; -webkit-user-select: none; -webkit-overflow-scrolling: touch;
   &::-webkit-scrollbar { display: none; }

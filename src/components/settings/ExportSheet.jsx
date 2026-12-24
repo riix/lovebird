@@ -2,7 +2,8 @@ import { useRef, useState } from 'react';
 import Icon from '../layout/Icon.jsx';
 import BottomSheet from '../common/BottomSheet.jsx';
 import { fetchExpensesForExport } from '../../services/exportExpenses.js';
-import { canShareFile, createExportFile, downloadFile } from '../../utils/exportXlsx.js';
+import { createExportFile } from '../../utils/exportXlsx.js';
+import { canShareFile, downloadFile, shareFile } from '../../utils/shareFile.js';
 import { formatCurrency } from '../../utils/currency.js';
 import { localToday } from '../../utils/month.js';
 import { friendlyMessage } from '../../utils/errors.js';
@@ -63,17 +64,6 @@ const ExportSheet = ({ householdId, names, anniversaryNames, onNotify, onClose }
     }
   };
 
-  const share = async () => {
-    const file = fileRef.current;
-    if (!file) return;
-    try {
-      await navigator.share({ files: [file], title: file.name });
-    } catch (err) {
-      if (err?.name === 'AbortError') return; // 공유 시트를 그냥 닫은 경우
-      downloadFile(file);
-    }
-  };
-
   const working = state.step === 'working';
 
   return (
@@ -109,7 +99,7 @@ const ExportSheet = ({ householdId, names, anniversaryNames, onNotify, onClose }
             {state.step === 'ready' && state.shareable ? (
               <>
                 <button type="button" className="button-secondary" onClick={() => downloadFile(fileRef.current)}>내려받기</button>
-                <button type="button" className="button-primary" onClick={share}>보내기·저장</button>
+                <button type="button" className="button-primary" onClick={() => shareFile(fileRef.current)}>보내기·저장</button>
               </>
             ) : state.step === 'ready' ? (
               <button type="button" className="button-secondary" onClick={() => downloadFile(fileRef.current)}>다시 받기</button>

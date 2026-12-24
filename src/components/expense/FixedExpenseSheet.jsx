@@ -3,6 +3,7 @@ import BottomSheet from '../common/BottomSheet.jsx';
 import CategoryIcon from './CategoryIcon.jsx';
 import { getCategory } from '../../constants/categories.js';
 import { formatCurrency } from '../../utils/currency.js';
+import { tipWhenCut } from '../../utils/tooltip.js';
 import { formatDay } from '../../utils/month.js';
 
 const sum = (rows) => rows.reduce((total, row) => total + row.amount, 0);
@@ -13,9 +14,9 @@ const Row = ({ expense }) => {
   const hasMemo = expense.merchant && expense.merchant !== item.label;
   return (
     <article className={`history-row${expense.person === 'partner' ? ' is-partner' : expense.person === 'gone' ? ' is-gone' : ''}${expense.planned ? ' is-planned' : ''}`}>
-      <span className="category-mark" style={{ '--category-color': item.color }} title={item.label}><CategoryIcon name={item.icon} size={19} /></span>
+      <span className="category-mark" style={{ '--category-color': item.color }}><CategoryIcon name={item.icon} size={19} /></span>
       <div className="expense-main">
-        <div className="expense-title"><b>{expense.merchant || item.label}</b></div>
+        <div className="expense-title"><b {...tipWhenCut(expense.merchant || item.label)}>{expense.merchant || item.label}</b></div>
         <span>
           <span className="expense-person"><i aria-hidden="true" />{expense.name}</span>
           {hasMemo && <> · {item.label}</>} <time className="expense-time">{formatDay(expense.date)}</time>
