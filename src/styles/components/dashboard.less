@@ -85,6 +85,7 @@ button.total-person { border: 0; cursor: pointer; font: inherit; text-align: lef
 }
 .total-invite { display: flex; align-items: center; gap: var(--space-hair); color: var(--color-text-strong); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
 
+@commentary-indent: 50px; // 해설 보기의 표와 문장이 함께 쓰는 왼쪽 여백
 @quote-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 20'%3E%3Cpath id='q' d='M11 0C4.5 2 .5 6.8.5 12.4c0 4.2 2.4 7.1 6.1 7.1 3.4 0 5.9-2.4 5.9-5.6S10.2 8.5 7.2 8.5c-.3 0-.7 0-1 .1C6.6 5.8 8.6 3.2 12 1.5z'/%3E%3Cuse href='%23q' x='15'/%3E%3C/svg%3E");
 // 해설 토글: 각자 칸 아래, 펼치면 문장(높이를 부드럽게)
 .total-commentary { margin-top: var(--space-3);
@@ -93,11 +94,13 @@ button.total-person { border: 0; cursor: pointer; font: inherit; text-align: lef
 }
 .total-commentary-body { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .25s var(--ease-out), visibility .25s;
   > div { min-height: 0; overflow: hidden; }
-  .report-commentary { padding-top: var(--space-2); font-size: var(--font-size-sm); }
-  // 해설 문장 왼쪽 위 큰 여는 따옴표 하나(12/24 사용자). Pretendard 따옴표는 사선 두 개라 둥근 모양으로 그려요. 글자가 아니라 화면 읽기에서는 읽지 않고, 늘어나는 높이는 글 한 줄보다 작아요.
-  .is-quoted::before { content: ''; display: block; width: 28px; height: 20px; margin-bottom: var(--space-hair); background: var(--color-me); opacity: .35; -webkit-mask: @quote-mark no-repeat 0 0 / 100% 100%; mask: @quote-mark no-repeat 0 0 / 100% 100%; }
+  .report-commentary { padding: var(--space-2) 0 0 @commentary-indent; font-size: var(--font-size-sm); b { white-space: nowrap; } } // 표와 같은 들여쓰기 선(12/25 사용자)
+  // 해설 문장 왼쪽 빈 칸에 까는 큰 여는 따옴표 하나(12/25 사용자 '좌측 배경으로'). Pretendard 따옴표는 사선 두 개라 둥근 모양으로 그려요. 글자가 아니라 화면 읽기에서는 읽지 않아요.
+  .is-quoted { position: relative;
+    &::before { position: absolute; top: var(--space-3); left: 0; width: 36px; height: 26px; background: var(--color-text-faint); content: ''; opacity: .6; -webkit-mask: @quote-mark no-repeat 0 0 / 100% 100%; mask: @quote-mark no-repeat 0 0 / 100% 100%; }
+  }
   // 표(계산·전망)는 왼쪽을 50px 비워요(12/24 사용자). 좁은 화면에서 줄이 바뀔 만큼 길면 필요한 만큼만(최대 카드 폭) 넓어져요.
-  .report-table { width: auto; min-width: calc(100% - 50px); max-width: 100%; margin-left: auto; }
+  .report-table { width: auto; min-width: calc(100% - @commentary-indent); max-width: 100%; margin-left: auto; }
   .budget-calc { margin-top: var(--space-2); font-size: var(--font-size-sm); .report-total td { font-size: var(--font-size-md); } }
   // 전망은 실제 숫자와 섞이지 않게 줄로 나누고 제목을 달아요. 숫자는 보통 굵기로 낮춰요(단순 참고용).
   .budget-outlook { margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--color-border);
