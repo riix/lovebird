@@ -55,10 +55,10 @@
   em { margin-left: auto; color: var(--color-text-muted); font-style: normal; font-weight: var(--font-weight-medium); }
 }
 // 쓴 돈 카드: 대시보드 각자 칸(.total-person)과 같은 모양, 폭만 넓게. 아래 1px 줄 뒤 남은 계산, 해설은 카드 밖
-.month-view-card { padding: var(--space-4);
+.month-view-card { --frame-pad: var(--space-4); padding: var(--frame-pad); // 안쪽 여백. 아래 들여쓰기가 이 값을 빼고 계산해요
   .total-person-name small { font-size: var(--font-size-xs); font-weight: var(--font-weight-medium); }
-  // 쓴 돈에 딸린 계산(12/24 사용자 '묶어서 왼쪽 마진, 부가적인 느낌으로'): 왼쪽을 '해설 보기' 표와 같은 --calc-indent만큼 비우고, 두 줄 사이 선 없이 붙여요. 좁은 화면이나 큰 금액은 한 줄에 들어갈 만큼만 넓어져요.
-  .budget-calc { width: auto; min-width: calc(100% - var(--calc-indent)); max-width: 100%; margin: var(--space-1) 0 0 auto; border-top: 1px solid var(--color-border); font-size: var(--font-size-sm);
+  // 쓴 돈에 딸린 계산(12/24 사용자 '묶어서 왼쪽 마진, 부가적인 느낌으로'): 카드 바깥 왼쪽 끝부터 --calc-indent 선(아래 지출 목록 제목과 같은 선)에서 시작하도록 카드 안쪽 여백을 뺀 만큼 비우고(12/25 사용자), 두 줄 사이 선 없이 붙여요. 좁은 화면이나 큰 금액은 한 줄에 들어갈 만큼만 넓어져요.
+  .budget-calc { width: auto; min-width: calc(100% - (var(--calc-indent) - var(--frame-pad))); max-width: 100%; margin: var(--space-1) 0 0 auto; border-top: 1px solid var(--color-border); font-size: var(--font-size-sm);
     th, td { padding-bottom: 0; border: 0; white-space: nowrap; }
     .report-total th, .report-total td { padding-top: var(--space-2); border: 0; font-size: inherit; }
   }
