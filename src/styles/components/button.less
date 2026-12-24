@@ -11,11 +11,11 @@
 .compact-button { min-height: var(--control-height-sm); padding: 0 var(--space-3); }
 .text-link { display: inline-flex; align-items: center; gap: var(--space-hair); padding: var(--space-1) 0; border: 0; background: transparent; color: var(--color-primary); cursor: pointer; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); &:hover { color: var(--color-primary-pressed); } }
 
-// 지출 기록(떠 있는 버튼): PC는 글자 있는 알약, 모바일은 둥근 + 버튼
+// 지출 기록(떠 있는 버튼): PC·모바일 모두 둥근 + 버튼. PC는 본문 오른쪽 바깥 여백에 두고, 여백이 좁으면 창 끝에서 12px.
 .add-expense {
-  position: fixed; right: max(var(--space-8), calc((100vw - var(--sidebar-width) - var(--content-width)) / 2 - var(--space-10))); bottom: var(--space-8); z-index: 5;
-  display: flex; height: 52px; align-items: center; gap: var(--space-2); padding: 0 var(--space-6) 0 var(--space-5);
+  position: fixed; right: max(var(--space-3), calc((100vw - var(--sidebar-width) - var(--content-width)) / 2 - var(--fab-size) - var(--space-6))); bottom: var(--space-6); z-index: 5;
+  display: flex; width: var(--fab-size); height: var(--fab-size); align-items: center; justify-content: center; padding: 0;
   border: 0; border-radius: var(--radius-full); background: var(--color-primary); box-shadow: var(--shadow-float); color: var(--color-on-strong); cursor: pointer;
-  font-size: var(--font-size-md); font-weight: var(--font-weight-bold);
   &:hover { background: var(--color-primary-pressed); }
+  span { position: absolute; overflow: hidden; width: 1px; height: 1px; clip: rect(0, 0, 0, 0); }
 }

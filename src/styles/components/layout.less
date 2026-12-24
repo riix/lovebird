@@ -33,9 +33,8 @@
   small { .ellipsis(); color: var(--color-text-muted); font-size: var(--font-size-sm); }
 }
 .side-nav { display: flex; flex: 1 0 auto; flex-direction: column; margin-top: var(--space-6); }
-// PC·태블릿 지출 기록 버튼: 사이드바 가계부 칸 아래 꽉 찬 초록 버튼(떠 있는 버튼은 숨김)
+// PC·태블릿 지출 기록 버튼: 메뉴의 '미니앱' 다음, 꽉 찬 초록 버튼
 .sidebar-add { width: 100%; min-height: var(--control-height); margin-top: var(--space-4); font-size: var(--font-size-md); }
-@media (min-width: 761px) { .add-expense { display: none; } }
 .nav-item { position: relative; display: flex; height: 44px; align-items: center; gap: var(--space-3); margin: var(--space-hair) 0; padding: 0 var(--space-3); border-radius: var(--radius-sm); color: var(--color-text-muted); font-size: var(--font-size-md); font-weight: var(--font-weight-medium);
   &:hover { background: var(--color-surface-muted); color: var(--color-text-strong); }
   &.is-active { background: var(--color-primary-soft); color: var(--color-primary); font-weight: var(--font-weight-semibold); }
@@ -74,6 +73,10 @@
 @keyframes toast-in { from { opacity: 0; transform: translateY(6px); } }
 @keyframes toast-out { to { opacity: 0; transform: translateY(6px); } }
 
+// PC·태블릿에서 떠 있는 지출 기록 버튼이 있는 화면: 알림은 버튼 위로, 버튼이 본문에 걸치는 좁은 창은 끝까지 내리면 마지막 줄이 버튼 위에 오게 비워요.
+@media (min-width: 761px) { .app-shell:has(.add-expense) ~ .toast { bottom: calc(var(--fab-size) + var(--space-10)); } }
+@media (min-width: 761px) and (max-width: 1439px) { .main-area:has(.add-expense) { padding-bottom: calc(var(--fab-size) + var(--space-10)); } }
+
 /* ── 모바일 머리·하단 메뉴 ── */
 .mobile-header, .mobile-nav { display: none; }
 
@@ -107,9 +110,7 @@
   // 지금 탭: 아이콘과 글자를 함께 감싸는 옅은 초록 캡슐(useSlidingPill이 스프링으로 옮겨요)
   .mobile-nav .tab-pill { border-radius: var(--radius-full); background: var(--color-primary-soft); }
 
-  .add-expense { right: var(--mobile-nav-inset-x); bottom: calc(var(--mobile-nav-top) + var(--space-3)); width: 56px; height: 56px; justify-content: center; padding: 0;
-    span { position: absolute; overflow: hidden; width: 1px; height: 1px; clip: rect(0, 0, 0, 0); }
-  }
+  .add-expense { right: var(--mobile-nav-inset-x); bottom: calc(var(--mobile-nav-top) + var(--space-3)); }
   .toast { right: var(--page-pad); bottom: calc(var(--mobile-nav-top) + var(--space-3)); left: var(--page-pad); text-align: center; }
   .expenses-footer { padding-bottom: var(--space-2); }
 }
