@@ -4,7 +4,7 @@ import SortTabs from '../common/SortTabs.jsx';
 import Icon from '../layout/Icon.jsx';
 import { categories, getCategory } from '../../constants/categories.js';
 import { formatCurrency } from '../../utils/currency.js';
-import { formatDay, getCurrentMonth, lastDayOf } from '../../utils/month.js';
+import { formatFullDay, getCurrentMonth, lastDayOf } from '../../utils/month.js';
 import { friendlyMessage } from '../../utils/errors.js';
 import { IMPORT_BATCH_SIZE, IMPORT_MAX_FILE_BYTES, markDuplicates, parseImportRows } from '../../utils/expenseImport.js';
 import { importExpenses } from '../../services/expense.js';
@@ -25,7 +25,7 @@ const PreviewRow = ({ item }) => {
       <span className="import-row-main">
         <b>{item.memo || category.label}</b>
         <span>
-          {item.problem ? `${item.line}줄 · ${item.problem}` : `${item.date.slice(0, 4)}. ${formatDay(item.date)} · ${category.label}`}
+          {item.problem ? `${item.line}줄 · ${item.problem}` : `${formatFullDay(item.date)} · ${category.label}`}
         </span>
       </span>
       {!item.problem && <b className="import-row-amount">{formatCurrency(item.amount)}<small>원</small></b>}

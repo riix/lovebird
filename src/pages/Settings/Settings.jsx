@@ -9,9 +9,9 @@ import Icon from '../../components/layout/Icon.jsx';
 import AnniversaryMark from '../../components/anniversary/AnniversaryMark.jsx';
 import { AnniversaryMeta } from '../../components/anniversary/AnniversarySheet.jsx';
 import AnniversaryEditSheet from '../../components/anniversary/AnniversaryEditSheet.jsx';
-import { formatSlashDay, getNextHolidays, getOccurrences, addDays } from '../../utils/anniversary.js';
+import { getNextHolidays, getOccurrences, addDays } from '../../utils/anniversary.js';
 import { formatWonApprox } from '../../utils/currency.js';
-import { localToday } from '../../utils/month.js';
+import { formatMonthDot, localToday } from '../../utils/month.js';
 import { resetScreenOrder } from '../../utils/screenOrder.js';
 import { friendlyMessage } from '../../utils/errors.js';
 
@@ -76,7 +76,7 @@ const HolidayCard = ({ showHolidays, onShowHolidaysChange }) => (
         {getNextHolidays(localToday()).map((item, index, items) => (
           <li key={item.id}>
             <span className="holiday-day">
-              {item.name} <small>({formatSlashDay(item.date)}{item.isLunar && `, 음력 ${item.month}/${item.day}`})</small>
+              {item.name} <small>({formatMonthDot(item.date)}{item.isLunar && `, 음력 ${item.month}.${item.day}`})</small>
             </span>
             {index < items.length - 1 && <span className="holiday-comma">, </span>}
           </li>

@@ -17,6 +17,16 @@
 // 계산 줄(12/21 사용자 '계산 순서대로, 수학 기호'): 이름 왼쪽 고정 폭 칸에 + − × ÷ =, 연한 색
 .calc-op { display: inline-block; width: 20px; margin-left: -20px; color: var(--color-text-muted); font-weight: var(--font-weight-medium); text-align: left; }
 .report-table.is-calc th { padding-left: 20px; }
+// 예산 금액 오른쪽 '수정'. 위아래 여백을 당겨 줄 높이는 다른 줄과 같게.
+.calc-edit.text-link { margin: calc(-1 * var(--space-1)) 0 calc(-1 * var(--space-1)) var(--space-2); }
+// 대시보드 '해설 보기'의 표를 감싸는 상자(12/25 사용자): 한 달 시트 카드와 같은 옅은 회색. 줄마다 위아래 여백이 있어 세로는 조금만. 안이 비면(예산 없는 지난달) 숨겨요.
+.report-box { padding: var(--space-2) var(--space-4); border-radius: var(--radius-md); background: var(--color-surface-muted);
+  &:empty { display: none; }
+  // 좁은 화면: 이름은 한 줄로 두고, 자리가 모자라면 '수정'이 금액 아래 줄로 내려가요.
+  .is-calc th { white-space: nowrap; }
+  .calc-budget { white-space: normal; b { font-weight: inherit; white-space: nowrap; } }
+  .calc-edit.text-link { background: var(--color-surface); &:hover { background: var(--color-surface-pressed); } } // 상자와 같은 회색이라 흰 바탕으로
+}
 // 해설: 금액만 굵게
 .report-commentary { margin: 0; color: var(--color-text); font-size: var(--font-size-md); line-height: 1.7; word-break: keep-all;
   b { color: var(--color-text-strong); font-weight: var(--font-weight-bold); }
@@ -55,11 +65,11 @@
   em { color: var(--color-text-muted); font-style: normal; font-weight: var(--font-weight-medium); }
 }
 .month-view-budget-value { display: flex; align-items: center; gap: var(--space-2); margin-left: auto; white-space: nowrap; }
-// 쓴 돈 카드: 대시보드 각자 칸(.total-person)과 같은 모양, 폭만 넓게. 아래 1px 줄 뒤 남은 계산, 해설은 카드 밖
+// 쓴 돈 카드: 대시보드 각자 칸(.total-person)과 같은 모양, 폭만 넓게. 막대 아래 남은 계산(막대와 겹쳐 보이던 1px 줄은 뺐어요, 12/25 사용자), 해설은 카드 밖
 .month-view-card { padding: var(--space-4);
   .total-person-name small { font-size: var(--font-size-xs); font-weight: var(--font-weight-medium); }
   // 쓴 돈에 딸린 계산(12/24 사용자 '부가적인 느낌으로'): 작은 글자 두 줄을 사이 선 없이 붙여요. 카드의 다른 글과 같은 왼쪽 끝에서 시작해요(12/25 사용자 '들여쓰기 정책 해제').
-  .budget-calc { margin-top: var(--space-1); border-top: 1px solid var(--color-border); font-size: var(--font-size-sm);
+  .budget-calc { margin-top: var(--space-1); font-size: var(--font-size-sm);
     th, td { padding-bottom: 0; border: 0; white-space: nowrap; }
     .report-total th, .report-total td { padding-top: var(--space-2); border: 0; font-size: inherit; }
   }

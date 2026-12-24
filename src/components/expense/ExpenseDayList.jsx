@@ -4,7 +4,7 @@ import ConfirmDialog from '../common/ConfirmDialog.jsx';
 import CategoryIcon from './CategoryIcon.jsx';
 import { getCategory } from '../../constants/categories.js';
 import { formatCurrency } from '../../utils/currency.js';
-import { formatDay, localToday } from '../../utils/month.js';
+import { formatDay, formatMonthDot, localToday } from '../../utils/month.js';
 import AnniversaryNames from '../anniversary/AnniversaryNames.jsx';
 import { addDays } from '../../utils/anniversary.js';
 import { collapseOut, flashHighlight, prefersReducedMotion } from '../../utils/motion.js';
@@ -13,13 +13,7 @@ import { focusStatic, isUsingKeyboard } from '../../hooks/useFocusReturn.js';
 import useHoldToCopy from '../../hooks/useHoldToCopy.js';
 import copyText from '../../utils/copyText.js';
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-const toUtc = (date) => Date.parse(`${date}T00:00:00Z`);
-const formatMonthDay = (time) => {
-  const day = new Date(time);
-  return `${day.getUTCMonth() + 1}/${day.getUTCDate()}`;
-};
-// 날짜 머리말: '12. 16(수)', 오늘·어제는 ' · 오늘' / ' · 어제'를 붙여요.
+// 날짜 머리말: '12.16 (수)', 오늘·어제는 ' · 오늘' / ' · 어제'를 붙여요.
 const formatDayHeading = (date) => {
   const today = localToday();
   const relative = date === today ? '오늘' : date === addDays(today, -1) ? '어제' : '';
@@ -30,15 +24,15 @@ const formatDayHeading = (date) => {
 // 오래된순이면 두 날짜 순서가 바뀌어 와도 같은 구간을 돌려줘요.
 const getGapLabel = (dateA, dateB) => {
   const [olderDate, newerDate] = dateA < dateB ? [dateA, dateB] : [dateB, dateA];
-  const first = toUtc(olderDate) + DAY_MS;
-  const last = toUtc(newerDate) - DAY_MS;
+  const first = addDays(olderDate, 1);
+  const last = addDays(newerDate, -1);
   if (first > last) return null;
-  const range = first === last ? formatMonthDay(first) : `${formatMonthDay(first)} ~ ${formatMonthDay(last)}`;
+  const range = first === last ? formatMonthDot(first) : `${formatMonthDot(first)} ~ ${formatMonthDot(last)}`;
   return `${range} 지출 내역 없음`;
 };
 
-// 꾹 눌러 복사하는 한 줄: '12/24 외식 65,830원'. 메모가 없으면 카테고리 이름, 아직 안 나간 고정 지출은 '(나갈 예정)'을 붙여요. 모양을 바꾸면 붙여넣기(utils/pasteExpense.js의 COPIED)도 함께 고쳐요.
-const getCopyLine = (expense) => `${formatMonthDay(toUtc(expense.date))} ${expense.merchant || getCategory(expense.category).label} ${formatCurrency(expense.amount)}원${expense.planned ? ' (나갈 예정)' : ''}`;
+// 꾹 눌러 복사하는 한 줄: '12.24 외식 65,830원'. 메모가 없으면 카테고리 이름, 아직 안 나간 고정 지출은 '(나갈 예정)'을 붙여요. 모양을 바꾸면 붙여넣기(utils/pasteExpense.js의 COPIED)도 함께 고쳐요.
+const getCopyLine = (expense) => `${formatMonthDot(expense.date)} ${expense.merchant || getCategory(expense.category).label} ${formatCurrency(expense.amount)}원${expense.planned ? ' (나갈 예정)' : ''}`;
 
 // 고정 지출 표시: 메모 옆 작은 ↻. 누르면 '매달 5일 반복 중 · 반복 끄기' 말풍선(부부 둘 다 끌 수 있어요).
 const RecurringMark = ({ recurring, label, onStop }) => {
@@ -73,18 +67,19 @@ const RecurringMark = ({ recurring, label, onStop }) => {
 };
 
 // 대시보드 지출 목록과 지출 내역 페이지가 함께 쓰는 날짜별 지출 묶음.
-// '12. 16(수) · 오늘' 머리말(오른쪽에 그날 합계) 아래로 항목: 카테고리 아이콘, 메모, '●이름 · 카테고리 18:38', 금액.
+// '12.16 (수) · 오늘' 머리말(오른쪽에 그날 합계) 아래로 항목: 카테고리 아이콘, 메모, '●이름 · 카테고리 18:38', 금액.
 // 형광펜을 켠 지출(highlighted)은 메모에 형광 그린 형광펜을 칠해요(<mark>).
 // 그 달 같은 곳에서 두 번 넘게 썼으면(visit) 메모 옆에 '· 3번째'. 메모가 길어 잘려도 횟수는 남아요.
 // 본인 지출은 수정하고 지울 수 있어요. planned(이번 달 남은·다음 달 예정 고정 지출) 항목은 흐리게, 본인 것은 '수정·반복 끄기', 상대방 것은 ↻ 말풍선(반복 끄기)만.
 // days: [[date, rows], ...] 보여줄 순서대로. flat이면 날짜 머리말 없이 rows를 그 순서대로 한 줄씩(날짜는 줄 안에). dayTotals: 날짜별 합계(없으면 rows 합계).
+// labelPlanned: 나갈 예정만 있는 날 머리말에 ' · 나갈 예정'(기본은 showGaps와 같음). 모두 예정인 다음 달 목록에는 붙이지 않아요.
 // data-reveal: 감싼 쪽이 useRevealOnScroll로 화면에 들어올 때 차례로 떠오르게 해요(대시보드·지출 내역 공통).
 // dayNotes: 날짜별 기념일({ date: [{ name: '엄마 생신', kind: 'birthday', holiday: false }] }), 머리말에 ' · (케이크 아이콘) 엄마 생신'으로 붙여요.
 // highlightId: 방금 기록한 지출 id. 목록에 있으면 그 자리로 스크롤하고 옅은 초록으로 잠깐 빛나요(키보드로 쓰는 중이면 포커스도).
 // selectedDate: 달력에서 고른 날. 그날 머리말을 초록 알약으로 감싸고, flat이면 그날 지출의 날짜 글자를 초록으로 써요(지출 내역).
 // onOpenCategory(카테고리 id, 'YYYY-MM'): 있으면 왼쪽 카테고리 아이콘이 버튼이 되어 그 지출이 있는 달의 카테고리 상세 시트를 열어요.
 // onNotify(문구): 있으면 휴대폰에서 줄을 꾹 눌렀다 뗄 때 한 줄로 복사하고 알려요(DESIGN.md 3.30).
-const ExpenseDayList = ({ days, dayTotals = {}, dayNotes = {}, showGaps = false, flat = false, highlightId = null, selectedDate = null, onEditExpense, onDeleteExpense, onStopRecurring, onOpenCategory, onNotify }) => {
+const ExpenseDayList = ({ days, dayTotals = {}, dayNotes = {}, showGaps = false, labelPlanned = showGaps, flat = false, highlightId = null, selectedDate = null, onEditExpense, onDeleteExpense, onStopRecurring, onOpenCategory, onNotify }) => {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [stopTarget, setStopTarget] = useState(null); // 다음 달 예정 항목의 '반복 끄기'
@@ -151,7 +146,7 @@ const ExpenseDayList = ({ days, dayTotals = {}, dayNotes = {}, showGaps = false,
     return () => cancelAnimationFrame(frame);
   }, [highlightId]);
 
-  // 한 줄. withDate(고액순처럼 날짜 묶음이 없을 때)면 시간 자리에 날짜('12. 10(수)')를 보여요.
+  // 한 줄. withDate(고액순처럼 날짜 묶음이 없을 때)면 시간 자리에 날짜('12.10 (수)')를 보여요.
   const renderRow = (expense, withDate = false) => {
     const item = getCategory(expense.category);
     const hasMemo = expense.merchant && expense.merchant !== item.label;
@@ -204,7 +199,7 @@ const ExpenseDayList = ({ days, dayTotals = {}, dayNotes = {}, showGaps = false,
         const gapLabel = showGaps && index > 0 && !plannedOnly && !newerPlannedOnly ? getGapLabel(days[index - 1][0], date) : null;
         const total = dayTotals[date] ?? rows.reduce((sum, item) => sum + (plannedOnly || !item.planned ? item.amount : 0), 0);
         const heading = formatDayHeading(date);
-        if (plannedOnly && showGaps) heading.relative = '나갈 예정';
+        if (plannedOnly && labelPlanned) heading.relative = '나갈 예정';
         return (
           <Fragment key={date}>
             {gapLabel && <div className="history-gap" role="separator" data-reveal><b aria-hidden="true">...</b><span>{gapLabel}</span></div>}

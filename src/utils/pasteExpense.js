@@ -25,8 +25,8 @@ const isCardMessage = (text) => !NOTICE.test(text) && (PAID.test(text) || CARD_U
 const KEYWORD = /체크\s*카드\s*출금|(?:해외\s*)?승인\s*(?:취소|거절|불가)?|출금|결제(?:가|를)?\s*(?:완료|되었|됐|했|하였)?(?:습니다|어요)?/;
 const TIME = /(오전|오후)?\s*\d{1,2}:\d{2}(:\d{2})?/g;
 
-// 앱에서 꾹 눌러 복사한 한 줄(ExpenseDayList의 getCopyLine): '12/24 외식 65,830원', 나갈 예정이면 끝에 ' (나갈 예정)'. 띄어쓰기까지 똑같을 때만 읽어요.
-const COPIED = /^(\d{1,2})\/(\d{1,2}) (\S(?:.*\S)?) (\d{1,3}(?:,\d{3})*)원( \(나갈 예정\))?$/;
+// 앱에서 꾹 눌러 복사한 한 줄(ExpenseDayList의 getCopyLine): '12.24 외식 65,830원', 나갈 예정이면 끝에 ' (나갈 예정)'. 띄어쓰기까지 똑같을 때만 읽어요. 예전에 복사한 '12/24 외식 65,830원'도 읽어요.
+const COPIED = /^(\d{1,2})[./](\d{1,2}) (\S(?:.*\S)?) (\d{1,3}(?:,\d{3})*)원( \(나갈 예정\))?$/;
 const isCopied = (line) => {
   const [, month, day] = (line.match(COPIED) || []).map(Number);
   return isRealDate(2024, month, day) && !/\d:\d{2}|\*/.test(line); // 시각이나 가린 이름이 있으면 카드 문자
