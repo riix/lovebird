@@ -13,7 +13,7 @@ const LINE = 13; // 메모가 여러 줄일 때 줄 간격
 const ROW_PAD = 4;
 const HEAD_HEIGHT = 22;
 const FONT = 'InkoPdf';
-const COLOR = { text: '#161c19', muted: '#5c6560', planned: '#737b77', line: '#dfe3e1', strong: '#161c19', highlight: '#ffec8a' };
+const COLOR = { text: '#161c19', muted: '#5c6560', planned: '#737b77', line: '#dfe3e1', strong: '#161c19', highlight: '#bdfb4b' };
 
 // 메모 칸은 남는 폭을 모두 써요. 금액순은 날짜 묶음이 없어 '하루 합계' 칸을 빼요.
 const getColumns = (flat, wideDate) => {
