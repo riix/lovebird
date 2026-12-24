@@ -72,8 +72,8 @@ const solarDate = (year, month, day) => {
 export const formatMonthDay = (date) => `${Number(date.slice(5, 7))}월 ${Number(date.slice(8, 10))}일`;
 // 'YYYY-MM-DD' → '4/2'
 export const formatSlashDay = (date) => `${Number(date.slice(5, 7))}/${Number(date.slice(8, 10))}`;
-// 기념일 줄의 날짜: '7 / 17', 음력으로 등록한 가족 기념일은 '7 / 17 (음력 1/1)'
-export const formatOccurrenceDate = ({ date, isLunar, holiday, month, day }) => `${Number(date.slice(5, 7))} / ${Number(date.slice(8, 10))}${isLunar && !holiday ? ` (음력 ${month}/${day})` : ''}`;
+// 기념일 줄의 날짜: '7/17', 음력으로 등록한 가족 기념일은 '7/17 (음력 1/1)'
+export const formatOccurrenceDate = ({ date, isLunar, holiday, month, day }) => `${formatSlashDay(date)}${isLunar && !holiday ? ` (음력 ${month}/${day})` : ''}`;
 
 // from~to(YYYY-MM-DD, 포함) 사이에 돌아오는 가족 기념일과 매년 챙기는 날(holiday: true). 날짜순, 같은 날이면 가족 기념일 먼저.
 // cycleYear는 그 기념일이 속한 해예요(음력이면 음력 해라서 양력 날짜의 연도와 다를 수 있어요).
