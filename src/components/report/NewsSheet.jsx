@@ -2,7 +2,7 @@ import { useState } from 'react';
 import Icon from '../layout/Icon.jsx';
 import BottomSheet from '../common/BottomSheet.jsx';
 import SortTabs from '../common/SortTabs.jsx';
-import { LINE_OPTIONS } from './NewsTicker.jsx';
+import NewsTicker, { LINE_OPTIONS } from './NewsTicker.jsx';
 import { MIN_NEWS, NEWS_GROUPS } from './newsLines.jsx';
 
 const NewsSentence = ({ name, line, reason }) => (line
@@ -10,6 +10,7 @@ const NewsSentence = ({ name, line, reason }) => (line
   : <span>{name} <small>{reason}</small></span>);
 
 // '뉴스티커' 시트(DESIGN.md 3.31): 대시보드에 보일 줄 수와 문구를 골라요.
+// 맨 위에는 대시보드와 똑같이 도는 뉴스티커가 늘 있어서, 줄 수나 문구를 바꾸면 바로 보여요.
 // 열면 켜 둔 문구 가운데 보고 있는 달에 나오는 문장만 점(•) 목록으로 보여요.
 // '보여줄 항목 선택하기'를 누르면 소제목별 체크박스로 바뀌어요. 지금 나올 수 없는 문구는 이름과 이유. 고르면 바로 저장돼요.
 // lines: 그달에 나올 수 있는 문구 [{ key, node }], reasonOf(key): 안 나오는 이유
@@ -47,6 +48,7 @@ const NewsSheet = ({ lines, reasonOf, count, onCountChange, off, onOffChange, is
             <h2 id="news-sheet-title">뉴스티커</h2>
             <button type="button" className="sheet-close" onClick={() => close()} aria-label="닫기"><Icon name="close" size={18} strokeWidth={2.2} /></button>
           </div>
+          <NewsTicker lines={shownLines} count={count} />
           <div className="news-sheet-tools">
             <div className="sort-tabs"><button type="button" className="news-pick-button is-active" onClick={() => setPicking((value) => !value)}>{picking ? '선택 마치기' : '보여줄 항목 선택하기'}</button></div>
             <SortTabs options={LINE_OPTIONS} value={count} onChange={onCountChange} label="대시보드에 보이는 줄" />
