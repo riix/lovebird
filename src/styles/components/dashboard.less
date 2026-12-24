@@ -92,18 +92,16 @@ button.total-person { border: 0; cursor: pointer; font: inherit; text-align: lef
 }
 .total-commentary-body { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .25s var(--ease-out), visibility .25s;
   > div { min-height: 0; overflow: hidden; }
-  .report-commentary { padding: var(--space-2) 0 0 var(--calc-indent); font-size: var(--font-size-sm); b { white-space: nowrap; } } // 표와 같은 들여쓰기 선(12/25 사용자)
-  // 작은 제목 '해설'·'전망'은 왼쪽 끝, 문장과 표만 들여써요(12/25 사용자)
+  .report-commentary { padding-top: var(--space-2); font-size: var(--font-size-sm); b { white-space: nowrap; } }
+  // 작은 제목 '해설'·'전망'. 제목·문장·표 모두 왼쪽 끝에서 시작해요(12/25 사용자 '들여쓰기 정책 해제')
   h3 { color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
   .budget-calc + h3 { margin-top: var(--space-4); }
-  // 표(계산·전망)는 왼쪽을 --calc-indent만큼 비워요(12/25 사용자). 좁은 화면에서 줄이 바뀔 만큼 길면 필요한 만큼만(최대 카드 폭) 넓어져요.
-  .report-table { width: auto; min-width: calc(100% - var(--calc-indent)); max-width: 100%; margin-left: auto; }
   .budget-calc { margin-top: var(--space-2); font-size: var(--font-size-sm); .report-total td { font-size: var(--font-size-md); } }
   // 전망은 실제 숫자와 섞이지 않게 줄로 나누고 제목을 달아요. 숫자는 보통 굵기로 낮춰요(단순 참고용).
   .budget-outlook { margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--color-border);
     .report-table { font-size: var(--font-size-sm); td { color: var(--color-text); font-weight: var(--font-weight-medium); } }
   }
-  .budget-outlook-empty { margin: var(--space-1) 0 0 var(--calc-indent); color: var(--color-text-muted); font-size: var(--font-size-sm); line-height: 1.6; }
+  .budget-outlook-empty { margin: var(--space-1) 0 0; color: var(--color-text-muted); font-size: var(--font-size-sm); line-height: 1.6; }
   .is-open > & { grid-template-rows: 1fr; visibility: visible; }
 }
 
