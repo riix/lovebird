@@ -78,7 +78,7 @@ const BudgetLine = ({ report, onOpen, onSet }) => {
 const COMMENTARY_KEY = 'inko.commentaryOpen';
 const readCommentaryOpen = () => { try { return window.localStorage.getItem(COMMENTARY_KEY) === '1'; } catch { return false; } };
 // onOpenFixed: 계산표의 '남은 고정 지출 ›'을 누르면 여는 시트(남은 게 없으면 넘기지 않아요).
-const CommentaryToggle = ({ report, onOpenFixed }) => {
+const CommentaryToggle = ({ report, onOpenFixed, onEditBudget }) => {
   const [open, setOpen] = useState(readCommentaryOpen);
   const parts = useMemo(() => getCommentary(report), [report]);
   const toggle = () => {
@@ -90,7 +90,7 @@ const CommentaryToggle = ({ report, onOpenFixed }) => {
     <div className={`total-commentary${open ? ' is-open' : ''}`}>
       <button type="button" className="text-link" onClick={toggle} aria-expanded={open} aria-controls="total-commentary-text">{open ? '해설 접기' : '해설 보기'}<Icon name="chevronDown" size={16} strokeWidth={2.2} /></button>
       <div className="total-commentary-body" id="total-commentary-text"><div>
-        <BudgetCalc report={report} onOpenFixed={onOpenFixed} />
+        <div className="report-box"><BudgetCalc report={report} onOpenFixed={onOpenFixed} onEditBudget={report.isPast ? undefined : onEditBudget} /></div>
         <h3>해설</h3>
         <Commentary parts={parts} />
         <BudgetOutlook report={report} />
@@ -286,7 +286,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
               </Link>
             )}
           </div>
-          <CommentaryToggle report={report} onOpenFixed={isCurrentMonth && remaining.length ? () => setLeftFixedOpen(true) : undefined} />
+          <CommentaryToggle report={report} onOpenFixed={isCurrentMonth && remaining.length ? () => setLeftFixedOpen(true) : undefined} onEditBudget={() => setBudgetEditOpen(true)} />
         </section>
         )}
         </SortCard>
