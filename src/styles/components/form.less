@@ -130,9 +130,11 @@ input[type='date'].text-input { position: relative;
 
 // PC 두 칸(지출 기록): 메모 제목을 금액 제목(붙여넣기 버튼이 있는 줄)과 같은 높이에
 @media @split-up { .expense-sheet.is-wide {
+  .expense-form .month-sheet-body { grid-template-columns: minmax(0, 1fr) var(--sheet-side-width); } // 오른쪽 칸은 좁게(12/25 사용자)
   .paste-filled { grid-column: 1 / -1; }
-  .sheet-col:last-child { display: flex; flex-direction: column; }
-  .expense-sheet-actions { margin-top: auto; } // 버튼 아랫선을 카테고리 마지막 줄과 맞춰요
+  // 기록하기(12/25 사용자): 두 칸 아래 가운데, 한 칸 너비
+  .form-error, .expense-sheet-actions { grid-column: 1 / -1; text-align: center; }
+  .expense-sheet-actions .button-primary { width: calc((100% - var(--space-8)) / 2); }
   .memo-heading { min-height: var(--control-height-sm); align-items: center; margin-top: 0; }
 } }
 
@@ -140,11 +142,11 @@ input[type='date'].text-input { position: relative;
 // 자리는 처음부터 잡혀 있고, 안 보이는 동안에도 금액 칸에 바로 적을 수 있어요. 모션 줄이기는 기다림 없이 한 번에 보여요.
 // 순서는 뒤 규칙이 앞 규칙을 덮어서 정해져요: 우선순위가 같도록 #id 대신 [id]를 써요.
 @media (prefers-reduced-motion: no-preference) { .expense-sheet.is-entering .expense-form .month-sheet-body {
-  > .sheet-col > * { --enter-order: 0; animation: expense-field-in .2s var(--ease-out) backwards; animation-delay: calc(.3s + var(--enter-order) * 50ms); }
+  > .sheet-col > *, > .expense-sheet-actions { --enter-order: 0; animation: expense-field-in .2s var(--ease-out) backwards; animation-delay: calc(.3s + var(--enter-order) * 50ms); }
   > .sheet-col > .category-heading, > .sheet-col > .category-heading ~ * { --enter-order: 1; }
   > .sheet-col > .memo-heading, > .sheet-col > .memo-heading ~ * { --enter-order: 2; }
   > .sheet-col > [for='expense-date'], > .sheet-col > [for='expense-date'] ~ * { --enter-order: 3; }
-  > .sheet-col > .expense-sheet-actions { --enter-order: 4; }
+  > .expense-sheet-actions { --enter-order: 4; }
 } }
 // 0이 아니라 .02에서 시작: iOS는 완전히 투명한 칸에 포커스가 가면 커서를 그리지 않아요.
 @keyframes expense-field-in { from { opacity: .02; transform: translateY(12px); } }
