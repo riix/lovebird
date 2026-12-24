@@ -533,7 +533,7 @@ const App = () => {
         <Route
           path="/expenses"
           element={(
-            <Expenses {...listPageProps} />
+            <Expenses {...listPageProps} onNotify={notify} />
           )}
         />
         {/* 예전 지출 예산 페이지 주소: 대시보드에 합쳤어요(12/23) */}
