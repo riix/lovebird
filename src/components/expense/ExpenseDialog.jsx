@@ -141,7 +141,7 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
   // 붙여넣기(DESIGN.md 3.33): 새 기록에만. 한 건이면 이 창의 칸을 바로 채우고, 여러 건이거나 읽지 못하면 붙여넣는 화면으로 바꿔요.
   const [pasteText, setPasteText] = useState(null); // null이면 평소 화면
   const [filled, setFilled] = useState(null); // { note }: 붙여넣어 채운 뒤 안내
-  // 채우면 누른 버튼이 사라져서, 포커스를 안내 글로 옮겨요(금액 칸으로 옮기면 키패드가 올라와요).
+  // 채우면 포커스를 안내 글로 옮겨 읽어 줘요(금액 칸으로 옮기면 키패드가 올라와요).
   const filledRef = useRef(null);
   useEffect(() => { if (filled) filledRef.current?.focus(); }, [filled]);
   const readPasted = useCallback((text) => {
@@ -241,7 +241,7 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
       {pasting ? <PasteExpenses initialText={pasteText} read={readPasted} onTextChange={setPasteText} onPasted={(text) => fillFrom(readPasted(text))} onSave={onSaveMany} /> : <form className="expense-form" onSubmit={submit}>
         <div className="month-sheet-body">
           {filled && <p ref={filledRef} className="paste-filled" role="status" tabIndex={-1}>{filled.note}</p>}
-          <AmountField id="expense-amount" label={planned ? '얼마가 나가나요?' : '얼마를 썼나요?'} value={amount} onChange={setAmount} autoFocus={!filled} emptyAction={!expense && <button type="button" className="paste-button" onClick={paste}>클립보드 내용 붙여넣기</button>} />
+          <AmountField id="expense-amount" label={planned ? '얼마가 나가나요?' : '얼마를 썼나요?'} value={amount} onChange={setAmount} autoFocus={!filled} operatorsBeside headAction={!expense && <button type="button" className="paste-button" onClick={paste}>클립보드 내용 붙여넣기</button>} />
           <>
             <div className="field-label" id="expense-category-label">카테고리</div>
             <div className="category-picker" role="group" aria-labelledby="expense-category-label">
