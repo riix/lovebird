@@ -16,7 +16,9 @@
   > span { display: -webkit-box; min-width: 0; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; word-break: keep-all; }
 }
 .news-ticker.is-multi .news-line > span { .ellipsis(); display: block; }
-.news-ticker.is-multi .news-extra { display: none; } // 한 줄에 하나씩이라 덧붙인 말('간식비·쇼핑 등')은 빼서 금액이 덜 잘리게
+// 3줄씩은 한 줄에 하나씩이라, 좁으면(휴대폰) 덧붙인 말('쇼핑 등')을 빼서 금액이 덜 잘리게
+.news-ticker.is-multi .news-window { container-type: inline-size; }
+@container (max-width: 345px) { .news-ticker.is-multi .news-extra { display: none; } }
 // 3줄씩일 때 맨 윗줄은 제목처럼 조금 크고 굵게. 줄 높이는 셋이 같아 카드 높이는 그대로예요.
 .news-ticker.is-multi .is-lead > span { color: var(--color-text-strong); font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); transform-origin: left center; }
 .news-track.is-rolling .is-lead + .is-lead > span { animation: news-grow .5s var(--ease-out) both; }
