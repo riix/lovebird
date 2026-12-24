@@ -2,10 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import Icon from '../layout/Icon.jsx';
 import BottomSheet from '../common/BottomSheet.jsx';
 import ListPdfPreview from './ListPdfPreview.jsx';
-import { canShareFile, downloadFile, shareFile } from '../../utils/shareFile.js';
+import { canShareFile, downloadFile, isPc, shareFile } from '../../utils/shareFile.js';
 import { friendlyMessage } from '../../utils/errors.js';
 
-const isPc = () => Boolean(window.matchMedia?.('(hover: hover) and (pointer: fine)').matches);
 const canShareFiles = () => canShareFile(new File([''], 'list.pdf', { type: 'application/pdf' }));
 
 // 지출 내역 목록 위 'PDF 내려받기' 버튼(DESIGN.md 3.29). 지금 보고 있는 목록 그대로 PDF 파일을 만들어요.

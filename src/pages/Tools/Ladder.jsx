@@ -1,12 +1,16 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import AppShell from '../../components/layout/AppShell.jsx';
 import Icon from '../../components/layout/Icon.jsx';
 import ToolHeader from './ToolHeader.jsx';
 import useToolDraft, { readToolDraft } from '../../hooks/useToolDraft.js';
 import { fadeReset } from '../../utils/motion.js';
 import { LADDER_LEVELS, MAX_PLAYERS, MIN_PLAYERS, makeRungs, tracePath } from '../../utils/ladder.js';
+import { createLadderImage } from '../../utils/ladderImage.js';
+import { canShareFile, downloadFile, isPc, shareFile } from '../../utils/shareFile.js';
+import { friendlyMessage } from '../../utils/errors.js';
 
 const DRAFT_KEY = 'inko.ladder';
+const RUNS_KEY = 'inko.ladder.runs';
 const NAME_MAX = 8;
 const RESULT_MAX = 10;
 const LADDER_HEIGHT = 300;
@@ -62,17 +66,21 @@ const LadderBoard = ({ count, rungs, traces, onDone }) => {
   );
 };
 
-const Ladder = ({ household, me, partner, onRecordResult }) => {
+const Ladder = ({ household, me, partner, onNotify, onRecordResult }) => {
   const [setup, setSetup] = useState(() => readToolDraft(DRAFT_KEY) || defaultSetup(me, partner));
   const [stage, setStage] = useState('setup'); // setup | play
   const [rungs, setRungs] = useState([]);
   const [traced, setTraced] = useState([]); // 그리기 시작한 참가자
   const [revealed, setRevealed] = useState([]); // 선이 끝까지 내려가 결과가 열린 참가자
   const [build, setBuild] = useState(0); // 새 사다리를 그릴 때마다 늘려요
+  const [runs, setRuns] = useState(() => readToolDraft(RUNS_KEY) || 0); // 몇 번째 실행인지(결과 이미지에 적어요). 초기화하면 처음부터
+  const imageRef = useRef(null); // 결과가 모두 열리면 미리 만들어 두는 이미지(Promise)
+  const savingRef = useRef(false);
   const pageRef = useRef(null);
   const count = setup.names.length;
 
   useToolDraft(DRAFT_KEY, setup);
+  useToolDraft(RUNS_KEY, runs);
 
   const setCount = (next) => {
     const n = Math.min(MAX_PLAYERS, Math.max(MIN_PLAYERS, next));
@@ -81,15 +89,16 @@ const Ladder = ({ household, me, partner, onRecordResult }) => {
   const edit = (key, index, value, max) => setSetup((current) => ({ ...current, [key]: current[key].map((item, i) => (i === index ? Array.from(value).slice(0, max).join('') : item)) }));
   const label = (key, i) => setup[key][i].trim() || (key === 'names' ? `참가자${i + 1}` : '꽝');
 
-  const start = () => { setRungs(makeRungs(count)); setBuild((n) => n + 1); setTraced([]); setRevealed([]); setStage('play'); };
+  const start = () => { setRungs(makeRungs(count)); setBuild((n) => n + 1); setRuns((n) => n + 1); setTraced([]); setRevealed([]); setStage('play'); };
   // 이름·결과를 처음 값으로, 사다리 화면이면 새 사다리로
   const fresh = defaultSetup(me, partner);
-  const isDirty = JSON.stringify(setup) !== JSON.stringify(fresh) || traced.length > 0;
+  const isDirty = JSON.stringify(setup) !== JSON.stringify(fresh) || traced.length > 0 || runs > (stage === 'play' ? 1 : 0);
   const reset = () => {
     fadeReset(pageRef.current);
     setSetup(fresh);
     setRungs(makeRungs(fresh.names.length));
     setBuild((n) => n + 1);
+    setRuns(stage === 'play' ? 1 : 0);
     setTraced([]);
     setRevealed([]);
   };
@@ -104,6 +113,31 @@ const Ladder = ({ household, me, partner, onRecordResult }) => {
   const spoken = (revealed.length === count ? setup.names.map((_, i) => i) : revealed.slice(-1))
     .map((i) => results.find((item) => item.start === i)).filter(Boolean)
     .map((item) => `${label('names', item.start)}, ${label('results', item.end)}`).join('. ');
+
+  // 결과 이미지: 모두 열린 뒤에만 저장할 수 있어요. 아이폰은 누른 직후에만 공유 창이 열려서, 누르기 전에 미리 만들어 둬요.
+  const allRevealed = stage === 'play' && revealed.length === count;
+  const makeImage = () => createLadderImage({
+    names: setup.names.map((_, i) => label('names', i)),
+    results: setup.results.map((_, i) => label('results', i)),
+    rungs, traces, runs,
+  });
+  useEffect(() => {
+    if (!allRevealed) return undefined;
+    imageRef.current = makeImage().catch(() => null); // 실패하면 누를 때 다시 만들어요
+    return () => { imageRef.current = null; };
+  }, [allRevealed, build]); // 결과가 모두 열린 뒤에는 새 사다리 전까지 내용이 바뀌지 않아요
+  const saveImage = async () => {
+    if (savingRef.current) return;
+    savingRef.current = true;
+    try {
+      const file = await imageRef.current || await makeImage();
+      if (!isPc() && canShareFile(file)) await shareFile(file);
+      else { downloadFile(file); onNotify('이미지를 받았어요.'); }
+    } catch (err) {
+      onNotify(friendlyMessage(err?.message));
+    }
+    savingRef.current = false;
+  };
 
   return (
     <AppShell household={household} me={me} partner={partner}>
@@ -166,7 +200,9 @@ const Ladder = ({ household, me, partner, onRecordResult }) => {
             )}
             <div className="ladder-actions">
               <button type="button" className="button-secondary" onClick={start}><Icon name="repeat" size={16} />새 사다리</button>
-              <button type="button" className="button-primary" onClick={traceAll} disabled={traced.length === count}>모두 보기</button>
+              {allRevealed
+                ? <button type="button" className="button-primary" onClick={saveImage}><Icon name="download" size={16} strokeWidth={2} />이미지 저장</button>
+                : <button type="button" className="button-primary" onClick={traceAll} disabled={traced.length === count}>모두 보기</button>}
             </div>
             <button type="button" className="text-link ladder-edit" onClick={() => setStage('setup')}>이름·결과 수정</button>
           </div>
