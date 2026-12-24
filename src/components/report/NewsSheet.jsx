@@ -32,11 +32,7 @@ const NewsSheet = ({ title, lines, count, onCountChange, off, onOffChange, isCou
             {picking ? (
               <>
                 <button type="button" className="text-link" onClick={() => { setPicking(false); setExamples(false); }}>다 골랐어요</button>
-                <label className="repeat-toggle" htmlFor="news-examples">
-                  <span>예시 문구로 보기</span>
-                  <input id="news-examples" type="checkbox" role="switch" checked={examples} onChange={(event) => setExamples(event.target.checked)} />
-                  <i aria-hidden="true" />
-                </label>
+                <button type="button" className="text-link pill-link" aria-pressed={examples} onClick={() => setExamples((value) => !value)}>예시 문구로 보기</button>
               </>
             ) : (
               <>
