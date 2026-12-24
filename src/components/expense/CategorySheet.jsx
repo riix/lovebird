@@ -25,8 +25,9 @@ const monthNumber = (value) => `${Number(value.slice(5))}월`;
 
 // 카테고리 상세 시트(DESIGN.md 3.16): '어디에 썼을까요'의 카테고리 줄이나 지출 목록의 카테고리 아이콘을 누르면 열려요.
 // 위: 이름·기간(그 달/3개월/6개월)·합계. 스크롤 영역: 최근 3달 막대('6개월'이면 여섯 달), 자주 쓴 곳(메모별 묶음), 날짜별 목록(읽기 전용).
-// 맨 아래 '지출 내역에서 보기'는 이 카테고리를 고른 채로 지출 내역을 열어요.
-const CategorySheet = ({ categoryId, month, expenses, onClose }) => {
+// 맨 아래 '지출 내역에서 보기'는 이 카테고리(와 person)를 고른 채로 지출 내역을 열어요.
+// person { tone, name }: 한 달 시트의 각자 탭에서 열 때만. expenses도 그 사람 것만 받아 모든 숫자가 누른 줄과 같고, 제목에 이름이 붙어요.
+const CategorySheet = ({ categoryId, month, expenses, person, onClose }) => {
   const navigate = useNavigate();
   const [span, setSpan] = useState(1);
   // 막대 애니메이션(DESIGN.md 3.16): 위 월별 막대는(CategoryBars) 시트가 다 올라온 뒤, 아래 '자주 쓴 곳'은 화면에 보일 때 자라요.
@@ -71,7 +72,7 @@ const CategorySheet = ({ categoryId, month, expenses, onClose }) => {
           <div className="sheet-heading">
             <h2 id="category-sheet-title">
               <span className="category-mark" style={{ '--category-color': category.color }}><CategoryIcon name={category.icon} size={17} /></span>
-              {category.label}
+              <span className="category-sheet-name">{category.label}{person && ` · ${person.name}`}</span>
             </h2>
             <button type="button" className="sheet-close" onClick={() => close()} aria-label="닫기"><Icon name="close" size={18} strokeWidth={2.2} /></button>
           </div>
@@ -116,7 +117,7 @@ const CategorySheet = ({ categoryId, month, expenses, onClose }) => {
               </section>
             )}
 
-            <button type="button" className="text-link category-sheet-more" onClick={() => close(() => navigate(`/expenses?category=${categoryId}&month=${month}`))}>
+            <button type="button" className="text-link category-sheet-more" onClick={() => close(() => navigate(`/expenses?${person ? `person=${person.tone}&` : ''}category=${categoryId}&month=${month}`))}>
               지출 내역에서 보기<Icon name="chevronRight" size={14} strokeWidth={2.2} />
             </button>
           </div>
