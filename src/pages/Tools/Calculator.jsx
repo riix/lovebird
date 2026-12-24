@@ -10,7 +10,7 @@ const MAX_AMOUNT = 999999999;
 
 // 계산기 자판: [보이는 글자, 누른 값, 종류]
 const keys = [
-  ['AC', 'clear', 'fn'], [<Icon name="backspace" size={26} strokeWidth={1.9} />, 'back', 'fn'], ['%', 'percent', 'fn'], ['÷', '/', 'op'],
+  ['AC', 'clear', 'clear'], [<Icon name="backspace" size={26} strokeWidth={1.9} />, 'back', 'fn'], ['%', 'percent', 'fn'], ['÷', '/', 'op'],
   ['7', '7'], ['8', '8'], ['9', '9'], ['×', '*', 'op'],
   ['4', '4'], ['5', '5'], ['6', '6'], ['−', '-', 'op'],
   ['1', '1'], ['2', '2'], ['3', '3'], ['+', '+', 'op'],
@@ -71,7 +71,7 @@ const Calculator = ({ household, me, partner, onRecordAmount }) => {
           </div>
           <button type="button" className="calc-record" disabled={!canRecord} onClick={() => onRecordAmount(amount)}>
             <Icon name="plus" size={18} strokeWidth={2.2} />
-            {canRecord ? `${amount.toLocaleString('ko-KR')}원 지출로 기록` : '지출로 기록'}
+            {canRecord ? `${amount.toLocaleString('ko-KR')}원 지출로 기록하기` : '지출로 기록하기'}
           </button>
         </div>
       </div>

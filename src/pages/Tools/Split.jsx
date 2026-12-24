@@ -18,10 +18,19 @@ const US = ['me', 'partner']; // 우리 몫 = 나 + 상대방
 
 const won = (value) => `${value.toLocaleString('ko-KR')}원`;
 
-const readSaved = () => {
+// 화면을 열기만 해도 저장돼서, 고친 적 없는 예전 기본값(2명)은 새 기본값(3명)으로 바꿔요.
+// 예전 기본값은 seq가 2예요. 3명에서 한 명을 뺀 2명은 seq가 3이라 그대로 남아요.
+const isOldDefault = ({ people, places, seq }, me, partner) => {
+  const [place] = places;
+  return seq === 2 && places.length === 1 && !place.name && !place.amount && !place.amountText && !place.excluded.length && place.payer === 'me'
+    && JSON.stringify(people) === JSON.stringify(defaultSetup(me, partner).people.slice(0, 2));
+};
+
+const readSaved = (me, partner) => {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
     if (!(saved?.people?.length >= MIN_PEOPLE && saved.places?.length)) return null;
+    if (isOldDefault(saved, me, partner)) return null;
     // 금액 계산을 넣기 전에 저장한 내용에는 amountText가 없어요.
     return { ...saved, places: saved.places.map((place) => ({ ...place, amountText: place.amountText ?? formatAmountField(place.amount) })) };
   } catch { return null; }
@@ -31,9 +40,9 @@ const readSaved = () => {
 const newPlace = (id, payer) => ({ id, name: '', amount: '', payer, excluded: [], amountText: '' });
 
 const defaultSetup = (me, partner) => ({
-  people: [{ id: 'me', name: me?.nickname || '나' }, partner ? { id: 'partner', name: partner.nickname || '상대방' } : { id: 'p1', name: '' }],
+  people: [{ id: 'me', name: me?.nickname || '나' }, partner ? { id: 'partner', name: partner.nickname || '상대방' } : { id: 'p1', name: '' }, { id: 'p2', name: '' }],
   places: [newPlace('s1', 'me')],
-  seq: 2,
+  seq: 3,
 });
 
 // 고를 수 있는 이름 칩(낸 사람은 하나만, 함께한 사람은 여럿)
@@ -56,7 +65,7 @@ const PeopleChips = ({ people, isOn, onPick, labelOf, kind }) => (
 );
 
 const Split = ({ household, me, partner, onRecordAmount }) => {
-  const [setup, setSetup] = useState(() => readSaved() || defaultSetup(me, partner));
+  const [setup, setSetup] = useState(() => readSaved(me, partner) || defaultSetup(me, partner));
   const [copied, setCopied] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const copiedTimer = useRef(null);
@@ -231,7 +240,7 @@ const Split = ({ household, me, partner, onRecordAmount }) => {
                 <button type="button" className="button-secondary" onClick={copy}><Icon name={copied ? 'check' : 'copy'} size={16} strokeWidth={2.2} />{copied ? '복사했어요' : '카톡 문구 복사'}</button>
                 <button type="button" className="calc-record" disabled={!canRecord} onClick={() => onRecordAmount(ourShare, memo)}>
                   <Icon name="plus" size={18} strokeWidth={2.2} />
-                  {`${ourLabel} ${won(ourShare)} 지출로 기록`}
+                  {`${ourLabel} ${won(ourShare)} 지출로 기록하기`}
                 </button>
               </div>
             </section>

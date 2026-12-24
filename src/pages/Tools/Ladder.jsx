@@ -10,16 +10,28 @@ const NAME_MAX = 8;
 const RESULT_MAX = 10;
 const LADDER_HEIGHT = 300;
 
-const readSaved = () => {
-  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || null; } catch { return null; }
-};
-
-const defaultSetup = (me, partner) => ({
-  names: [me?.nickname || '나', partner?.nickname || '상대방'],
-  results: ['커피 사기', '꽝'],
-});
+const DEFAULT_PLAYERS = 4;
+const SAVE_VERSION = 2; // 2: 기본 참가자를 2명에서 4명으로 바꾼 뒤
 
 const resize = (list, count, fill) => Array.from({ length: count }, (_, i) => list[i] ?? fill(i));
+const resizeSetup = ({ names, results }, count) => ({
+  names: resize(names, count, (i) => `참가자${i + 1}`),
+  results: resize(results, count, () => '꽝'),
+});
+
+const defaultSetup = (me, partner, count = DEFAULT_PLAYERS) => resizeSetup({
+  names: [me?.nickname || '나', partner?.nickname || '상대방'],
+  results: ['커피 사기'],
+}, count);
+
+const readSaved = (me, partner) => {
+  try {
+    const { version, ...saved } = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    // 화면을 열기만 해도 저장돼서, 고친 적 없는 예전 기본값(2명)은 새 기본값으로 바꿔요.
+    if (!version && JSON.stringify(saved) === JSON.stringify(defaultSetup(me, partner, 2))) return null;
+    return saved;
+  } catch { return null; }
+};
 
 // 사다리 그림: 너비는 화면에 맞춰 재고, 좌표는 px로 그려요(선이 늘어나지 않게).
 // 새 사다리마다(부모가 key를 바꿔요) 세로줄이 위에서 아래로 그려지고, 가로줄이 위층부터 차례로 왼→오로 그어져요.
@@ -59,7 +71,7 @@ const LadderBoard = ({ count, rungs, traces, onDone }) => {
 };
 
 const Ladder = ({ household, me, partner, onRecordResult }) => {
-  const [setup, setSetup] = useState(() => readSaved() || defaultSetup(me, partner));
+  const [setup, setSetup] = useState(() => readSaved(me, partner) || defaultSetup(me, partner));
   const [stage, setStage] = useState('setup'); // setup | play
   const [rungs, setRungs] = useState([]);
   const [traced, setTraced] = useState([]); // 그리기 시작한 참가자
@@ -68,14 +80,11 @@ const Ladder = ({ household, me, partner, onRecordResult }) => {
   const pageRef = useRef(null);
   const count = setup.names.length;
 
-  useEffect(() => { localStorage.setItem(STORAGE_KEY, JSON.stringify(setup)); }, [setup]);
+  useEffect(() => { localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...setup, version: SAVE_VERSION })); }, [setup]);
 
   const setCount = (next) => {
     const n = Math.min(MAX_PLAYERS, Math.max(MIN_PLAYERS, next));
-    setSetup((current) => ({
-      names: resize(current.names, n, (i) => `참가자${i + 1}`),
-      results: resize(current.results, n, () => '꽝'),
-    }));
+    setSetup((current) => resizeSetup(current, n));
   };
   const edit = (key, index, value, max) => setSetup((current) => ({ ...current, [key]: current[key].map((item, i) => (i === index ? Array.from(value).slice(0, max).join('') : item)) }));
   const label = (key, i) => setup[key][i].trim() || (key === 'names' ? `참가자${i + 1}` : '꽝');

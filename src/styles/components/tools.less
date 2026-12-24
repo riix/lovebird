@@ -46,6 +46,7 @@
 .calc-key { height: var(--calc-key-height); border: 0; border-radius: var(--radius-md); background: var(--color-surface); box-shadow: var(--shadow-card); color: var(--color-text-strong); cursor: pointer; font-size: var(--font-size-xl); font-weight: var(--font-weight-semibold); .tnum(); touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none;
   &:active { background: var(--color-surface-pressed); }
   &.is-fn { display: grid; place-items: center; background: var(--color-surface-pressed); box-shadow: none; font-size: var(--font-size-lg); }
+  &.is-clear { background: var(--color-calc-clear-soft); box-shadow: none; color: var(--color-on-calc-clear-soft); font-size: var(--font-size-lg); }
   &.is-op { background: var(--color-primary-soft); box-shadow: none; color: var(--color-primary); font-size: var(--font-size-2xl); }
   &.is-eq { background: var(--color-primary); box-shadow: none; color: var(--color-on-strong); font-size: var(--font-size-2xl); }
 }
