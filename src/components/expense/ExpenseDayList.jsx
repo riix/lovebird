@@ -73,8 +73,9 @@ const RecurringMark = ({ recurring, label, onStop }) => {
 // data-reveal: 감싼 쪽이 useRevealOnScroll로 화면에 들어올 때 차례로 떠오르게 해요(대시보드·지출 내역 공통).
 // dayNotes: 날짜별 기념일({ date: [{ name: '엄마 생신', holiday: false }] }), 머리말에 ' · 엄마 생신'으로 붙여요.
 // highlightId: 방금 기록한 지출 id. 목록에 있으면 그 자리로 스크롤하고 옅은 초록으로 잠깐 빛나요(키보드로 쓰는 중이면 포커스도).
+// selectedDate: 달력에서 고른 날. 그날 머리말을 초록 알약으로 감싸고, flat이면 그날 지출의 날짜 글자를 초록으로 써요(지출 내역).
 // onOpenCategory(카테고리 id, 'YYYY-MM'): 있으면 왼쪽 카테고리 아이콘이 버튼이 되어 그 지출이 있는 달의 카테고리 상세 시트를 열어요.
-const ExpenseDayList = ({ days, dayTotals = {}, dayNotes = {}, showGaps = false, flat = false, highlightId = null, onEditExpense, onDeleteExpense, onStopRecurring, onOpenCategory }) => {
+const ExpenseDayList = ({ days, dayTotals = {}, dayNotes = {}, showGaps = false, flat = false, highlightId = null, selectedDate = null, onEditExpense, onDeleteExpense, onStopRecurring, onOpenCategory }) => {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [stopTarget, setStopTarget] = useState(null); // 다음 달 예정 항목의 '반복 끄기'
@@ -142,7 +143,7 @@ const ExpenseDayList = ({ days, dayTotals = {}, dayNotes = {}, showGaps = false,
           <span>
             <span className="expense-person"><i aria-hidden="true" />{expense.name}</span>
             {hasMemo && <> · {item.label}</>}
-            {(withDate || expense.time) && <> <time className="expense-time">{withDate ? formatDayHeading(expense.date).label : expense.time}</time></>}
+            {(withDate || expense.time) && <> <time className={`expense-time${withDate && expense.date === selectedDate ? ' is-selected' : ''}`}>{withDate ? formatDayHeading(expense.date).label : expense.time}</time></>}
           </span>
         </div>
         <div className="expense-side">
@@ -181,9 +182,9 @@ const ExpenseDayList = ({ days, dayTotals = {}, dayNotes = {}, showGaps = false,
         return (
           <Fragment key={date}>
             {gapLabel && <div className="history-gap" role="separator" data-reveal><b aria-hidden="true">...</b><span>{gapLabel}</span></div>}
-            <div className="history-day" data-date={date}>
+            <div className={`history-day${date === selectedDate ? ' is-selected' : ''}`} data-date={date}>
               <div className="history-date" data-reveal>
-                <h3>{heading.label}{heading.relative && <span> · {heading.relative}</span>}<AnniversaryNames items={dayNotes[date]} /></h3>
+                <h3 aria-current={date === selectedDate ? 'date' : undefined}>{heading.label}{heading.relative && <span> · {heading.relative}</span>}<AnniversaryNames items={dayNotes[date]} /></h3>
                 <small>{formatCurrency(total)}원</small>
               </div>
               <div className="history-rows">

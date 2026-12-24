@@ -15,6 +15,9 @@
   h3 { color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
   small { color: var(--color-text-muted); font-size: var(--font-size-sm); .tnum(); }
 }
+// 달력에서 고른 날: 옅은 초록 알약. 여백만큼 바깥으로 빼서 글자 자리와 줄 높이는 그대로예요.
+.history-day.is-selected h3 { margin: calc(-1 * var(--space-1)) calc(-1 * var(--space-2)); padding: var(--space-1) var(--space-2); border-radius: var(--radius-full); background: var(--color-primary-soft); color: var(--color-primary); }
+.expense-time.is-selected { color: var(--color-primary); font-weight: var(--font-weight-semibold); }
 .history-rows { min-width: 0; }
 .history-row { display: flex; min-height: 64px; align-items: flex-start; gap: var(--space-3); padding: var(--space-3) 0; } // 금액은 이름 줄 높이에 맞춰요(가운데 정렬 아님)
 .history-row > .category-mark { align-self: center; }
