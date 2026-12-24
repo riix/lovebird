@@ -1,0 +1,29 @@
+// 뉴스티커(DESIGN.md 3.31): 대시보드 맨 위 독립 카드. 기념일 줄(.anniversary-strip)과 같은 틀이에요.
+.news-ticker { --news-line: calc(3em + var(--space-hair)); // 1줄씩: 기념일 줄과 같은 높이. 긴 문구는 두 줄까지
+  display: flex; width: 100%; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border: 0; border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-card); color: var(--color-text); cursor: pointer; font-size: var(--font-size-sm); line-height: var(--leading-normal); text-align: left;
+  > svg { flex: 0 0 auto; color: var(--color-text-faint); }
+  &.is-multi { --news-line: calc(1.5em + var(--space-1)); }
+}
+.news-mark { display: grid; width: 36px; height: 36px; flex: 0 0 36px; place-items: center; border-radius: 30%; background: var(--color-primary-soft); color: var(--color-primary); }
+.news-window { display: block; flex: 1; min-width: 0; height: calc(var(--news-line) * var(--news-count)); overflow: hidden; }
+.news-track { display: block; &.is-rolling { animation: news-roll .5s var(--ease-out) both; } }
+.news-track .news-line { display: flex; height: var(--news-line); align-items: center;
+  > span { display: -webkit-box; min-width: 0; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; word-break: keep-all; }
+}
+.news-ticker.is-multi .news-line > span { .ellipsis(); display: block; }
+@keyframes news-roll { from { transform: none; } to { transform: translateY(calc(var(--news-line) * -1)); } }
+
+// 문구 안 강조(뉴스티커·시트 공용)
+.news-line {
+  em { font-style: normal; font-weight: var(--font-weight-bold); }
+  .total-trend { display: inline-flex; align-items: center; gap: var(--space-1); svg { flex: 0 0 auto; }
+    &.is-up { svg, em { color: var(--color-trend-up); } }
+    &.is-down { svg, em { color: var(--color-trend-down); } }
+  }
+}
+
+// 전부 보는 시트
+.news-sheet-count { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding-bottom: var(--space-3); border-bottom: 1px solid var(--color-border); color: var(--color-text-muted); font-size: var(--font-size-sm); }
+.news-list { margin: 0; padding: 0; list-style: none;
+  li { padding: var(--space-4) 0; color: var(--color-text); font-size: var(--font-size-md); line-height: var(--leading-normal); word-break: keep-all; & + li { border-top: 1px solid var(--color-border); } }
+}

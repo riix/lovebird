@@ -1,4 +1,4 @@
-// 대시보드(DESIGN.md 3.1): 머리말 → [총액 카드] → [기념일 줄] → [달력 카드] → [지출 카드] → [어디에 썼을까요 카드]
+// 대시보드(DESIGN.md 3.1): 머리말 → [뉴스티커] → [총액 카드] → [기념일 줄] → [달력 카드] → [지출 카드] → [어디에 썼을까요 카드]
 
 /* ── 총액 카드 ── */
 .total-section { position: relative; .card(); }
@@ -19,19 +19,13 @@
   &[aria-pressed='true'] { background: var(--color-primary-soft); color: var(--color-primary); }
 }
 
-// 한 줄 요약: 아래→위로 번갈아(멈추지 않음)
-.total-summary { height: 1.5em; margin-top: var(--space-1); overflow: hidden; color: var(--color-text); font-size: var(--font-size-sm); line-height: var(--leading-normal);
-  p { .ellipsis(); animation: summary-up .5s var(--ease-out) both; }
+// 다음 달 미리 보기: 금액 아래 설명
+.total-summary { margin-top: var(--space-1); color: var(--color-text); font-size: var(--font-size-sm); line-height: var(--leading-normal);
+  p { .ellipsis(); }
   em { font-style: normal; font-weight: var(--font-weight-bold); }
-  .total-trend { display: inline-flex; align-items: center; gap: var(--space-1); svg { flex: 0 0 auto; }
-    &.is-up { svg, em { color: var(--color-trend-up); } }
-    &.is-down { svg, em { color: var(--color-trend-down); } }
-  }
-  &.is-static { height: auto; p { animation: none; } }
 }
-@keyframes summary-up { from { opacity: 0; transform: translateY(100%); } }
 
-// 이번 달 남은 고정 지출: 총액 아래 작은 한 줄(그 아래 돌아가는 요약, 12/23 사용자)
+// 이번 달 남은 고정 지출: 총액 아래 작은 한 줄
 .total-remaining { display: inline-flex; max-width: 100%; align-items: center; gap: var(--space-hair); margin-top: var(--space-2); padding: 0; border: 0; background: none; color: var(--color-text-muted); cursor: pointer; font-size: var(--font-size-sm); text-align: left;
   > span { .ellipsis(); min-width: 0; }
   em { color: var(--color-text); font-style: normal; font-weight: var(--font-weight-bold); }
@@ -172,4 +166,3 @@ button.total-person { border: 0; cursor: pointer; font: inherit; text-align: lef
   .total-person-amount .odometer { font-size: var(--font-size-md); }
   .calendar-amount { letter-spacing: -.05em; }
 }
-@media (prefers-reduced-motion: reduce) { .total-summary p { animation: none !important; } }
