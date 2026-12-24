@@ -203,7 +203,7 @@ export const getPasteReason = (text, items) => {
   let why = '지출이 여러 건이라';
   if (text === null) why = '클립보드를 읽지 못해서';
   else if (!text.trim()) why = '클립보드에 저장된 내용이 없어서';
-  else if (!items.length) why = '클립보드에서 카드 문자를 찾지 못해서';
+  else if (!items.length) why = '카드 문자를 찾지 못해서';
   else if (items.length === 1) why = items[0].why;
   return `${why} 마법사가 열렸어요.`;
 };

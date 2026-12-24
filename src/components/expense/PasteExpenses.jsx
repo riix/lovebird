@@ -52,16 +52,17 @@ const PasteExpenses = ({ reason, onBack, initialText, read, onTextChange, onPast
 
   return (
     <div className="month-sheet-body">
-      {/* 돌아가기는 지출 기록 창의 '클립보드 붙여넣기'와 같은 자리·모양(12/25 사용자). 라벨 줄도 금액 칸과 같은 .amount-head */}
+      {/* 돌아가기는 지출 기록 창의 '클립보드 붙여넣기'와 같은 자리·모양(12/25 사용자). 라벨 줄도 금액 칸과 같은 말·모양(.amount-head)이라 머리가 이어져요 */}
       <div className="amount-head">
-        <label className="field-label" htmlFor="paste-text">카드 문자</label>
+        <p className="field-label">얼마를 썼나요?</p>
         <button type="button" className="paste-button" disabled={saving} onClick={onBack}><Icon name="reset" size={16} />직접 입력으로 돌아가기</button>
       </div>
       <p ref={reasonRef} className="paste-reason" id="paste-reason" tabIndex={-1}>{reason}</p>
+      <p className="paste-scope" id="paste-scope">카드 승인 문자와 알림만 읽어요. 금액·쓴 곳·날짜·카테고리를 채워 드려요.</p>
       <textarea
         className="text-input paste-text"
-        id="paste-text"
-        aria-describedby="paste-reason"
+        aria-label="카드 문자"
+        aria-describedby="paste-reason paste-scope"
         placeholder={PLACEHOLDER}
         maxLength={MAX_LENGTH}
         value={text}
