@@ -23,6 +23,9 @@
 // PC 두 칸(12/24 사용자): 요약 / 카테고리 / 기록한 사람+달력, 세 묶음 사이만 24px. 칩 줄 위아래 여백(space-hair)과 카드 사이 간격을 뺀 만큼 더해요.
 @media @split-up {
   .expenses-page .category-chips { margin: calc(var(--space-6) - var(--card-gap) - var(--space-hair)) 0; }
+  // 기록한 사람은 달력 카드 오른쪽 끝에 맞추고, 초기화는 왼쪽 끝에 나와서 선택 칸이 움직이지 않아요(12/24 사용자).
+  .expenses-page .filter-panel { justify-content: flex-end; }
+  .expenses-page .filter-reset { order: -1; margin-right: auto; }
 }
 
 .expense-history { .card(); }

@@ -125,7 +125,7 @@
   .dashboard.is-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--split-gap); align-items: start; }
   // 오른쪽 첫 카드가 왼쪽 첫 카드와 같은 높이에서 시작하게: 제목 줄 + 제목 아래 여백 + 카드 사이만큼 비워요.
   .split-side { padding-top: calc(var(--page-header-height) + var(--space-2) + var(--card-gap)); }
-  .expenses-page .split-main { position: sticky; top: var(--space-10); }
+  .split-main { position: sticky; top: var(--pin-top, var(--space-10)); } // --pin-top: 창보다 긴 대시보드 왼쪽 칸(usePinnedColumn)
   .expenses-page .history-day { scroll-margin-top: var(--space-10); }
   .expenses-calendar, .dashboard .calendar-section { display: block; .calendar-day { height: var(--split-calendar-day-height); } }
 }
