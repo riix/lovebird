@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Icon from '../layout/Icon.jsx';
 import { categories } from '../../constants/categories.js';
 import { formatCurrency } from '../../utils/currency.js';
@@ -6,9 +6,10 @@ import { friendlyMessage } from '../../utils/errors.js';
 import { formatDay } from '../../utils/month.js';
 import { MAX_LENGTH } from '../../utils/pasteExpense.js';
 
-const PLACEHOLDER = '카드 승인 문자나 알림을 붙여넣어 주세요.\n‘점심 9,000원’처럼 한 줄에 하나씩 적어도 돼요.';
+// 카드 문자 예시(이름·금액은 지어낸 것)
+const PLACEHOLDER = '스타벅스 강남점\n5,600원\n홍길동 님, 현대카드 승인 일시불, 12/24 16:42';
 
-// 붙여넣어 기록(DESIGN.md 3.33): 글을 넣으면 아래에 찾은 지출이 바로 나오고, 고른 것만 한 번에 기록해요.
+// 붙여넣기 마법사(DESIGN.md 3.33): 맨 위에 열린 이유(reason)와 돌아가기(onBack), 글을 넣으면 아래에 찾은 지출이 바로 나오고, 고른 것만 한 번에 기록해요.
 // 날짜·금액이 틀리면 위의 글을 고치고, 쓴 곳·카테고리는 줄에서 바로 고쳐요. 글을 고치면 줄에서 고친 것은 처음으로 돌아가요.
 // 손으로 붙여넣은 글이 한 건이면 지출 기록 창으로 넘겨 채워요(12/24 사용자). 적는 도중에는 넘기지 않아요.
 // read(text): 찾은 지출 목록, onPasted(text): 채웠으면 true, onSave(items, onSaved): 하나씩 저장하고 저장될 때마다 onSaved(id)
@@ -16,11 +17,14 @@ const PLACEHOLDER = '카드 승인 문자나 알림을 붙여넣어 주세요.\n
 const isPasted = (event, before) => event.nativeEvent.inputType === 'insertFromPaste'
   || (event.target.value.length - before.length >= 10 && event.target.value.split('\n').length > before.split('\n').length);
 
-const PasteExpenses = ({ initialText, read, onTextChange, onPasted, onSave }) => {
+const PasteExpenses = ({ reason, onBack, initialText, read, onTextChange, onPasted, onSave }) => {
   const [text, setText] = useState(initialText);
   const [edits, setEdits] = useState({}); // id → { on, memo, category }
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  // 빈 채로 열리면 글 칸에(이유는 글 칸 설명으로 읽어 줘요), 찾은 지출이 있으면 이유에 포커스를 둬요.
+  const reasonRef = useRef(null);
+  useEffect(() => { if (initialText) reasonRef.current?.focus(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const items = useMemo(() => read(text).map((item) => ({ on: !item.recorded, ...item, ...edits[item.id] })), [read, text, edits]);
   const chosen = items.filter((item) => item.on && !item.problem);
   const edit = (id, change) => setEdits((current) => ({ ...current, [id]: { ...current[id], ...change } }));
@@ -48,9 +52,12 @@ const PasteExpenses = ({ initialText, read, onTextChange, onPasted, onSave }) =>
 
   return (
     <div className="month-sheet-body">
+      <p ref={reasonRef} className="paste-reason" id="paste-reason" tabIndex={-1}>{reason}</p>
+      <button type="button" className="text-link paste-back" disabled={saving} onClick={onBack}><Icon name="reset" size={15} strokeWidth={2.2} />직접 입력으로 돌아가기</button>
       <textarea
         className="text-input paste-text"
         aria-label="붙여넣은 글"
+        aria-describedby="paste-reason"
         placeholder={PLACEHOLDER}
         maxLength={MAX_LENGTH}
         value={text}
@@ -59,7 +66,7 @@ const PasteExpenses = ({ initialText, read, onTextChange, onPasted, onSave }) =>
         onChange={changeText}
       />
       <p className="paste-note" role="status">
-        {items.length ? `지출 ${items.length}건을 찾았어요. 맞는지 확인해 주세요.` : text.trim() ? '지출을 찾지 못했어요. 금액이 들어 있는지 확인해 주세요.' : '붙여넣은 글은 이 기기 안에서만 읽어요.'}
+        {items.length ? `지출 ${items.length}건을 찾았어요. 맞는지 확인해 주세요.` : text.trim() ? '지출을 찾지 못했어요. 금액이 들어 있는지 확인해 주세요.' : '카드 승인 문자나 알림을 붙여넣어 주세요. ‘점심 9,000원’처럼 한 줄에 하나씩 적어도 돼요. 붙여넣은 글은 이 기기 안에서만 읽어요.'}
       </p>
       {items.length > 0 && (
         <ul className="paste-list">

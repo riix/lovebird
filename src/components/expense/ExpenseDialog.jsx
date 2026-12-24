@@ -11,7 +11,7 @@ import { friendlyMessage } from '../../utils/errors.js';
 import { tip } from '../../utils/tooltip.js';
 import { formatAmountField, formatWon, formatWonApprox } from '../../utils/currency.js';
 import { getSavableTotal } from '../../utils/expenseStats.js';
-import { markRecorded, parsePastedExpenses } from '../../utils/pasteExpense.js';
+import { getPasteReason, markRecorded, parsePastedExpenses } from '../../utils/pasteExpense.js';
 import { evaluateAmount, getAmountError } from '../../utils/amountExpression.js';
 
 const formatDateLabel = (value) => `${Number(value.slice(5, 7))}월 ${Number(value.slice(8))}일`;
@@ -139,8 +139,9 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
     }
   };
 
-  // 붙여넣기(DESIGN.md 3.33): 새 기록에만. 한 건이면 이 창의 칸을 바로 채우고, 여러 건이거나 읽지 못하면 붙여넣는 화면으로 바꿔요.
+  // 붙여넣기(DESIGN.md 3.33): 새 기록에만. 한 건이면 이 창의 칸을 바로 채우고, 여러 건이거나 읽지 못하면 붙여넣기 마법사로 바꿔요.
   const [pasteText, setPasteText] = useState(null); // null이면 평소 화면
+  const [pasteReason, setPasteReason] = useState(''); // 마법사가 열린 이유
   const [filled, setFilled] = useState(null); // { note }: 붙여넣어 채운 뒤 안내
   // 채우면 포커스를 안내 글로 옮겨 읽어 줘요(금액 칸으로 옮기면 키패드가 올라와요).
   const filledRef = useRef(null);
@@ -167,11 +168,13 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
     return true;
   };
   const paste = async () => {
-    // 아이폰은 누른 바로 그때만 '붙여넣기' 확인을 띄워요. 거절하거나 막혀 있으면 직접 붙여넣는 화면으로.
-    let text = '';
+    // 아이폰은 누른 바로 그때만 '붙여넣기' 확인을 띄워요. 거절하거나 막혀 있으면 null로 두고 마법사로.
+    let text = null;
     try { text = await navigator.clipboard.readText(); } catch { /* 직접 붙여넣기 */ }
-    const items = readPasted(text);
-    if (!fillFrom(items)) setPasteText(items.length ? text : '');
+    const items = readPasted(text ?? '');
+    if (fillFrom(items)) return;
+    setPasteReason(getPasteReason(text, items));
+    setPasteText(items.length ? text : '');
   };
 
   // 매달 반복 안내: 반복일은 기록한 날짜에서 가져와요. 지난 자동 기록을 고칠 땐 반복일이 그대로예요.
@@ -238,16 +241,15 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
   };
 
   const pasting = pasteText !== null;
-  const title = pasting ? '붙여넣어 기록' : planned ? '예정 수정' : expense ? '지출 수정' : '지출 기록';
+  const title = pasting ? '붙여넣기 마법사' : planned ? '예정 수정' : expense ? '지출 수정' : '지출 기록';
 
   return <BottomSheet className="expense-sheet" labelledBy="expense-sheet-title" dismissible={!dirty && !pasteText} closeRef={closeRef} onClose={onClose}>
     {(close) => <>
       <div className="sheet-heading">
         <h2 id="expense-sheet-title">{title}</h2>
-        {pasting && <button type="button" className="paste-button" onClick={() => setPasteText(null)}>직접 적기</button>}
         <button type="button" className="sheet-close" onClick={() => close()} aria-label="닫기"><Icon name="close" size={18} strokeWidth={2.2} /></button>
       </div>
-      {pasting ? <PasteExpenses initialText={pasteText} read={readPasted} onTextChange={setPasteText} onPasted={(text) => fillFrom(readPasted(text))} onSave={onSaveMany} /> : <form className="expense-form" onSubmit={submit}>
+      {pasting ? <PasteExpenses reason={pasteReason} onBack={() => setPasteText(null)} initialText={pasteText} read={readPasted} onTextChange={setPasteText} onPasted={(text) => fillFrom(readPasted(text))} onSave={onSaveMany} /> : <form className="expense-form" onSubmit={submit}>
         <div className="month-sheet-body">
           {filled && <p ref={filledRef} className="paste-filled" role="status" tabIndex={-1}>{filled.note}</p>}
           <AmountField ref={amountRef} id="expense-amount" label={planned ? '얼마가 나가나요?' : '얼마를 썼나요?'} value={amount} onChange={setAmount} autoFocus={!filled} operatorsBeside headAction={!expense && <button type="button" className="paste-button" onClick={paste}><Icon name="wand" size={16} />클립보드 붙여넣기</button>} />
