@@ -9,7 +9,7 @@ import Icon from '../../components/layout/Icon.jsx';
 import AnniversaryMark from '../../components/anniversary/AnniversaryMark.jsx';
 import { Dday } from '../../components/anniversary/AnniversarySheet.jsx';
 import AnniversaryEditSheet from '../../components/anniversary/AnniversaryEditSheet.jsx';
-import { formatAnniversaryDate, formatCount, formatDaysTogether, formatMonthDay, formatSlashDay, getNextHolidays, getOccurrences, addDays } from '../../utils/anniversary.js';
+import { formatAnniversaryDate, formatCount, formatMonthDay, formatSlashDay, getNextHolidays, getOccurrences, addDays } from '../../utils/anniversary.js';
 import { formatWonApprox } from '../../utils/currency.js';
 import { localToday } from '../../utils/month.js';
 import { resetScreenOrder } from '../../utils/screenOrder.js';
@@ -42,8 +42,8 @@ const AnniversarySection = ({ anniversaries, onSave, onDelete }) => {
               formatAnniversaryDate(item),
               thisYearDates[item.id] && `올해 ${formatMonthDay(thisYearDates[item.id])}`,
             ],
-            // 디데이, 연도를 적은 기념일이면 다음이 몇 번째인지도
-            next ? [<Dday occurrence={next} today={today} />, formatCount(next), formatDaysTogether(next, today)] : [],
+            // 연도를 적은 생일·제사면 다음이 몇 번째인지, 그리고 디데이
+            next ? [formatCount(next), <Dday occurrence={next} today={today} />] : [],
           ].map((parts) => parts.filter(Boolean)).filter((parts) => parts.length > 0);
           return (
             <button type="button" className="anniversary-item" key={item.id} onClick={() => setEditing(item)}>
