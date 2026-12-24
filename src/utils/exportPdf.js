@@ -11,7 +11,7 @@ const LINE = 13; // 메모가 여러 줄일 때 줄 간격
 const ROW_PAD = 4;
 const HEAD_HEIGHT = 22;
 const FONT = 'InkoPdf';
-const COLOR = { text: '#161c19', muted: '#5c6560', planned: '#737b77', line: '#dfe3e1', strong: '#161c19' };
+const COLOR = { text: '#161c19', muted: '#5c6560', planned: '#68706c', stripe: '#f2f4f2', line: '#dfe3e1', strong: '#161c19' };
 // 형광펜과 '잉꼬' 초록은 화면과 같은 CSS 토큰에서 읽어요(variables.less).
 const readColor = (token) => getComputedStyle(document.documentElement).getPropertyValue(token).trim();
 
@@ -201,7 +201,7 @@ export const createListPdf = async ({ days, title, summary, conditions = '', not
   }
   y = tableHead(y + 12);
 
-  rows.forEach((row) => {
+  rows.forEach((row, rowIndex) => {
     const lines = writer.wrap(row.memo, column.memo.width - 12);
     const height = lines.length * LINE + ROW_PAD * 2;
     let startsPage = false;
@@ -212,6 +212,11 @@ export const createListPdf = async ({ days, title, summary, conditions = '', not
       startsPage = true;
     } else if (row.startsDay && row !== rows[0]) {
       line(y, COLOR.line, 0.5); // 날이 바뀌는 곳에만 줄을 그어요
+    }
+    // 짝수 번째 줄에 옅은 바탕(목록 전체에서 세요). 위 줄에 그은 선은 덮지 않게 조금 아래부터 칠해요.
+    if (rowIndex % 2 === 1) {
+      doc.setFillColor(COLOR.stripe);
+      doc.rect(PAGE.margin, y + 0.4, RIGHT - PAGE.margin, height - 0.4, 'F');
     }
     const color = row.planned ? COLOR.planned : COLOR.text;
     const baseline = y + ROW_PAD + 9.8;
