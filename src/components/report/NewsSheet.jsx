@@ -3,7 +3,6 @@ import Icon from '../layout/Icon.jsx';
 import BottomSheet from '../common/BottomSheet.jsx';
 import SortTabs from '../common/SortTabs.jsx';
 import { LINE_OPTIONS } from './NewsTicker.jsx';
-import useTickerAuto from '../../hooks/useTickerAuto.js';
 import { MIN_NEWS, NEWS_GROUPS } from './newsLines.jsx';
 
 const NewsPreview = ({ name, line, reason }) => (line
@@ -45,7 +44,6 @@ const NewsSheet = ({ lines, reasonOf, count, onCountChange, off, onOffChange, is
             <SortTabs options={LINE_OPTIONS} value={count} onChange={onCountChange} label="대시보드에 보이는 줄" />
           </div>
           <div className="month-sheet-body">
-            <AutoSwitch />
             <p className="news-pick-note">켠 문구만 대시보드에 나와요</p>
             <label className="news-check is-all">
               <input type="checkbox" checked={allOn} ref={(input) => { if (input) input.indeterminate = someOn; }} onChange={toggleAll} />
@@ -72,18 +70,6 @@ const NewsSheet = ({ lines, reasonOf, count, onCountChange, off, onOffChange, is
         </>
       )}
     </BottomSheet>
-  );
-};
-
-// 끄면 뉴스티커가 앞의 줄에 멈춰 있어요.
-const AutoSwitch = () => {
-  const [auto, setAuto] = useTickerAuto();
-  return (
-    <label className="repeat-toggle news-auto" htmlFor="news-auto">
-      <span>자동으로 넘기기</span>
-      <input id="news-auto" type="checkbox" role="switch" checked={auto} onChange={(event) => setAuto(event.target.checked)} />
-      <i aria-hidden="true" />
-    </label>
   );
 };
 
