@@ -14,6 +14,7 @@ const paths = {
   caretDown: <><path d="M6 9h12l-6 7z" fill="currentColor" /></>,
   search: <><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></>,
   grip: <><path d="M5 9h14M5 15h14" /></>,
+  download: <><path d="M12 4v11M7 10.5l5 5 5-5" /><path d="M5 20h14" /></>,
   close: <><path d="M6 6l12 12M18 6 6 18" /></>,
   check: <><path d="m5 12.5 4.5 4.5L19 7" /></>,
   bars: <><path d="M6 19v-6M12 19V9M18 19V5" /></>,
