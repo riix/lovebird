@@ -95,6 +95,8 @@
   i { color: var(--color-primary); font-style: normal; }
   strong { display: block; font-size: 11px; font-weight: var(--font-weight-semibold); }
 }
+// 아주 좁은 화면의 미리보기는 '· 3번째'를 빼서 메모가 보이게 해요(PDF에는 그대로 있어요).
+@media (max-width: 340px) { .pdf-preview .is-memo small { display: none; } }
 // 좁은 화면에서 연도까지 나오는 찾은 결과도 메모 칸이 남게 줄여요.
 @media (max-width: 380px) {
   .pdf-preview { font-size: 7px; th { font-size: 6px; } td:nth-child(3) { max-width: 44px; overflow: hidden; text-overflow: ellipsis; } }
