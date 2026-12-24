@@ -216,6 +216,8 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
     return {
       list: {
         days,
+        count: `${formatCurrency(count)}건`,
+        total: formatWon(total),
         title: `${household?.name || '우리집'} ${isPlanned ? '나갈 예정' : '지출 내역'} · ${scope}`,
         conditions,
         note: isPlanned ? '지난 금액 기준이라 달라질 수 있어요.' : hasPlanned ? '흐린 글자는 아직 나가지 않은 고정 지출이라 합계에 들어가지 않아요.' : '',
@@ -224,7 +226,8 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
         wideDate: searching,
       },
       summary: `${formatCurrency(count)}건 · ${formatWon(total)}`,
-      fileName: `print_inko_${searching ? `search_${today}` : month}.pdf`.replaceAll('-', '_'), // 파일 이름은 영문(3.22와 같은 이유), 밑줄로만 이어요
+      // 파일 이름은 영문(3.22와 같은 이유): print_inko_202612_032_items.pdf. 건수는 합계에 적힌 건수
+      fileName: `print_inko_${(searching ? `search_${today}` : month).replaceAll('-', '')}_${String(count).padStart(3, '0')}_items.pdf`,
     };
   };
 

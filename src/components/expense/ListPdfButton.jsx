@@ -26,7 +26,7 @@ const ListPdfButton = ({ getList, onNotify }) => {
     if (useSheet) setSheet({ list, summary, file: null });
     try {
       const { createListPdf } = await import('../../utils/exportPdf.js');
-      const file = await createListPdf({ ...list, summary }, fileName);
+      const file = await createListPdf(list, fileName);
       if (run.current !== current) return;
       if (useSheet) setSheet({ list, summary, file });
       else { downloadFile(file); onNotify('PDF 파일을 받았어요.'); }
@@ -54,7 +54,7 @@ const ListPdfButton = ({ getList, onNotify }) => {
               </div>
               <div className="month-sheet-body export-sheet-body list-pdf-body">
                 <p className="export-lead">지금 보고 있는 목록을 그대로 담아요.</p>
-                <ListPdfPreview list={sheet.list} summary={sheet.summary} />
+                <ListPdfPreview list={sheet.list} />
                 <div className="export-status" aria-live="polite">
                   <p><b>{sheet.summary}</b>{sheet.file ? ' 파일이 준비됐어요.' : ' 만드는 중…'}</p>
                 </div>
