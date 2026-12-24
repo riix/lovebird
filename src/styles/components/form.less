@@ -128,11 +128,11 @@ input[type='date'].text-input { position: relative;
   .button-primary { width: 100%; min-height: var(--button-height-lg); border-radius: var(--radius-md); font-size: var(--font-size-md); font-weight: var(--font-weight-bold); }
 }
 
-// 새 기록을 열 때(DESIGN.md 3.7): 시트가 거의 다 올라오면(.3초) 금액 → 카테고리 → 메모·형광펜 → 날짜·매달 반복 → 기록하기 순으로 .05초 간격 페이드인+슬라이드업, 모두 .4초.
+// 새 기록을 열 때(DESIGN.md 3.7): 시트가 절반쯤 올라왔을 때(.1초) 금액 → 카테고리 → 메모·형광펜 → 날짜·매달 반복 → 기록하기 순으로 .08초 간격 페이드인+슬라이드업, 연 뒤 .62초에 끝나요.
 // 자리는 처음부터 잡혀 있고, 안 보이는 동안에도 금액 칸에 바로 적을 수 있어요. 모션 줄이기는 기다림 없이 한 번에 보여요.
 // 순서는 뒤 규칙이 앞 규칙을 덮어서 정해져요: 우선순위가 같도록 #id 대신 [id]를 써요.
 @media (prefers-reduced-motion: no-preference) { .expense-sheet.is-entering .expense-form .month-sheet-body {
-  > * { --enter-order: 0; animation: expense-field-in .2s var(--ease-out) backwards; animation-delay: calc(.3s + var(--enter-order) * 50ms); }
+  > * { --enter-order: 0; animation: expense-field-in .2s var(--ease-out) backwards; animation-delay: calc(.1s + var(--enter-order) * 80ms); }
   > .category-heading, > .category-heading ~ * { --enter-order: 1; }
   > .memo-heading, > .memo-heading ~ * { --enter-order: 2; }
   > [for='expense-date'], > [for='expense-date'] ~ * { --enter-order: 3; }
@@ -140,6 +140,8 @@ input[type='date'].text-input { position: relative;
 } }
 // 0이 아니라 .02에서 시작: iOS는 완전히 투명한 칸에 포커스가 가면 커서를 그리지 않아요.
 @keyframes expense-field-in { from { opacity: .02; transform: translateY(12px); } }
+// 높이가 내용만큼인 시트(is-fit, PC 두 칸 PR 173)는 버튼이 12px 아래에서 올라오는 동안 스크롤 막대가 잠깐 비치지 않게
+.expense-sheet.is-fit.is-entering .month-sheet-body { overflow-y: hidden; }
 
 /* ── 확인 창(삭제 등) ── */
 // 확인 창은 언제나 맨 위(12/21 사용자 '삭제 컨펌 z 최상'): 아래 시트(25)·토스트(30)보다 위.
