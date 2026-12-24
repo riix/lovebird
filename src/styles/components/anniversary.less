@@ -59,45 +59,43 @@
   .calendar-people { display: none; }
 }
 
-// 설정: 우리 가족 기념일. 흰 카드 안에서 목록은 '지출 풀이' 표와 같은 회색 상자(.report-box)에 담고, 추가 버튼은 상자 밖(12/25 사용자).
-.anniversary-list { overflow: hidden; border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-card);
-  // 여백은 줄이 가져서 누를 때 바탕이 상자 끝까지 차요.
-  .report-box { overflow: hidden; margin: var(--card-pad) var(--card-pad) 0; padding: 0; }
-  @media (max-width: 359px) { .report-box { margin: var(--space-3) var(--space-3) 0; } }
-}
-.anniversary-item, .anniversary-add { display: flex; width: 100%; min-height: 60px; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border: 0; background: transparent; color: var(--color-text); cursor: pointer; text-align: left;
+// 설정: 우리 가족 기념일(카드 목록)
+.anniversary-list { overflow: hidden; border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-card); }
+.anniversary-item, .anniversary-add { display: flex; width: 100%; min-height: 60px; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--card-pad); border: 0; background: transparent; color: var(--color-text); cursor: pointer; text-align: left;
+  & + & { border-top: 1px solid var(--color-border); }
   &:hover { background: var(--color-surface-muted); }
   > svg:last-child { flex: 0 0 auto; color: var(--color-text-faint); }
-  @media @mobile { gap: var(--space-2); }
-  small { flex: 0 0 auto; color: var(--color-text-muted); font-size: var(--font-size-sm); white-space: nowrap; @media @mobile { display: flex; flex-direction: column; align-items: flex-end; } }
+  @media @narrow { gap: var(--space-2); }
+  small { flex: 0 0 auto; color: var(--color-text-muted); font-size: var(--font-size-sm); white-space: nowrap; @media @narrow { display: flex; flex-direction: column; align-items: flex-end; } }
   &:focus-visible { outline-offset: -2px; }
 }
-.anniversary-item { & + & { border-top: 1px solid var(--color-border); }
-  &:hover { background: var(--color-surface-pressed); }
-  // 아주 좁으면 예상 금액을 날짜 아래 줄로(기념일 시트와 같게)
-  @media (max-width: 359px) { flex-wrap: wrap; row-gap: 0; padding-right: var(--space-3); padding-left: var(--space-3); small { flex-basis: 100%; flex-direction: row; order: 1; gap: var(--space-1); justify-content: flex-start; padding-left: calc(36px + var(--space-2)); } }
+// 아주 좁으면 예상 금액을 날짜 아래 줄로(기념일 시트와 같게). 음력 날짜가 중간에서 끊기지 않아요.
+@media (max-width: 359px) {
+  .anniversary-item { flex-wrap: wrap; row-gap: 0; small { flex-basis: 100%; flex-direction: row; order: 1; gap: var(--space-1); justify-content: flex-start; padding-left: calc(36px + var(--space-2)); } }
 }
 .anniversary-item-main { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: var(--space-hair);
   b { .ellipsis(); color: var(--color-text-strong); font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); }
   > span { color: var(--color-text-muted); font-size: var(--font-size-sm); > span { display: inline-block; word-break: keep-all; } } // 줄은 · 사이에서 바꾸고, 한 덩이가 칸보다 길 때만 띄어쓰기에서
 }
 .anniversary-add { justify-content: center; gap: var(--space-1); color: var(--color-primary); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
-// 명절 / 데이 기념일 포함하기: 스위치 + 설명, 켜면 날 목록이 펼쳐져요(높이를 부드럽게). PC에선 왼쪽 목록 카드와 윗선을 맞추고 내용만큼만.
+// 명절 / 데이 기념일 포함하기: 스위치 + 설명, 켜면 날 목록이 회색 상자(.report-box)로 펼쳐져요(높이를 부드럽게, 12/25 사용자). PC에선 왼쪽 목록 카드와 윗선을 맞추고 내용만큼만.
 .holiday-card { .card(); .repeat-toggle { justify-content: space-between; } .repeat-hint { word-break: keep-all; } }
 .holiday-days-body { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .25s var(--ease-out), visibility .25s;
   .is-open > & { grid-template-rows: 1fr; visibility: visible; }
 }
+// 상자의 안팎 여백까지 함께 접혀서 꺼 두면 빈 상자가 남지 않아요.
+.holiday-days-clip { min-height: 0; overflow: hidden;
+  .report-box { margin-top: var(--space-3); padding-top: var(--space-3); padding-bottom: var(--space-3); }
+}
 // 이름 뒤 괄호에 날짜. PC는 한 줄에 하나씩, 휴대폰은 쉼표로 이어 써요.
-.holiday-days { min-height: 0; margin: 0; padding: 0; overflow: hidden; color: var(--color-text); font-size: var(--font-size-sm); line-height: var(--leading-normal); list-style: none; .tnum();
-  li { margin-top: var(--space-1); &:first-child { margin-top: var(--space-3); } }
+.holiday-days { margin: 0; padding: 0; color: var(--color-text); font-size: var(--font-size-sm); line-height: var(--leading-normal); list-style: none; .tnum();
+  li + li { margin-top: var(--space-1); }
   .holiday-day { white-space: nowrap; }
   small { color: var(--color-text-muted); font-size: inherit; }
   .holiday-comma { display: none; }
 }
 @media @mobile {
-  .holiday-days { &::before { display: block; height: var(--space-2); content: ''; }
-    li, .holiday-comma { display: inline; }
-  }
+  .holiday-days { li, .holiday-comma { display: inline; } }
 }
 @media @split-up { .holiday-card { grid-area: 2 / 2; } .holiday-card, .anniversary-list { align-self: start; } }
 
