@@ -302,8 +302,8 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
                         type="button"
                         role="gridcell"
                         tabIndex={-1}
-                        aria-label={`${suggestion.value} 자동완성 항목 삭제`}
-                        {...tip('자동완성 목록에서 삭제')}
+                        aria-label={`${suggestion.value} 자동완성 항목 지우기`}
+                        {...tip('자동완성 목록에서 지우기')}
                         onMouseDown={(event) => event.preventDefault()}
                         onClick={() => dismissSuggestion(suggestion)}
                       >×</button>
@@ -334,7 +334,7 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
             </div>
           </>
           {error && <p className="form-error" role="alert">{error}</p>}
-          <div className="expense-sheet-actions"><button className="button-primary" type="submit" disabled={saving}>{saving ? '저장 중…' : expense ? '고친 내용 저장' : '기록하기'}</button></div>
+          <div className="expense-sheet-actions"><button className="button-primary" type="submit" disabled={saving}>{saving ? '저장 중…' : expense ? '수정한 내용 저장' : '기록하기'}</button></div>
         </div>
       </form>}
     </>}

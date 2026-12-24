@@ -17,7 +17,7 @@ import { onRovingKeyDown, rovingTabIndex } from '../../utils/rovingFocus.js';
 
 const SPANS = [1, 3, 6];
 const LIST_SORTS = [{ value: 'latest', label: '최신순' }, { value: 'amount', label: '고액순' }];
-const GROUP_SORTS = [{ value: 'amount', label: '금액순' }, { value: 'count', label: '건수순' }];
+const GROUP_SORTS = [{ value: 'amount', label: '고액순' }, { value: 'count', label: '건수순' }];
 const GROUP_LIMIT = 5;
 const BAR_DELAY = 200; // 시트가 다 올라온 뒤 막대가 자라기 시작하기까지(ms)
 const BAR_STAGGER = 50; // 막대마다 시차(ms)
@@ -53,7 +53,7 @@ const CategorySheet = ({ categoryId, month, expenses, onClose }) => {
   const detail = getCategoryDetail(expenses, categoryId, month, span, category.label);
   const trend = getCategoryComparison(expenses, month).compare(categoryId);
   const maxBar = Math.max(1, ...detail.bars.map((bar) => bar.amount));
-  // 자주 쓴 곳: 금액순(기본) 또는 건수순(같으면 금액 큰 쪽). 막대는 고른 기준의 크기.
+  // 자주 쓴 곳: 고액순(기본) 또는 건수순(같으면 금액 큰 쪽). 막대는 고른 기준의 크기.
   const groups = groupSort === 'count'
     ? [...detail.groups].sort((a, b) => b.count - a.count || b.amount - a.amount)
     : detail.groups;

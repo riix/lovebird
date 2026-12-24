@@ -3,9 +3,9 @@ import { useBodyScrollLock } from '../../utils/scrollLock.js';
 import useFocusReturn from '../../hooks/useFocusReturn.js';
 import useFocusTrap from '../../hooks/useFocusTrap.js';
 
-// extraLabel·onExtra: 확인 버튼 옆에 하나 더(예: 반복 항목 삭제의 '이 지출만').
+// extraLabel·onExtra: 확인 버튼 옆에 하나 더(예: 반복 항목을 지울 때 '이 지출만').
 // 열리면 '취소'에 포커스(지우기 같은 동작을 Enter 한 번으로 하지 않게), Esc는 취소, 닫히면 연 버튼으로 포커스가 돌아가요.
-const ConfirmDialog = ({ title, message, confirmLabel = '삭제하기', extraLabel, onExtra, onCancel, onConfirm }) => {
+const ConfirmDialog = ({ title, message, confirmLabel = '지우기', extraLabel, onExtra, onCancel, onConfirm }) => {
   useBodyScrollLock();
   useFocusReturn();
   const dialogRef = useRef(null);

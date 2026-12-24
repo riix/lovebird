@@ -16,10 +16,9 @@ import { resetScreenOrder } from '../../utils/screenOrder.js';
 import { friendlyMessage } from '../../utils/errors.js';
 
 const ExportSheet = lazy(() => import('../../components/settings/ExportSheet.jsx'));
-const OrderSheet = lazy(() => import('../../components/settings/OrderSheet.jsx'));
 const ImportSheet = lazy(() => import('../../components/data/ImportSheet.jsx'));
 
-// 우리 가족 기념일(DESIGN.md 3.18): 두 사람 모두 등록·수정·삭제. 날짜순(1월부터), 다음에 돌아오는 날까지 디데이.
+// 우리 가족 기념일(DESIGN.md 3.18): 두 사람 모두 등록·수정·지우기. 날짜순(1월부터), 다음에 돌아오는 날까지 디데이.
 const AnniversarySection = ({ anniversaries, onSave, onDelete }) => {
   const [editing, setEditing] = useState(null); // null | 'new' | 기념일
   const today = localToday();
@@ -111,7 +110,6 @@ const Settings = ({ userEmail, household, me, partner, profilesById = {}, onProf
   }, [hash]);
   const [nickname, setNickname] = useState(me?.nickname || '');
   const [confirmSignOut, setConfirmSignOut] = useState(false);
-  const [ordering, setOrdering] = useState(false);
   const [confirmOrder, setConfirmOrder] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -272,8 +270,8 @@ const Settings = ({ userEmail, household, me, partner, profilesById = {}, onProf
 
           <section className="settings-section">
             <div className="settings-title">
-              <h2>우리의 가계부</h2>
-              <p>이름을 바꾸면 두 사람 모두에게 바뀌어요.</p>
+              <h2>{partner ? '우리' : '내'} 가계부 이름</h2>
+              {partner && <p>이름을 바꾸면 두 사람 모두에게 바뀌어요.</p>}
             </div>
             <div className={`household-card${editingHousehold ? ' is-editing' : ''}`}>
               <div className="household-members">
@@ -371,14 +369,9 @@ const Settings = ({ userEmail, household, me, partner, profilesById = {}, onProf
         {/* 길게 눌러 옮긴 대시보드 카드·미니앱 순서를 함께 되돌려요(DESIGN.md 3.27) */}
         <section className="settings-section">
           <div className="settings-title">
-            <h2>화면</h2>
-            <p>대시보드 카드와 미니앱 아이콘은 길게 눌러 옮길 수 있어요.</p>
+            <h2>초기화</h2>
+            <p>길게 눌러 옮긴 대시보드 카드와 미니앱 순서를 처음으로 되돌려요.</p>
           </div>
-          <button type="button" className="settings-row" onClick={() => setOrdering(true)}>
-            화면 순서 바꾸기
-            <Icon name="chevronRight" size={16} strokeWidth={2.2} />
-          </button>
-          {ordering && <Suspense fallback={null}><OrderSheet onClose={() => setOrdering(false)} /></Suspense>}
           <button type="button" className="settings-row" onClick={() => setConfirmOrder(true)}>
             화면 순서 초기화
             <Icon name="reset" size={16} strokeWidth={2.2} />
@@ -398,14 +391,16 @@ const Settings = ({ userEmail, household, me, partner, profilesById = {}, onProf
           <div className="settings-title">
             <h2>내 기록 관리</h2>
           </div>
-          <button type="button" className="settings-row" onClick={() => setExporting(true)}>
-            내 기록 내보내기
-            <Icon name="chevronRight" size={16} strokeWidth={2.2} />
-          </button>
-          <button type="button" className="settings-row" onClick={() => setImporting(true)}>
-            엑셀 파일에서 가져오기
-            <Icon name="chevronRight" size={16} strokeWidth={2.2} />
-          </button>
+          <div className="settings-row-pair">
+            <button type="button" className="settings-row" onClick={() => setExporting(true)}>
+              기록 내보내기
+              <Icon name="chevronRight" size={16} strokeWidth={2.2} />
+            </button>
+            <button type="button" className="settings-row" onClick={() => setImporting(true)}>
+              파일에서 기록 가져오기
+              <Icon name="chevronRight" size={16} strokeWidth={2.2} />
+            </button>
+          </div>
           {importing && <Suspense fallback={null}><ImportSheet householdId={household?.id} existingExpenses={expenses} onImported={onImported} onClose={() => setImporting(false)} /></Suspense>}
           {exporting && (
             <Suspense fallback={null}>
