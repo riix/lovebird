@@ -31,26 +31,22 @@ const AnniversarySection = ({ anniversaries, onSave, onDelete }) => {
         <p>생일·결혼기념일·제사를 등록하면 그 달에 미리 알려드려요.<br />두 사람 모두 보고 고칠 수 있어요.</p>
       </div>
       <div className="anniversary-list">
-        {anniversaries.length > 0 && (
-          <div className="report-box">
-            {anniversaries.map((item) => {
-              const next = nextOccurrences[item.id];
-              return (
-                <button type="button" className="anniversary-item" key={item.id} onClick={() => setEditing(item)}>
-                  <AnniversaryMark kind={item.kind} size={36} />
-                  <span className="anniversary-item-main">
-                    <b>{item.name}</b>
-                    {/* 등록한 연도와 날짜는 눌러서 여는 수정 창에서 봐요. */}
-                    {next && <AnniversaryMeta occurrence={next} today={today} />}
-                  </span>
-                  {item.expectedAmount > 0 && <small>예상 <span>{formatWonApprox(item.expectedAmount)}</span></small>}
-                  <span className="sr-only">수정</span>
-                  <Icon name="chevronRight" size={16} strokeWidth={2.2} />
-                </button>
-              );
-            })}
-          </div>
-        )}
+        {anniversaries.map((item) => {
+          const next = nextOccurrences[item.id];
+          return (
+            <button type="button" className="anniversary-item" key={item.id} onClick={() => setEditing(item)}>
+              <AnniversaryMark kind={item.kind} size={36} />
+              <span className="anniversary-item-main">
+                <b>{item.name}</b>
+                {/* 등록한 연도와 날짜는 눌러서 여는 수정 창에서 봐요. */}
+                {next && <AnniversaryMeta occurrence={next} today={today} />}
+              </span>
+              {item.expectedAmount > 0 && <small>예상 <span>{formatWonApprox(item.expectedAmount)}</span></small>}
+              <span className="sr-only">수정</span>
+              <Icon name="chevronRight" size={16} strokeWidth={2.2} />
+            </button>
+          );
+        })}
         <button type="button" className="anniversary-add" onClick={() => setEditing('new')}><Icon name="plus" size={18} />기념일 추가</button>
       </div>
       {editing && (
@@ -75,17 +71,21 @@ const HolidayCard = ({ showHolidays, onShowHolidaysChange }) => (
     </label>
     <p className="repeat-hint" id="show-holidays-hint">켜두면 밸런타인데이 등 {showHolidays ? '아래' : '여러'} 날들을 같이 표시해드려요</p>
     <div className="holiday-days-body">
-      {/* PC는 한 줄에 하나씩, 휴대폰은 쉼표로 이어 써요(줄은 쉼표 뒤에서만 바뀜). */}
-      <ul className="holiday-days">
-        {getNextHolidays(localToday()).map((item, index, items) => (
-          <li key={item.id}>
-            <span className="holiday-day">
-              {item.name} <small>({formatMonthDot(item.date)}{item.isLunar && `, 음력 ${item.month}.${item.day}`})</small>
-            </span>
-            {index < items.length - 1 && <span className="holiday-comma">, </span>}
-          </li>
-        ))}
-      </ul>
+      <div className="holiday-days-clip">
+        <div className="report-box">
+          {/* PC는 한 줄에 하나씩, 휴대폰은 쉼표로 이어 써요(줄은 쉼표 뒤에서만 바뀜). */}
+          <ul className="holiday-days">
+            {getNextHolidays(localToday()).map((item, index, items) => (
+              <li key={item.id}>
+                <span className="holiday-day">
+                  {item.name} <small>({formatMonthDot(item.date)}{item.isLunar && `, 음력 ${item.month}.${item.day}`})</small>
+                </span>
+                {index < items.length - 1 && <span className="holiday-comma">, </span>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
     </div>
   </div>
 );
