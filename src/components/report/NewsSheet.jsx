@@ -5,9 +5,10 @@ import SortTabs from '../common/SortTabs.jsx';
 import NewsTicker, { LINE_OPTIONS } from './NewsTicker.jsx';
 import { MIN_NEWS, NEWS_GROUPS } from './newsLines.jsx';
 
-const NewsSentence = ({ name, line, reason }) => (line
-  ? <span className="news-line">{line.node}</span>
-  : <span>{name} <small>{reason}</small></span>);
+const NewsNote = ({ note }) => (note ? <small className="news-item-note">{note}</small> : null);
+const NewsSentence = ({ name, line, reason, note }) => (line
+  ? <span className="news-line">{line.node}<NewsNote note={note} /></span>
+  : <span>{name} <small>{reason}</small><NewsNote note={note} /></span>);
 
 // '뉴스티커' 시트(DESIGN.md 3.31): 대시보드에 보일 줄 수와 문구를 골라요.
 // 맨 위에는 대시보드와 똑같이 도는 뉴스티커가 늘 있어서, 줄 수나 문구를 바꾸면 바로 보여요.
@@ -26,7 +27,7 @@ const NewsSheet = ({ lines, reasonOf, count, onCountChange, off, onOffChange, is
   const isFallback = pickedLines.length === 0;
   const shownLines = isFallback ? lines : pickedLines;
   const shownGroups = groups
-    .map(({ title, items }) => ({ title, lines: items.flatMap(({ key }) => shownLines.find((line) => line.key === key) ?? []) }))
+    .map(({ title, items }) => ({ title, lines: items.flatMap(({ key, note }) => { const line = shownLines.find((item) => item.key === key); return line ? { ...line, note } : []; }) }))
     .filter((group) => group.lines.length > 0);
   const notifyMin = () => notify('최소 한 개는 켜 두어야 해요.');
   const toggle = (key) => {
@@ -69,12 +70,12 @@ const NewsSheet = ({ lines, reasonOf, count, onCountChange, off, onOffChange, is
                   <section key={group.title} className="news-group">
                     <h3>{group.title}</h3>
                     <ul>
-                      {group.items.map(({ key, name }) => (
+                      {group.items.map(({ key, name, note }) => (
                         <li key={key}>
                           <label className="news-check">
                             <input type="checkbox" checked={!off.includes(key)} onChange={() => toggle(key)} />
                             <i aria-hidden="true"><Icon name="check" size={16} strokeWidth={3} /></i>
-                            <NewsSentence name={name} line={lines.find((line) => line.key === key)} reason={reasonOf(key)} />
+                            <NewsSentence name={name} line={lines.find((line) => line.key === key)} reason={reasonOf(key)} note={note} />
                           </label>
                         </li>
                       ))}
@@ -89,7 +90,7 @@ const NewsSheet = ({ lines, reasonOf, count, onCountChange, off, onOffChange, is
               {shownGroups.map((group) => (
                 <section key={group.title} className="news-group is-view">
                   <h3>{group.title}</h3>
-                  <ul>{group.lines.map((line) => <li key={line.key} className="news-line">{line.node}</li>)}</ul>
+                  <ul>{group.lines.map((line) => <li key={line.key} className="news-line">{line.node}<NewsNote note={line.note} /></li>)}</ul>
                 </section>
               ))}
             </div>

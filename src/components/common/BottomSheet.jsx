@@ -142,6 +142,7 @@ const BottomSheet = ({ className = '', labelledBy, dismissible = true, closeRef,
   // 끌기는 스크롤 영역 밖(손잡이·제목·합계 줄)에서만 시작해요. 스크롤 영역은 그대로 스크롤.
   const onPointerDown = (event) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
+    if (!sheetRef.current.contains(event.target)) return; // 이 시트에서 연 다른 시트(월 선택)의 끌기가 React 트리를 타고 올라온 것
     if (event.target.closest('.month-sheet-body, input, textarea')) return;
     drag.current = { startY: event.clientY, startValue: y.current, active: false };
   };

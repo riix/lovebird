@@ -69,13 +69,6 @@ input[type='date'].text-input { position: relative;
 
 // 카테고리 고르기: 4칸 격자, 고른 칸은 카테고리 색으로 옅게 칠하고 테두리
 .category-picker { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
-// 제목 줄 오른쪽 끝 '식비는 아낄 수 있는 지출에 포함되어요': 늘 한 줄 높이라 나타나거나 사라져도 아래 칸이 움직이지 않아요.
-// 좁아서 한 줄에 다 안 들어가면 앞의 이름이 윗줄로 밀려 가려지고 '아낄 수 있는 지출에 포함되어요'만 보여요.
-.category-heading { display: flex; align-items: center; line-height: var(--leading-normal);
-  b { flex: 0 0 auto; font-weight: inherit; }
-  span { display: flex; flex: 1; min-width: 0; height: 1lh; flex-wrap: wrap; align-content: flex-end; justify-content: flex-end; margin-left: var(--space-2); overflow: hidden; }
-  i { flex: 0 0 auto; font-style: normal; white-space: pre; }
-}
 // 두 줄 이름이 있어도 한 줄의 아이콘 높이는 같게: 위에서부터 쌓아요
 .category-choice { display: flex; min-height: 76px; align-items: center; justify-content: flex-start; flex-direction: column; gap: var(--space-1); padding: var(--space-3) var(--space-hair) var(--space-2); border: 0; border-radius: var(--radius-md); background: var(--color-surface-muted); color: var(--color-text-muted); cursor: pointer; font-size: var(--font-size-xs); font-weight: var(--font-weight-medium); line-height: var(--leading-tight); text-align: center;
   &:hover { background: var(--color-surface-pressed); }
@@ -120,7 +113,7 @@ input[type='date'].text-input { position: relative;
 }
 @media (prefers-reduced-motion: reduce) { .repeat-toggle i, .repeat-toggle i::after { transition: none; } }
 
-// 지출 기록 창(공용 아래 시트): 위 제목·✕, 가운데 입력 칸 스크롤, 아래 '기록하기'는 늘 보여요.
+// 지출 기록 창(공용 아래 시트): 위 제목·✕, 가운데 입력 칸 스크롤, 아래 '추가하기'는 늘 보여요.
 .month-sheet.expense-sheet {
   input, textarea { user-select: text; -webkit-user-select: text; } // 시트는 끌기 때문에 글자 선택을 꺼 둬요: 입력 칸은 다시 켜야 iOS에서 입력돼요.
   .month-sheet-body > .field-label:first-child { margin-top: 0; }
@@ -134,7 +127,7 @@ input[type='date'].text-input { position: relative;
 @media @split-up { .expense-sheet.is-wide {
   .expense-form .month-sheet-body { grid-template-columns: minmax(0, 1fr) var(--sheet-side-width); } // 오른쪽 칸은 좁게(12/25 사용자)
   .paste-filled { grid-column: 1 / -1; }
-  // 기록하기(12/25 사용자): 두 칸 아래 가운데, 한 칸 너비
+  // 추가하기(12/25 사용자): 두 칸 아래 가운데, 한 칸 너비
   .form-error, .expense-sheet-actions { grid-column: 1 / -1; text-align: center; }
   .expense-sheet-actions .button-primary { width: calc((100% - var(--space-8)) / 2); }
   .memo-heading { min-height: var(--control-height-sm); align-items: center; margin-top: 0; }
@@ -145,7 +138,7 @@ input[type='date'].text-input { position: relative;
   .paste-note { margin-top: 0; }
 } }
 
-// 새 기록을 열 때(DESIGN.md 3.7): 시트가 절반쯤 올라왔을 때(.1초) 금액 → 카테고리 → 메모·형광펜 → 날짜·매달 반복 → 기록하기 순으로 .08초 간격 페이드인+슬라이드업, 연 뒤 .62초에 끝나요.
+// 새 기록을 열 때(DESIGN.md 3.7): 시트가 절반쯤 올라왔을 때(.1초) 금액 → 카테고리 → 메모·형광펜 → 날짜·매달 반복 → 추가하기 순으로 .08초 간격 페이드인+슬라이드업, 연 뒤 .62초에 끝나요.
 // 자리는 처음부터 잡혀 있고, 안 보이는 동안에도 금액 칸에 바로 적을 수 있어요. 모션 줄이기는 기다림 없이 한 번에 보여요.
 // 순서는 뒤 규칙이 앞 규칙을 덮어서 정해져요: 우선순위가 같도록 #id 대신 [id]를 써요.
 @media (prefers-reduced-motion: no-preference) { .expense-sheet.is-entering .expense-form .month-sheet-body {

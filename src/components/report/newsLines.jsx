@@ -1,13 +1,13 @@
 import Icon from '../layout/Icon.jsx';
-import { SAVABLE_LABEL, categories, getCategory } from '../../constants/categories.js';
+import { SAVABLE_EXAMPLES, SAVABLE_LABEL, categories, getCategory, savableLabels } from '../../constants/categories.js';
 import { formatWonApprox, formatWonShort } from '../../utils/currency.js';
 import { daysBetween } from '../../utils/anniversary.js';
 import { getRecordStreak, getTopVisit, getWeekComparison } from '../../utils/expenseStats.js';
 import { withJosa } from '../../utils/hangul.js';
 import { WEEKDAYS } from '../../utils/month.js';
 
-// 뉴스티커 문구(DESIGN.md 3.31). 순서대로 돌고, 묶음 제목(소제목)은 뉴스티커 시트에 보여요.
-// name은 시트에서 고를 때 지금 나올 수 없는 문구에 보이는 짧은 이름이에요. 새 문구는 여기에 더하고 getNewsLines에서 문장을, getMissingReason에서 안 나오는 이유를 만들어요.
+// 뉴스티커 문구(DESIGN.md 3.31). 섞은 순서(newsOrder.js)로 돌고, 묶음 제목(소제목)은 뉴스티커 시트에 보여요.
+// name은 시트에서 고를 때 지금 나올 수 없는 문구에 보이는 짧은 이름이에요. note는 시트에서 문구 아래에 작게 붙는 설명이에요(꼭 필요한 문구만). 새 문구는 여기에 더하고 getNewsLines에서 문장을, getMissingReason에서 안 나오는 이유를 만들어요.
 export const NEWS_GROUPS = [
   { title: '비교', items: [
     { key: 'trend', name: '지난달과 비교' },
@@ -15,7 +15,7 @@ export const NEWS_GROUPS = [
   ] },
   { title: '카테고리와 쓴 곳', items: [
     { key: 'top', name: '가장 많이 쓴 카테고리' },
-    { key: 'savable', name: SAVABLE_LABEL },
+    { key: 'savable', name: SAVABLE_LABEL, note: `${withJosa(savableLabels, '을', '를')} 더한 금액이에요.` },
     { key: 'rise', name: '늘어난 카테고리' },
     { key: 'fall', name: '아낀 카테고리' },
     { key: 'visit', name: '자주 들른 곳' },
@@ -97,7 +97,7 @@ export const getNewsLines = ({ month, monthLabel, isCurrent, today, expenses, co
   // 그래서 이번 달은 '늘었어요'는 지난달 한 달을 이미 넘었을 때, '아꼈어요'는 달이 거의 끝났을 때만 말해요.
   if (topCategory) add('top', <>{period} <CategoryName id={topCategory.id} />에 가장 많이 썼어요</>);
   const savable = report.savable.amount;
-  if (savable) add('savable', <>{SAVABLE_LABEL}은 <em>{formatWonApprox(savable)}</em>, 전체의 <em>{Math.max(1, Math.round((savable / report.spent) * 100))}%</em>{isCurrent ? '예요' : '였어요'}</>);
+  if (savable) add('savable', <><span className="news-extra">{SAVABLE_EXAMPLES} </span>{SAVABLE_LABEL}은 <em>{formatWonApprox(savable)}</em>, 전체의 <em>{Math.max(1, Math.round((savable / report.spent) * 100))}%</em>{isCurrent ? '예요' : '였어요'}</>);
   if (comparison.hasHistory) {
     const changes = categories
       .map(({ id }) => ({ id, ...comparison.diff(id) }))

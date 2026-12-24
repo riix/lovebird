@@ -17,6 +17,7 @@ import BudgetOutlook from '../../components/report/BudgetOutlook.jsx';
 import BudgetCalc from '../../components/report/BudgetCalc.jsx';
 import NewsTicker, { readTickerLines, saveTickerLines } from '../../components/report/NewsTicker.jsx';
 import { formatDaysUntil, getMissingReason, getNewsLines, readNewsOff, saveNewsOff } from '../../components/report/newsLines.jsx';
+import { readNewsOrder, shuffleNewsOrder, sortNews } from '../../components/report/newsOrder.js';
 import NewsSheet from '../../components/report/NewsSheet.jsx';
 import Commentary from '../../components/report/Commentary.jsx';
 import FixedExpenseSheet from '../../components/expense/FixedExpenseSheet.jsx';
@@ -114,10 +115,16 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
   const [categoryView, setCategoryView] = useState(CATEGORY_VIEW); // 어디에 썼을까요: 비교·정렬·펼침(카드를 옮기거나 다음 달을 보고 와도 그대로)
   const [anniversaryOpen, setAnniversaryOpen] = useState(false);
   const [newsOpen, setNewsOpen] = useState(false); // 뉴스티커 문구를 고르는 시트
+  const [newsOrder, setNewsOrder] = useState(readNewsOrder); // 뉴스티커에 나오는 순서(시트에서 바꾸면 다시 섞기)
   const [tickerLines, setTickerLines] = useState(readTickerLines); // 뉴스티커에 한 번에 보이는 줄 수(1 | 3)
-  const changeTickerLines = (count) => { setTickerLines(count); saveTickerLines(count); };
+  const changeTickerLines = (count) => {
+    if (count === tickerLines) return;
+    setTickerLines(count);
+    saveTickerLines(count);
+    setNewsOrder(shuffleNewsOrder());
+  };
   const [newsOff, setNewsOff] = useState(readNewsOff); // 뉴스티커에서 끈 문구
-  const changeNewsOff = (keys) => { setNewsOff(keys); saveNewsOff(keys); };
+  const changeNewsOff = (keys) => { setNewsOff(keys); saveNewsOff(keys); setNewsOrder(shuffleNewsOrder()); };
   const changeMonth = (value) => { setMonth(value); setSelectedDate(null); };
   // 오늘 날짜를 기준으로 비교·요약하니 날이 바뀌면 다시 구해요.
   const today = localToday();
@@ -214,7 +221,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
     month, monthLabel, isCurrent: isCurrentMonth, today, expenses, comparison, insights, topCategory, report,
     nextFixed: remaining[0], nextAnniversary: stripOccurrences[0], partner,
   };
-  const newsLines = isPlanned ? [] : getNewsLines(newsData);
+  const newsLines = isPlanned ? [] : sortNews(getNewsLines(newsData), newsOrder);
   const pickedLines = newsLines.filter((line) => !newsOff.includes(line.key));
   const tickerNews = pickedLines.length ? pickedLines : newsLines;
   // 카드 순서(DESIGN.md 3.27): 길게 눌러 옮긴 대로. 카드가 옆 칸으로 가면 새로 그려지니 등장 효과도 다시 지켜봐요.
@@ -357,7 +364,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
       </CardSorter>
       {monthTab && <MonthSheet report={report} people={budgetPeople} cards={spendCards} initialTab={monthTab} expenses={expenses} plannedExpenses={allPlanned} onEditBudget={() => setBudgetEditOpen(true)} onClose={() => setMonthTab(null)} />}
       {openCategory && <CategorySheet categoryId={openCategory.id} month={openCategory.month} expenses={expenses} onClose={() => setOpenCategory(null)} />}
-      {anniversaryOpen && <AnniversarySheet title={isCurrentMonth ? '다가오는 기념일' : `${Number(month.slice(5))}월 기념일`} occurrences={sheetOccurrences} today={today} onClose={() => setAnniversaryOpen(false)} />}
+      {anniversaryOpen && <AnniversarySheet title={isCurrentMonth ? '다가오는 기념일' : `${Number(month.slice(5))}월 기념일`} occurrences={sheetOccurrences} anniversaries={anniversaries} holidays={showHolidays} month={sheetOccurrences[0]?.date.slice(0, 7) || month} today={today} onClose={() => setAnniversaryOpen(false)} />}
       {newsOpen && <NewsSheet lines={newsLines} reasonOf={(key) => getMissingReason(key, newsData)} count={tickerLines} onCountChange={changeTickerLines} off={newsOff} onOffChange={changeNewsOff} isCouple={Boolean(partner)} notify={notify} onClose={() => setNewsOpen(false)} />}
       {fixedOpen && <FixedExpenseSheet month={getCurrentMonth()} done={fixedDone} upcoming={remaining} onClose={() => setFixedOpen(false)} />}
       {leftFixedOpen && <FixedExpenseSheet month={getCurrentMonth()} title={`${Number(getCurrentMonth().slice(5))}월 남은 고정 지출`} done={[]} upcoming={remaining} onClose={() => setLeftFixedOpen(false)} />}

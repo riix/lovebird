@@ -1,4 +1,4 @@
-import { SAVABLE_LABEL } from '../constants/categories.js';
+import { SAVABLE_EXAMPLES, SAVABLE_LABEL } from '../constants/categories.js';
 import { getSavableTotal } from './expenseStats.js';
 import { shiftMonth } from './month.js';
 import { formatWon, formatWonApprox, formatWonShort } from './currency.js';
@@ -104,7 +104,7 @@ export const reportMoney = (report, amount) => (report.isPast ? formatWon(Math.a
 const getSavableParts = ({ isPast, savable }, m, t) => {
   const { amount, previous } = savable;
   if (!amount) return [];
-  const head = [t(` 쓴 돈 중 ${SAVABLE_LABEL}은 `), m(amount)];
+  const head = [t(` 쓴 돈 중 ${SAVABLE_EXAMPLES} ${SAVABLE_LABEL}은 `), m(amount)];
   if (!previous) return [...head, t('이에요.')];
   if (!isPast) return [...head, t('이고, 지난달엔 모두 '), m(previous), t('이었어요.')];
   if (amount === previous) return [...head, t('으로, 그 전달과 같아요.')];
