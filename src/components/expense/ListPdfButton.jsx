@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Icon from '../layout/Icon.jsx';
 import BottomSheet from '../common/BottomSheet.jsx';
+import ListPdfPreview from './ListPdfPreview.jsx';
 import { canShareFile, downloadFile, shareFile } from '../../utils/shareFile.js';
 import { friendlyMessage } from '../../utils/errors.js';
 
@@ -12,7 +13,7 @@ const canShareFiles = () => canShareFile(new File([''], 'list.pdf', { type: 'app
 // getList: 누른 순간의 목록({ list, summary, fileName })을 돌려주는 함수
 const ListPdfButton = ({ getList, onNotify }) => {
   const [working, setWorking] = useState(false);
-  const [sheet, setSheet] = useState(null); // { summary, file }
+  const [sheet, setSheet] = useState(null); // { list, summary, file }
   const run = useRef(0); // 시트를 닫거나 화면을 떠나면 만들던 결과를 버려요
   useEffect(() => () => { run.current += 1; }, []);
 
@@ -22,12 +23,12 @@ const ListPdfButton = ({ getList, onNotify }) => {
     const { list, summary, fileName } = getList();
     const useSheet = !isPc() && canShareFiles();
     setWorking(true);
-    if (useSheet) setSheet({ summary, file: null });
+    if (useSheet) setSheet({ list, summary, file: null });
     try {
       const { createListPdf } = await import('../../utils/exportPdf.js');
       const file = await createListPdf({ ...list, summary }, fileName);
       if (run.current !== current) return;
-      if (useSheet) setSheet({ summary, file });
+      if (useSheet) setSheet({ list, summary, file });
       else { downloadFile(file); onNotify('PDF 파일을 받았어요.'); }
     } catch (err) {
       if (run.current !== current) return;
@@ -53,6 +54,7 @@ const ListPdfButton = ({ getList, onNotify }) => {
               </div>
               <div className="month-sheet-body export-sheet-body">
                 <p className="export-lead">지금 보고 있는 목록을 그대로 담아요.</p>
+                <ListPdfPreview list={sheet.list} summary={sheet.summary} />
                 <div className="export-status" aria-live="polite">
                   <p><b>{sheet.summary}</b>{sheet.file ? ' 파일이 준비됐어요.' : ' 만드는 중…'}</p>
                 </div>
