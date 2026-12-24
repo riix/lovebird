@@ -38,7 +38,7 @@
 | `--color-holiday` / `-soft` | #c73630 / #fdeceb | 매년 챙기는 날 |
 | `--color-danger` / `-soft`, `--color-trend-up` / `-down`, `--color-sunday` / `-saturday` | 빨강 #c73630 / 파랑 #2f62d0 (옅은 회색 칸 위 4.5:1 이상) | 삭제, 늘었어요/줄었어요, 일·토 |
 | `--color-warning-soft` / `--color-on-warning` | 노랑 | '기록한 지 N일이나' 배지 |
-| `--color-highlighter` | #bdfb4b | 형광펜 형광 그린(12/24 사용자, 달력 금액·지출 메모·PDF `COLOR.highlight`도 같은 값), 위 글자는 `--color-text-strong` |
+| `--color-highlighter` | #dcff8c | 형광펜 형광 그린(12/24 사용자, 달력 금액·지출 메모·PDF도 이 토큰을 읽어요. 색은 여기 한 곳만 바꿔요), 위 글자는 `--color-text-strong` |
 | `--color-overlay`, `--color-on-strong` | | 시트 뒤 배경, 진한 바탕 위 글자 |
 
 테마 구조: `:root { 기본 값 }`, `:root[data-theme='dark'] { 같은 토큰, 다른 값 }`. 테마를 바꿀 때 `<meta name="theme-color">`도 그 테마의 `--color-bg`로 맞추고, 글자/배경 대비 4.5:1 이상을 확인합니다.
