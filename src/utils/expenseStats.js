@@ -1,3 +1,4 @@
+import { isSavableCategory } from '../constants/categories.js';
 import { shiftMonth } from './month.js';
 
 export const getExpenseStats = (expenses, month) => {
@@ -26,6 +27,10 @@ export const groupExpensesByDate = (list) => list.reduce((result, expense) => {
   (result[expense.date] ||= []).push(expense);
   return result;
 }, {});
+
+// 아낄 수 있는 지출(DESIGN.md 3.34)의 그 달 합계. 매달 반복으로 기록된 것은 이미 정해진 돈이라 빼요.
+export const getSavableTotal = (expenses, month) => expenses
+  .reduce((sum, expense) => sum + (expense.date.startsWith(month) && !expense.recurringId && isSavableCategory(expense.category) ? expense.amount : 0), 0);
 
 // 날짜별 합계와 그날 기록한 사람(달력 날짜 아래 금액·사람 점)
 export const getDayTotals = (list) => {

@@ -1,15 +1,16 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { categories, defaultCategoryId, getCategory } from '../../constants/categories.js';
+import { SAVABLE_LABEL, categories, defaultCategoryId, getCategory, isSavableCategory } from '../../constants/categories.js';
 import AmountField from '../common/AmountField.jsx';
 import BottomSheet from '../common/BottomSheet.jsx';
 import Icon from '../layout/Icon.jsx';
 import CategoryIcon from './CategoryIcon.jsx';
 import PasteExpenses from './PasteExpenses.jsx';
 import { createKoreanMatcher } from '../../utils/hangul.js';
-import { getExpenseDateRange, lastDayOf, localToday } from '../../utils/month.js';
+import { getCurrentMonth, getExpenseDateRange, lastDayOf, localToday } from '../../utils/month.js';
 import { friendlyMessage } from '../../utils/errors.js';
 import { tip } from '../../utils/tooltip.js';
-import { formatAmountField, formatWon } from '../../utils/currency.js';
+import { formatAmountField, formatWon, formatWonApprox } from '../../utils/currency.js';
+import { getSavableTotal } from '../../utils/expenseStats.js';
 import { markRecorded, parsePastedExpenses } from '../../utils/pasteExpense.js';
 import { evaluateAmount, getAmountError } from '../../utils/amountExpression.js';
 
@@ -190,6 +191,14 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
     repeatHint = '다음 달부터 자동 기록하지 않아요. 이미 기록된 지출은 남아요';
   }
 
+  // '카테고리' 제목 옆 안내(DESIGN.md 3.34): 고른 날짜의 달에 두 사람이 쓴 금액. 매달 반복은 정해진 돈이라 안내하지 않아요.
+  let savableHint = '';
+  if (isSavableCategory(category) && !repeat && !planned && !expense?.recurringId) {
+    const month = date ? date.slice(0, 7) : getCurrentMonth();
+    const total = getSavableTotal(history, month);
+    savableHint = SAVABLE_LABEL + (total ? ` · ${month === getCurrentMonth() ? '이번 달' : `${Number(month.slice(5))}월`} ${formatWonApprox(total)}` : '');
+  }
+
   const selectSuggestion = (suggestion) => {
     setMemo(suggestion.value);
     setSuggestionsOpen(false);
@@ -243,7 +252,7 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
           {filled && <p ref={filledRef} className="paste-filled" role="status" tabIndex={-1}>{filled.note}</p>}
           <AmountField id="expense-amount" label={planned ? '얼마가 나가나요?' : '얼마를 썼나요?'} value={amount} onChange={setAmount} autoFocus={!filled} operatorsBeside headAction={!expense && <button type="button" className="paste-button" onClick={paste}><Icon name="wand" size={16} />클립보드 붙여넣기</button>} />
           <>
-            <div className="field-label" id="expense-category-label">카테고리</div>
+            <div className="field-label category-heading"><b id="expense-category-label">카테고리</b><span role="status">{savableHint}</span></div>
             <div className="category-picker" role="group" aria-labelledby="expense-category-label">
               {categories.map((item) => (
                 <button

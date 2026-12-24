@@ -15,6 +15,11 @@ export const categories = [
 
 const categoriesById = Object.fromEntries(categories.map((category) => [category.id, category]));
 
+// 아낄 수 있는 지출(DESIGN.md 3.34): 마음먹으면 줄일 수 있는 카테고리 묶음. 묶음을 바꾸려면 여기만 고치면 돼요.
+export const SAVABLE_LABEL = '아낄 수 있는 지출';
+const savableCategoryIds = ['food', 'cafe', 'mart', 'shopping', 'leisure'];
+export const isSavableCategory = (id) => savableCategoryIds.includes(id);
+
 export const defaultCategoryId = categories[0].id;
 
 export const getCategory = (id) => categoriesById[id] || categoriesById.other;
