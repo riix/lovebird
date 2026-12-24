@@ -139,16 +139,11 @@ export const getStartDate = ({ startYear, month, day, isLunar }) => {
   return isLunar ? lunarToSolar(startYear, month, day) : solarDate(startYear, month, day);
 };
 
-// 이번이 몇 번째인지: '70번째 생신'(이름에 생신이 없으면 생일)·'10주년'·'5주기'. 연도가 없거나 첫해면 null.
+// 이번이 몇 번째인지: 생일은 '70번째 생신'(이름에 생신이 없으면 생일), 제사는 '5주기'.
+// 결혼기념일·기타는 디데이만 보여줘서 null. 연도가 없거나 첫해여도 null.
 export const formatCount = ({ anniversary, name, kind, cycleYear }) => {
   const count = anniversary?.startYear ? cycleYear - anniversary.startYear : 0;
   if (count < 1) return null;
   if (kind === 'birthday') return `${count}번째 ${name.includes('생신') ? '생신' : '생일'}`;
-  return `${count}${kind === 'memorial' ? '주기' : '주년'}`;
-};
-
-// 결혼기념일은 결혼한 날을 1일로 세서 '함께한 지 3,641일'. 다른 종류나 연도가 없으면 null.
-export const formatDaysTogether = ({ anniversary, kind }, today) => {
-  const start = kind === 'wedding' && anniversary ? getStartDate(anniversary) : null;
-  return start && start <= today ? `함께한 지 ${(daysBetween(start, today) + 1).toLocaleString('ko-KR')}일` : null;
+  return kind === 'memorial' ? `${count}주기` : null;
 };

@@ -4,7 +4,7 @@ import Icon from '../layout/Icon.jsx';
 import BottomSheet from '../common/BottomSheet.jsx';
 import AnniversaryMark from './AnniversaryMark.jsx';
 import { formatCurrency } from '../../utils/currency.js';
-import { formatCount, formatDaysTogether, formatDday, formatLunarShort } from '../../utils/anniversary.js';
+import { formatCount, formatDday, formatLunarShort } from '../../utils/anniversary.js';
 import { formatDay } from '../../utils/month.js';
 
 // 'D-12' 강조 표시: 가족 기념일은 보라, 매년 챙기는 날은 빨강.
@@ -12,21 +12,23 @@ export const Dday = ({ occurrence, today }) => (
   <em className={`anniversary-dday${occurrence.holiday ? ' is-holiday' : ''}`}>{formatDday(occurrence.date, today)}</em>
 );
 
-// 기념일 한 줄: 종류 표시, 이름, 'D-3 · 12. 20(일) · 음 11.3', 오른쪽 예상 금액.
-// 연도를 적은 기념일은 그 아래에 '10주년 · 함께한 지 3,641일'.
+// 기념일 한 줄: 종류 표시, 이름, '70번째 생신 · D-3 · 12. 20(일) · 음 11.3', 오른쪽 예상 금액.
+// 몇 번째인지는 연도를 적은 생일·제사만. 좁으면 ' · ' 사이에서만 줄을 바꿔요.
 export const AnniversaryRow = ({ occurrence, today }) => {
   // 지난 기념일(오늘 이전)은 예상 금액을 보여주지 않아요.
   const isPast = occurrence.date < today;
-  const meta = [formatDay(occurrence.date)];
-  if (occurrence.isLunar && !occurrence.holiday) meta.push(formatLunarShort(occurrence));
-  const counts = [formatCount(occurrence), isPast ? null : formatDaysTogether(occurrence, today)].filter(Boolean);
+  const meta = [
+    formatCount(occurrence),
+    !isPast && <Dday occurrence={occurrence} today={today} />,
+    formatDay(occurrence.date),
+    occurrence.isLunar && !occurrence.holiday && formatLunarShort(occurrence),
+  ].filter(Boolean);
   return (
     <article className={`anniversary-row${isPast ? ' is-past' : ''}`}>
       <AnniversaryMark kind={occurrence.kind} />
       <div className="anniversary-row-main">
         <b>{occurrence.name}</b>
-        <span>{!isPast && <><Dday occurrence={occurrence} today={today} /> · </>}{meta.join(' · ')}</span>
-        {counts.length > 0 && <span className="anniversary-counts">{counts.map((text, index) => <Fragment key={text}><span>{text}{index < counts.length - 1 && ' ·'}</span> </Fragment>)}</span>}
+        <span className="anniversary-meta">{meta.map((part, index) => <Fragment key={index}><span>{part}{index < meta.length - 1 && ' ·'}</span> </Fragment>)}</span>
       </div>
       {!isPast && occurrence.expectedAmount > 0 && <span className="anniversary-expected">예상<b>{formatCurrency(occurrence.expectedAmount)}원</b></span>}
     </article>
