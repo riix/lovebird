@@ -74,13 +74,19 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
   const [activeSuggestion, setActiveSuggestion] = useState(-1);
   const dirty = amount !== initial.amount || category !== initial.category || memo !== initial.memo || date !== initial.date || repeat !== initial.repeat || anniversaryId !== initial.anniversaryId;
 
-  // 카테고리를 직접 골랐으면(또는 수정 중이면) 그 카테고리에서 썼던 메모만 자동완성에 보여요. 고르기 전엔 전체.
+  // 카테고리를 직접 골랐는지(수정 중이면 고른 것으로 쳐요). 처음부터 골라져 있는 식비는 직접 고른 게 아니라서 기념일 버튼이 바꿀 수 있어요.
   const [categoryPicked, setCategoryPicked] = useState(Boolean(expense));
+  // 기념일 버튼이 채운 값: memo는 채운 이름, category는 채우기 전 카테고리. 직접 고치면 비워서, 직접 적은 값은 버튼이 건드리지 않아요.
+  const [filled, setFilled] = useState({ memo: null, category: null });
+  const changeMemo = (value) => { setMemo(value); setFilled((current) => ({ ...current, memo: null })); };
+  const pickCategory = (id) => { setCategory(id); setCategoryPicked(true); setFilled((current) => ({ ...current, category: null })); };
+
+  // 메모 자동완성은 골라진 카테고리에서 썼던 메모만 보여요(새 기록은 처음부터 식비).
   const memoHistory = useMemo(() => {
     const seen = new Set();
     return [...history]
       .filter((item) => item.userId === currentUserId)
-      .filter((item) => !categoryPicked || item.category === category)
+      .filter((item) => item.category === category)
       .sort((a, b) => `${b.date} ${b.time || ''}`.localeCompare(`${a.date} ${a.time || ''}`))
       .flatMap((item) => {
         const value = (item.memo || '').trim();
@@ -89,7 +95,7 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
         seen.add(key);
         return [{ value, category: item.category }];
       });
-  }, [history, currentUserId, categoryPicked, category]);
+  }, [history, currentUserId, category]);
 
   const suggestions = useMemo(() => {
     const matches = createKoreanMatcher(memo);
@@ -157,8 +163,7 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
   }
 
   const selectSuggestion = (suggestion) => {
-    setMemo(suggestion.value);
-    if (suggestion.category) setCategory(suggestion.category);
+    changeMemo(suggestion.value);
     setSuggestionsOpen(false);
     setActiveSuggestion(-1);
   };
@@ -192,7 +197,8 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
   };
 
   // 가족 기념일(DESIGN.md 3.18): 고른 날짜가 기념일 7일 전~당일이면 칩으로 제안해요.
-  // 누르면 연결(작년 지출 비교용)하고, 메모가 비었으면 이름을, 카테고리를 안 바꿨으면 '기부·후원·경조사'를 채워요.
+  // 누르면 연결(작년 지출 비교용)하고, 메모가 비었으면 이름을, 카테고리를 직접 안 골랐으면 '기부·후원·경조사'를 채워요.
+  // 다른 기념일로 바꿔 누르면 채운 이름도 바뀌고, 다시 눌러 연결을 풀면 채운 값도 되돌려요.
   // 매년 챙기는 날(설날·어버이날 등)은 연결 없이 메모·카테고리만 채워요. 이미 연결한 기념일은 날짜가 멀어도 보여요.
   const nearby = useMemo(() => {
     if (planned || !date) return [];
@@ -203,11 +209,27 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
     return list.filter((item) => (seen.has(item.id) ? false : seen.add(item.id)));
   }, [anniversaries, date, showHolidays, anniversaryId, planned]);
   const pickAnniversary = (occurrence) => {
-    if (!occurrence.holiday && anniversaryId === occurrence.id) { setAnniversaryId(null); return; }
+    if (!occurrence.holiday && anniversaryId === occurrence.id) {
+      setAnniversaryId(null);
+      if (filled.memo) setMemo('');
+      if (filled.category) setCategory(filled.category);
+      setFilled({ memo: null, category: null });
+      return;
+    }
     if (!occurrence.holiday) setAnniversaryId(occurrence.id);
-    if (!memo.trim()) setMemo(occurrence.name);
-    if (category === initial.category && !expense) setCategory('giving');
+    const next = { ...filled };
+    // 이미 연결한 기념일이 있으면, 연결하지 않는 매년 챙기는 날은 그 기념일 이름을 덮지 않아요.
+    if (!memo.trim() || (filled.memo && !(occurrence.holiday && anniversaryId))) {
+      setMemo(occurrence.name);
+      next.memo = occurrence.name;
+    }
+    if (!categoryPicked && !filled.category) {
+      setCategory('giving');
+      next.category = category;
+    }
+    setFilled(next);
   };
+  const pickHint = nearby.every((item) => item.holiday) ? '누르면 메모와 카테고리를 채워요' : '누르면 메모와 카테고리를 채우고 기념일에 연결해요';
 
   const title = planned ? '예정 수정' : expense ? '지출 수정' : '지출 기록';
 
@@ -229,7 +251,7 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
                   key={item.id}
                   type="button"
                   aria-pressed={category === item.id}
-                  onClick={() => { setCategory(item.id); setCategoryPicked(true); }}
+                  onClick={() => pickCategory(item.id)}
                   style={{ '--category-color': item.color }}
                 >
                   <span className="category-choice-icon"><CategoryIcon name={item.icon} /></span>
@@ -254,7 +276,7 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
                 onFocus={() => setSuggestionsOpen(true)}
                 onBlur={() => { setSuggestionsOpen(false); setActiveSuggestion(-1); }}
                 onKeyDown={handleMemoKeyDown}
-                onChange={(event) => { setMemo(event.target.value); setSuggestionsOpen(true); setActiveSuggestion(-1); }}
+                onChange={(event) => { changeMemo(event.target.value); setSuggestionsOpen(true); setActiveSuggestion(-1); }}
               />
               {suggestionsOpen && suggestions.length > 0 && (
                 <div className="memo-suggestions" id="expense-memo-options" role="listbox" aria-label="이전 메모">
@@ -300,7 +322,7 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
                     );
                   })}
                 </div>
-                <p className="repeat-hint anniversary-pick-hint">{anniversaryId ? '연결하면 내년 이맘때 얼마 썼는지 알려드려요' : '누르면 메모와 카테고리를 채우고 기념일에 연결해요'}</p>
+                <p className="repeat-hint anniversary-pick-hint">{anniversaryId ? '연결하면 내년 이맘때 얼마 썼는지 알려드려요' : pickHint}</p>
               </>
             )}
             <div className="repeat-field">
