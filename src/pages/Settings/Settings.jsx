@@ -9,7 +9,7 @@ import Icon from '../../components/layout/Icon.jsx';
 import AnniversaryMark from '../../components/anniversary/AnniversaryMark.jsx';
 import { Dday } from '../../components/anniversary/AnniversarySheet.jsx';
 import AnniversaryEditSheet from '../../components/anniversary/AnniversaryEditSheet.jsx';
-import { HOLIDAYS, formatAnniversaryDate, formatCount, formatDaysTogether, formatMonthDay, getOccurrences, addDays } from '../../utils/anniversary.js';
+import { formatAnniversaryDate, formatCount, formatDaysTogether, formatMonthDay, getNextHolidays, getOccurrences, addDays } from '../../utils/anniversary.js';
 import { formatWonApprox } from '../../utils/currency.js';
 import { localToday } from '../../utils/month.js';
 import { resetScreenOrder } from '../../utils/screenOrder.js';
@@ -84,7 +84,18 @@ const HolidayCard = ({ showHolidays, onShowHolidaysChange }) => (
     </label>
     <div id="show-holidays-hint">
       <p className="repeat-hint">켜 두면 아래 날들을 대시보드와 달력에 미리 알려드려요.</p>
-      <p className="repeat-hint">{HOLIDAYS.map((item) => item.name.replaceAll(' ', '\u00a0')).join(', ')}</p>
+      {/* PC는 한 줄에 하나씩, 휴대폰은 쉼표로 이어 써요(줄은 쉼표 뒤에서만 바뀜). */}
+      <ul className="holiday-days">
+        {getNextHolidays(localToday()).map((item, index, items) => (
+          <li key={item.id}>
+            <span className="holiday-day">
+              <span>{formatMonthDay(item.date)}</span>{' '}
+              <span>{item.name}{item.isLunar && <small> ({formatAnniversaryDate(item)})</small>}</span>
+            </span>
+            {index < items.length - 1 && <span className="holiday-comma">, </span>}
+          </li>
+        ))}
+      </ul>
     </div>
   </div>
 );

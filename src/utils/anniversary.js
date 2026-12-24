@@ -108,6 +108,13 @@ export const getOccurrences = (anniversaries, from, to, { holidays = true } = {}
   return result.sort((a, b) => a.date.localeCompare(b.date) || a.holiday - b.holiday || a.name.localeCompare(b.name, 'ko'));
 };
 
+// 매년 챙기는 날마다 오늘부터 다음에 오는 날짜 하나씩, 1월부터 월일 순서(설정 목록). 설날·추석은 해마다 양력 날짜가 달라요.
+export const getNextHolidays = (today) => {
+  const next = new Map();
+  getOccurrences([], today, addDays(today, 400)).forEach((item) => { if (!next.has(item.id)) next.set(item.id, item); });
+  return [...next.values()].sort((a, b) => a.date.slice(5).localeCompare(b.date.slice(5)));
+};
+
 export const getMonthOccurrences = (anniversaries, month, options) => getOccurrences(anniversaries, `${month}-01`, lastDayOf(month), options);
 
 // 날짜별 기념일 묶음 { '2026-12-20': [{ name: '엄마 생신', holiday: false }] } (달력 표시·목록 머리말)
