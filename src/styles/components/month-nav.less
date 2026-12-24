@@ -36,6 +36,8 @@
 .sheet-backdrop { position: fixed; inset: 0; z-index: 25; display: flex; align-items: flex-end; justify-content: center; }
 .sheet-scrim { position: absolute; inset: 0; background: var(--color-overlay); backdrop-filter: var(--material-scrim-blur); -webkit-backdrop-filter: var(--material-scrim-blur); }
 .month-sheet { position: relative; display: flex; width: min(100%, var(--sheet-width)); height: 80vh; height: min(80dvh, calc(100% - var(--space-6))); flex-direction: column; padding: var(--space-2) var(--space-6) calc(var(--space-4) + env(safe-area-inset-bottom)); border-radius: var(--radius-xl) var(--radius-xl) 0 0; background: var(--color-surface); box-shadow: var(--shadow-sheet); touch-action: none; user-select: none; -webkit-user-select: none; }
+// 휴대폰은 시트 윗선을 첫 카드 시작점에 맞춰요(12/24 사용자). 눕힌 휴대폰은 80% 그대로, 키보드가 올라오면 보이는 영역 안에.
+@media @mobile and (orientation: portrait) { @supports (height: 1dvh) { .month-sheet { height: min(calc(100dvh - var(--first-card-top)), calc(100% - var(--space-6) - env(safe-area-inset-top))); } } }
 @media @tablet-up { .month-sheet { height: 90vh; height: min(90dvh, calc(100% - var(--space-6))); } } // 노트북·패드는 더 높게(12/24 사용자)
 .sheet-grabber { display: block; flex: 0 0 auto; width: var(--sheet-grabber-width); height: var(--sheet-grabber-height); margin: 0 auto var(--space-4); border-radius: var(--radius-full); background: var(--color-grabber); }
 .sheet-backdrop.is-reduced { .sheet-scrim, .month-sheet { animation: motion-fade-in .2s ease-out both; } &.is-closing { .sheet-scrim, .month-sheet { animation: motion-fade-out .2s ease-in both; } } }
@@ -43,7 +45,15 @@
   h2 { color: var(--color-text-strong); font-size: var(--font-size-xl); font-weight: var(--font-weight-bold); letter-spacing: var(--tracking-tight); line-height: var(--leading-tight); }
 }
 .sheet-close { display: grid; width: 36px; height: 36px; flex: 0 0 auto; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--color-text-strong); color: var(--color-on-strong); cursor: pointer; &:hover { background: var(--color-text); } }
-.month-sheet-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
+// 스크롤 영역만 시트 오른쪽 끝까지 넓혀서 스크롤바가 내용이 아니라 여백에 나와요. 마우스를 쓰는 화면은 6px 막대 자리만큼 여백을 줄여 내용 폭이 그대로예요.
+.month-sheet-body { flex: 1 1 auto; min-height: 0; margin-right: calc(-1 * var(--space-6)); padding-right: var(--space-6); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
+@media (hover: hover) and (pointer: fine) {
+  @supports selector(::-webkit-scrollbar) {
+    .month-sheet-body { padding-right: calc(var(--space-6) - 6px); scrollbar-gutter: stable; }
+    .month-sheet-body::-webkit-scrollbar { width: 6px; }
+    .month-sheet-body::-webkit-scrollbar-thumb { border-radius: var(--radius-full); background: var(--color-grabber); }
+  }
+}
 
 // 월 선택: 왼쪽 연도, 오른쪽 그 해의 달
 .month-sheet-year { display: grid; grid-template-columns: 72px 1fr; align-items: start;

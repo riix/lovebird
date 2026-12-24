@@ -93,7 +93,7 @@
   .sidebar { display: none; }
   .main-area { margin-left: 0; padding: 0 var(--page-pad) calc(var(--mobile-nav-top) + var(--space-6)); }
   // 아이폰 상단(상태 표시줄) 밑까지 바탕만 깔고, 로고·톱니바퀴는 그 아래에 둬요.
-  .mobile-header { display: flex; box-sizing: content-box; height: 56px; align-items: center; justify-content: space-between; margin: 0 calc(-1 * var(--page-pad)); padding: env(safe-area-inset-top) var(--page-pad) 0; background: var(--color-bg);
+  .mobile-header { display: flex; box-sizing: content-box; height: var(--mobile-header-height); align-items: center; justify-content: space-between; margin: 0 calc(-1 * var(--page-pad)); padding: env(safe-area-inset-top) var(--page-pad) 0; background: var(--color-bg);
     .brand { gap: var(--space-2); }
     .brand-mark { width: 34px; height: 25px; }
     .brand-text b { font-size: var(--font-size-lg); }
@@ -104,7 +104,7 @@
     &:active { background: var(--color-surface-pressed); }
     &.is-active { color: var(--color-primary); }
   }
-  .page-header { min-height: 44px; margin: var(--space-1) 0 var(--space-1); }
+  .page-header { margin: var(--space-1) 0; }
 
   // 하단 메뉴: 화면에서 떨어져 떠 있는 둥근 알약 유리. 목록이 알약 뒤로 비쳐 지나가요.
   .mobile-nav { position: fixed; right: var(--mobile-nav-inset-x); bottom: var(--mobile-nav-inset-bottom); left: var(--mobile-nav-inset-x); z-index: 10; display: flex; height: var(--mobile-nav-height); padding: 0 var(--space-1); border-radius: var(--radius-full); background: var(--material-bar-bg); box-shadow: var(--shadow-nav); backdrop-filter: var(--material-bar-blur); -webkit-backdrop-filter: var(--material-bar-blur); }
