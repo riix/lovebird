@@ -67,6 +67,7 @@ const useLongPressDrag = (containerRef, handlers) => {
 
     const onPointerDown = (event) => {
       if (press || !event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0)) return;
+      if (event.pointerType !== 'mouse' && event.target.closest?.('[data-hold-copy]')) return; // 지출 줄은 꾹 눌러 복사(3.30)
       const item = event.target.closest?.('[data-sort-id]');
       if (!item || !container.contains(item)) return;
       press = { id: item.dataset.sortId, pointerId: event.pointerId, target: event.target, touch: event.pointerType !== 'mouse', x: event.clientX, y: event.clientY, active: false };
