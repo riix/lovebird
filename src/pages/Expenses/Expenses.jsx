@@ -61,7 +61,7 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
   const searchMatches = useMemo(() => {
     if (!deferredQuery) return [];
     const matches = createKoreanMatcher(deferredQuery);
-    return expenses.filter((expense) => expense.merchant && matches(expense.merchant));
+    return expenses.filter((expense) => matches(expense.merchant) || (expense.detailLabel !== expense.categoryLabel && matches(expense.detailLabel)));
   }, [expenses, deferredQuery]);
 
   // 목록의 카테고리 아이콘을 누르면 그 지출이 있는 달의 카테고리 상세 시트({ id, month })
