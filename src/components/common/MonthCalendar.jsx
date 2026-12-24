@@ -49,8 +49,9 @@ const DayTip = ({ marked = [], rows, planned }) => (
 // 형광펜(dayHighlights): 형광펜을 켠 지출이 있는 날은 합계에 형광 그린 형광펜을 칠해요.
 // 날짜 한 칸: (접힘이면 요일) · 숫자 · 기록한 사람 점(나 초록·상대방 분홍) · 그날 합계
 // 다음 달 미리 보기: 기록이 없는 날에 나갈 예정 고정 지출 합계(plannedTotals)를 흐리게 보여줘요. 고를 수는 없어요.
+// 어제·오늘·내일 3일은 옅은 배경(is-near-today)으로 이어 칠하고, 묶음의 양 끝만 둥글게 해요.
 // 가족 기념일(dayAnniversaries): 날짜 원 오른쪽 위에 작은 보라 점, 매년 챙기는 날만 있는 날은 빨간 점. 읽기 이름에 기념일을 붙여요.
-const DayCell = ({ date, today, thisWeek, selectedDate, dayTotals, dayPeople, dayHighlights, plannedTotals, dayAnniversaries, dayRows, onSelect, onDoubleSelect, showWeekday, outside, tabStop }) => {
+const DayCell = ({ date, today, selectedDate, dayTotals, dayPeople, dayHighlights, plannedTotals, dayAnniversaries, dayRows, onSelect, onDoubleSelect, showWeekday, outside, tabStop }) => {
   const amount = dayTotals[date] || 0;
   const planned = amount ? 0 : plannedTotals[date] || 0;
   const people = dayPeople[date] || {};
@@ -63,7 +64,12 @@ const DayCell = ({ date, today, thisWeek, selectedDate, dayTotals, dayPeople, da
   if (date === selectedDate) classes.push('is-selected');
   if (date > today) classes.push('is-future');
   if (amount) classes.push('has-amount');
-  if (thisWeek) classes.push('is-this-week');
+  const fromToday = (toUtc(date) - toUtc(today)) / DAY_MS;
+  if (Math.abs(fromToday) <= 1) {
+    classes.push('is-near-today');
+    if (fromToday === -1 || day === 1) classes.push('is-near-start');
+    if (fromToday === 1 || date === lastDayOf(date.slice(0, 7))) classes.push('is-near-end');
+  }
   if (outside) classes.push('is-outside');
   if (planned) classes.push('is-planned');
   const highlighted = Boolean(amount && dayHighlights[date]);
@@ -116,8 +122,6 @@ const DayStrip = ({ month, selectedDate, onSelect, cellProps, isOutside, tabDate
   const last = toUtc(lastDayOf(month));
   const days = [];
   for (let time = first; time <= last; time += DAY_MS) days.push(fromUtc(time));
-  const todayTime = toUtc(today);
-  const weekStart = todayTime - weekdayOf(today) * DAY_MS;
 
   const cellWidth = () => (scroller.current ? scroller.current.clientWidth / 7 : 1);
 
@@ -169,29 +173,25 @@ const DayStrip = ({ month, selectedDate, onSelect, cellProps, isOutside, tabDate
       onPointerLeave={endDrag}
     >
       <div className="calendar-strip-row" role="row">
-        {days.map((date) => {
-          const time = toUtc(date);
-          return (
-            <DayCell
-              key={date}
-              {...cellProps}
-              date={date}
-              showWeekday
-              outside={isOutside(date)}
-              tabStop={date === tabDate}
-              thisWeek={time >= weekStart && time < weekStart + 7 * DAY_MS}
-              selectedDate={selectedDate}
-              onSelect={select}
-            />
-          );
-        })}
+        {days.map((date) => (
+          <DayCell
+            key={date}
+            {...cellProps}
+            date={date}
+            showWeekday
+            outside={isOutside(date)}
+            tabStop={date === tabDate}
+            selectedDate={selectedDate}
+            onSelect={select}
+          />
+        ))}
       </div>
     </div>
   );
 };
 
 // 숫자만 있는 달력: 날짜 아래 기록한 사람 점과 그날 합계. 오늘은 검정 원, 고른 날은 초록 원,
-// 지나지 않은 날·지출 없는 날은 흐리게, 이번 주는 옅은 줄.
+// 지나지 않은 날·지출 없는 날은 흐리게, 어제·오늘·내일은 옅은 배경.
 // 기본은 접힘(고른 달 1일~말일이 가로로 흐르는 날짜 줄), 화살표로 펼치면 한 달 칸이고 좌우로 넘기면 앞뒤 달로 가요.
 // alwaysExpanded: 늘 펼친 한 달 칸으로만 보여요(접기 버튼 없음, PC 지출 내역 왼쪽).
 // dayRows(date, planned): 날짜 툴팁에 쓸 그날 지출(planned면 나갈 예정 고정 지출).
@@ -364,7 +364,7 @@ const MonthCalendar = ({ month, months = [], dateRange, onMonthChange, dayTotals
           </div>
           <div className="calendar-weeks" key={month} ref={weeksRef}>
             {weeks.map((week) => (
-              <div className={`calendar-week${week.includes(today) ? ' is-this-week' : ''}`} role="row" key={week.find(Boolean)}>
+              <div className="calendar-week" role="row" key={week.find(Boolean)}>
                 {week.map((date, index) => (date
                   ? <DayCell key={date} {...cellProps} date={date} outside={isOutside(date)} tabStop={date === tabDate} selectedDate={selectedDate} onSelect={onSelect} />
                   : <span className="calendar-day is-blank" role="gridcell" key={`blank-${index}`} />))}
