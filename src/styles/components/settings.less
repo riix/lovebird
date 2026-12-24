@@ -89,6 +89,13 @@
   @media (hover: hover) { &:hover { background: var(--color-surface-muted); } }
 }
 
+// 내 기록 관리: 내보내기 | 가져오기를 같은 폭으로 나란히(12/24 사용자). 휴대폰은 › 없이 가운데, 이름이 한 줄에 안 들어가는 폭에서만 위아래.
+.settings-row-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2);
+  .settings-row + .settings-row { margin-top: 0; }
+  @media @mobile { .settings-row { justify-content: center; padding-right: var(--space-2); padding-left: var(--space-2); font-size: var(--font-size-sm); white-space: nowrap; } svg { display: none; } }
+  @media (max-width: 343px) { grid-template-columns: 1fr; }
+}
+
 // 화면 순서 바꾸기 시트(DESIGN.md 3.27)
 .order-group { &:not(:first-child) { padding-top: var(--space-5); }
   h3 { color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-bold); }

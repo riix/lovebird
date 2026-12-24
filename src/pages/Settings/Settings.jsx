@@ -398,14 +398,16 @@ const Settings = ({ userEmail, household, me, partner, profilesById = {}, onProf
           <div className="settings-title">
             <h2>내 기록 관리</h2>
           </div>
-          <button type="button" className="settings-row" onClick={() => setExporting(true)}>
-            기록 내보내기
-            <Icon name="chevronRight" size={16} strokeWidth={2.2} />
-          </button>
-          <button type="button" className="settings-row" onClick={() => setImporting(true)}>
-            파일에서 기록 가져오기
-            <Icon name="chevronRight" size={16} strokeWidth={2.2} />
-          </button>
+          <div className="settings-row-pair">
+            <button type="button" className="settings-row" onClick={() => setExporting(true)}>
+              기록 내보내기
+              <Icon name="chevronRight" size={16} strokeWidth={2.2} />
+            </button>
+            <button type="button" className="settings-row" onClick={() => setImporting(true)}>
+              파일에서 기록 가져오기
+              <Icon name="chevronRight" size={16} strokeWidth={2.2} />
+            </button>
+          </div>
           {importing && <Suspense fallback={null}><ImportSheet householdId={household?.id} existingExpenses={expenses} onImported={onImported} onClose={() => setImporting(false)} /></Suspense>}
           {exporting && (
             <Suspense fallback={null}>
