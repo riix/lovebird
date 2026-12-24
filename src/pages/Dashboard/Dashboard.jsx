@@ -74,7 +74,7 @@ const BudgetLine = ({ report, onOpen, onSet }) => {
     </button>
   );
 };
-// 각자 칸 아래 '해설 보기 ⌄'(12/23 사용자 '토글로'): 펼치면 제목 '해설' → 두 사람을 합친 계산 → 해설 문장(12/25 사용자 '해설 제목을 표 위에') → '전망' 표와 문장(12/23 사용자 '전망도 포함'·'전망표도 대시보드에'. 지난달은 전망 없이 해설만). 접힘이 기본이고, 펼쳐 둔 경우만 기기에 저장해요.
+// 각자 칸 아래 '지출 풀이 보기 ⌄'(12/23 사용자 '토글로'): 펼치면 제목 '지출 풀이' → 두 사람을 합친 계산 → 해설 문장(12/25 사용자 '해설 제목을 표 위에') → '지출 미리보기' 표와 문장(이름은 12/25 사용자가 '해설'·'전망'에서 바꿈. 12/23 사용자 '전망도 포함'·'전망표도 대시보드에'. 지난달은 전망 없이 해설만). 접힘이 기본이고, 펼쳐 둔 경우만 기기에 저장해요.
 const COMMENTARY_KEY = 'inko.commentaryOpen';
 const readCommentaryOpen = () => { try { return window.localStorage.getItem(COMMENTARY_KEY) === '1'; } catch { return false; } };
 // onOpenFixed: 계산표의 '남은 고정 지출 ›'을 누르면 여는 시트(남은 게 없으면 넘기지 않아요).
@@ -88,9 +88,9 @@ const CommentaryToggle = ({ report, onOpenFixed, onEditBudget }) => {
   };
   return (
     <div className={`total-commentary${open ? ' is-open' : ''}`}>
-      <button type="button" className="text-link" onClick={toggle} aria-expanded={open} aria-controls="total-commentary-text">{open ? '해설 접기' : '해설 보기'}<Icon name="chevronDown" size={16} strokeWidth={2.2} /></button>
+      <button type="button" className="text-link" onClick={toggle} aria-expanded={open} aria-controls="total-commentary-text">{open ? '지출 풀이 접기' : '지출 풀이 보기'}<Icon name="chevronDown" size={16} strokeWidth={2.2} /></button>
       <div className="total-commentary-body" id="total-commentary-text"><div>
-        <h3>해설</h3>
+        <h3>지출 풀이</h3>
         <div className="report-box"><BudgetCalc report={report} onOpenFixed={onOpenFixed} onEditBudget={report.isPast ? undefined : onEditBudget} /></div>
         <Commentary parts={parts} />
         <BudgetOutlook report={report} />
@@ -107,7 +107,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
   const [month, setMonth] = useState(getCurrentMonth);
   const [selectedDate, setSelectedDate] = useState(null);
   const [fixedOpen, setFixedOpen] = useState(false);
-  const [leftFixedOpen, setLeftFixedOpen] = useState(false); // '해설 보기'의 남은 고정 지출 시트(나갈 예정만)
+  const [leftFixedOpen, setLeftFixedOpen] = useState(false); // '지출 풀이 보기'의 남은 고정 지출 시트(나갈 예정만)
   const [budgetEditOpen, setBudgetEditOpen] = useState(false); // 한 달 지출 예산 적는 시트
   const [monthTab, setMonthTab] = useState(null); // 한 달 시트를 여는 탭: 'all' | 'me' | 'partner'
   const [openCategory, setOpenCategory] = useState(null); // 카테고리 상세 시트 { id, month }
