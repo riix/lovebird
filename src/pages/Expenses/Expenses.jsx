@@ -15,6 +15,7 @@ import MonthNav from '../../components/common/MonthNav.jsx';
 import useRevealOnScroll from '../../hooks/useRevealOnScroll.js';
 import MonthCalendar from '../../components/common/MonthCalendar.jsx';
 import SortTabs from '../../components/common/SortTabs.jsx';
+import ResetButton from '../../components/common/ResetButton.jsx';
 import { addDays, getOccurrences, groupByDate } from '../../utils/anniversary.js';
 import { createKoreanMatcher } from '../../utils/hangul.js';
 import { tip } from '../../utils/tooltip.js';
@@ -291,7 +292,7 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
             <option value="me">{myName}</option>
             <option value="partner">{partnerName}</option>
           </select>
-          {(category !== 'all' || person !== 'all') && <button className="filter-reset" onClick={resetFilters}>초기화</button>}
+          {(category !== 'all' || person !== 'all') && <ResetButton onClick={resetFilters} />}
         </section>
 
         {!searching && (
