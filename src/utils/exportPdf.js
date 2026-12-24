@@ -1,6 +1,6 @@
 import regularUrl from '../assets/pdf/InkoPdf-Regular.ttf?url';
 import semiboldUrl from '../assets/pdf/InkoPdf-SemiBold.ttf?url';
-import { buildListRows } from './listRows.js';
+import { LIST_BRAND, buildListRows } from './listRows.js';
 
 // 지출 목록 PDF(DESIGN.md 3.29). 기기 안에서 만들어요. jspdf와 글꼴은 버튼을 누를 때만 받아요.
 // 단위는 pt(A4 세로 595 × 842).
@@ -12,18 +12,18 @@ const ROW_PAD = 4;
 const HEAD_HEIGHT = 22;
 const FONT = 'InkoPdf';
 const COLOR = { text: '#161c19', muted: '#5c6560', planned: '#737b77', line: '#dfe3e1', strong: '#161c19' };
-// 형광펜 색은 화면과 같은 CSS 토큰 하나에서 읽어요(variables.less).
-const readHighlighter = () => getComputedStyle(document.documentElement).getPropertyValue('--color-highlighter').trim();
+// 형광펜과 '잉꼬' 초록은 화면과 같은 CSS 토큰에서 읽어요(variables.less).
+const readColor = (token) => getComputedStyle(document.documentElement).getPropertyValue(token).trim();
 
-// 메모 칸은 남는 폭을 모두 써요. 금액순은 날짜 묶음이 없어 '하루 합계' 칸을 빼요.
-const getColumns = (flat, wideDate) => {
+// 메모 칸은 남는 폭을 모두 써요. 나갈 예정만 있는 목록은 쌓을 금액이 없어 '누적 합계' 칸을 빼요.
+const getColumns = (hasTotals, wideDate) => {
   const fixed = [
     { key: 'date', label: '날짜', width: wideDate ? 90 : 64 },
     { key: 'memo', label: '메모' },
     { key: 'category', label: '카테고리', width: 88 },
     { key: 'name', label: '기록한 사람', width: 76 },
     { key: 'amount', label: '금액', width: 72, right: true },
-    ...(flat ? [] : [{ key: 'dayTotal', label: '하루 합계', width: 78, right: true }]),
+    ...(hasTotals ? [{ key: 'runningTotal', label: '누적 합계', width: 78, right: true }] : []),
   ];
   const rest = RIGHT - PAGE.margin - fixed.reduce((sum, column) => sum + (column.width || 0), 0);
   let x = PAGE.margin;
@@ -151,22 +151,22 @@ const createWriter = (doc) => {
 
 // 목록 → PDF 파일.
 // days: 화면에 보이는 순서 그대로의 [[날짜, 지출들], ...]. title·summary: 맨 위 왼쪽·오른쪽 글자. conditions: 제목 아래 작은 글자(고른 조건).
-// flat: 금액순(날짜 묶음 없음). wideDate: 날짜에 연도까지(여러 달을 찾은 결과). note: 표 아래 안내.
-export const createListPdf = async ({ days, title, summary, conditions = '', note = '', flat = false, wideDate = false }, fileName) => {
+// flat: 금액순(날짜 묶음 없음). newestFirst: 최신순. wideDate: 날짜에 연도까지(여러 달을 찾은 결과). note: 표 아래 안내.
+export const createListPdf = async ({ days, title, summary, conditions = '', note = '', flat = false, newestFirst = false, wideDate = false }, fileName) => {
   const [{ jsPDF }, regular, semibold] = await Promise.all([import('jspdf'), loadFont(regularUrl), loadFont(semiboldUrl)]);
   const doc = new jsPDF({ unit: 'pt', format: 'a4', compress: true, putOnlyUsedFonts: true });
   doc.addFileToVFS('regular.ttf', regular);
   doc.addFont('regular.ttf', FONT, 'normal');
   doc.addFileToVFS('semibold.ttf', semibold);
   doc.addFont('semibold.ttf', FONT, 'bold');
-  doc.setProperties({ title: cleanText(title) });
+  doc.setProperties({ title: cleanText(`${LIST_BRAND} · ${title}`) });
   doc.setLanguage('ko');
 
   const writer = createWriter(doc);
-  const highlighter = readHighlighter();
-  const columns = getColumns(flat, wideDate);
+  const highlighter = readColor('--color-highlighter');
+  const rows = buildListRows(days, { flat, newestFirst, wideDate }).map((row) => ({ ...row, memo: cleanText(row.memo), name: cleanText(row.name) }));
+  const columns = getColumns(rows.some((row) => row.runningTotal), wideDate);
   const column = Object.fromEntries(columns.map((item) => [item.key, item]));
-  const rows = buildListRows(days, { flat, wideDate }).map((row) => ({ ...row, memo: cleanText(row.memo), name: cleanText(row.name) }));
 
   // 그림으로 그릴 글자가 있으면 그 글자의 웹 글꼴부터 받아 둬요(안 받아져도 기기 글꼴로 그려요).
   const missing = [...new Set(splitGraphemes([title, conditions, ...rows.flatMap((row) => [row.memo, row.name])].map(cleanText).join(' ')))].filter((item) => !writer.covers(item));
@@ -190,7 +190,11 @@ export const createListPdf = async ({ days, title, summary, conditions = '', not
   const summaryStyle = { size: 11, bold: true };
   let y = PAGE.margin + 14;
   writer.write(summaryText, RIGHT, y, { ...summaryStyle, right: true });
-  writer.write(writer.truncate(cleanText(title), RIGHT - PAGE.margin - writer.measure(summaryText, summaryStyle) - 16, titleStyle), PAGE.margin, y, titleStyle);
+  // '잉꼬'만 초록. 이름이 길면 뒤쪽 제목을 줄여서 오른쪽 합계와 겹치지 않아요.
+  const brand = splitGraphemes(LIST_BRAND);
+  const titleX = PAGE.margin + writer.measure(brand, titleStyle);
+  writer.write(brand, PAGE.margin, y, { ...titleStyle, color: readColor('--color-primary') });
+  writer.write(writer.truncate(` · ${cleanText(title)}`, RIGHT - titleX - writer.measure(summaryText, summaryStyle) - 16, titleStyle), titleX, y, titleStyle);
   if (conditions) {
     y += 16;
     writer.write(writer.truncate(cleanText(conditions), RIGHT - PAGE.margin, { size: 9 }), PAGE.margin, y, { size: 9, color: COLOR.muted });
@@ -224,7 +228,7 @@ export const createListPdf = async ({ days, title, summary, conditions = '', not
     cellText(column.category, splitGraphemes(row.category), baseline, { color: row.planned ? COLOR.planned : COLOR.muted });
     cellText(column.name, writer.truncate(row.name, column.name.width - 6), baseline, { color: row.planned ? COLOR.planned : COLOR.muted });
     cellText(column.amount, splitGraphemes(row.amount), baseline, { color });
-    if (row.dayTotal) cellText(column.dayTotal, splitGraphemes(row.dayTotal), baseline, { bold: true, color: row.dayPlanned ? COLOR.planned : COLOR.text });
+    if (row.runningTotal) cellText(column.runningTotal, splitGraphemes(row.runningTotal), baseline, { color: COLOR.text });
     y += height;
   });
   line(y, COLOR.strong, 0.8);

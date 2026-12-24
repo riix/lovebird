@@ -219,10 +219,11 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
         conditions,
         note: isPlanned ? '지난 금액 기준이라 달라질 수 있어요.' : hasPlanned ? '흐린 글자는 아직 나가지 않은 고정 지출이라 합계에 들어가지 않아요.' : '',
         flat: sort === 'amount',
+        newestFirst: sort === 'latest',
         wideDate: searching,
       },
       summary: `${formatCurrency(count)}건 · ${formatWon(total)}`,
-      fileName: `inko_${searching ? `search_${today}` : month}.pdf`, // 파일 이름은 영문(3.22와 같은 이유)
+      fileName: `print_inko_${searching ? `search_${today}` : month}.pdf`.replaceAll('-', '_'), // 파일 이름은 영문(3.22와 같은 이유), 밑줄로만 이어요
     };
   };
 
