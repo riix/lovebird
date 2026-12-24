@@ -5,15 +5,11 @@ import SortTabs from '../common/SortTabs.jsx';
 import { LINE_OPTIONS } from './NewsTicker.jsx';
 import { MIN_NEWS, NEWS_GROUPS } from './newsLines.jsx';
 
-// 'N월 한눈에 보기' 시트(DESIGN.md 3.31): 그달 문구를 소제목별로 모두, 금액은 정확하게(뉴스티커에서 끈 문구도 보여요).
-// 맨 위에서 대시보드에 보일 줄 수를 고르고, '문구 고르기'를 누르면 같은 자리에서 문구 이름이 적힌 알약을 눌러 켜고 꺼요('예시 문구로 보기'를 켜면 이름 대신 예시 문장).
-const NewsSheet = ({ title, lines, count, onCountChange, off, onOffChange, isCouple, notify, onClose }) => {
-  const [picking, setPicking] = useState(false);
-  const [examples, setExamples] = useState(false); // 예시 문구로 보기: 저장하지 않고, 고르기를 마치거나 시트를 닫으면 꺼져요
-  const lineOf = (key) => lines.find((line) => line.key === key);
-  const groups = NEWS_GROUPS
-    .map((group) => ({ ...group, items: group.items.filter((item) => (picking ? isCouple || !item.forTwo : lineOf(item.key))) }))
-    .filter((group) => group.items.length);
+// '뉴스티커' 시트(DESIGN.md 3.31): 대시보드에 보일 줄 수와 문구를 골라요. 문구는 소제목별 체크박스이고 줄 전체를 누를 수 있어요.
+// '예시 문구로 보기'는 열 때마다 켜져 있고, 끄면 같은 자리에 짧은 이름만 보여요(저장하지 않아요).
+const NewsSheet = ({ count, onCountChange, off, onOffChange, isCouple, notify, onClose }) => {
+  const [examples, setExamples] = useState(true);
+  const groups = NEWS_GROUPS.map((group) => ({ ...group, items: group.items.filter((item) => isCouple || !item.forTwo) }));
   const toggle = (key) => {
     if (off.includes(key)) { onOffChange(off.filter((item) => item !== key)); return; }
     const left = groups.flatMap((group) => group.items).filter((item) => !off.includes(item.key)).length;
@@ -25,36 +21,28 @@ const NewsSheet = ({ title, lines, count, onCountChange, off, onOffChange, isCou
       {(close) => (
         <>
           <div className="sheet-heading">
-            <h2 id="news-sheet-title">{picking ? '문구 고르기' : title}</h2>
+            <h2 id="news-sheet-title">뉴스티커</h2>
             <button type="button" className="sheet-close" onClick={() => close()} aria-label="닫기"><Icon name="close" size={18} strokeWidth={2.2} /></button>
           </div>
           <div className="news-sheet-tools">
-            {picking ? (
-              <>
-                <button type="button" className="text-link" onClick={() => { setPicking(false); setExamples(false); }}>다 골랐어요</button>
-                <div className="sort-tabs"><button type="button" className={examples ? 'is-active is-pill' : ''} aria-pressed={examples} onClick={() => setExamples((value) => !value)}>예시 문구로 보기</button></div>
-              </>
-            ) : (
-              <>
-                <SortTabs options={LINE_OPTIONS} value={count} onChange={onCountChange} label="대시보드에 보이는 줄" />
-                <button type="button" className="text-link" onClick={() => setPicking(true)}>문구 고르기</button>
-              </>
-            )}
+            <div className="sort-tabs"><button type="button" className={examples ? 'is-active is-pill' : ''} aria-pressed={examples} onClick={() => setExamples((value) => !value)}>예시 문구로 보기</button></div>
+            <SortTabs options={LINE_OPTIONS} value={count} onChange={onCountChange} label="대시보드에 보이는 줄" />
           </div>
-          <div className="month-sheet-body" key={picking ? 'pick' : 'all'}>
-            {picking && <p className="news-pick-note">켠 문구만 대시보드에 나와요</p>}
+          <div className="month-sheet-body">
+            <p className="news-pick-note">켠 문구만 대시보드에 나와요</p>
             {groups.map((group) => (
               <section key={group.title} className="news-group">
                 <h3>{group.title}</h3>
-                <ul className={picking ? 'news-chips' : undefined}>
-                  {group.items.map(({ key, name, example }) => (picking ? (
+                <ul>
+                  {group.items.map(({ key, name, example }) => (
                     <li key={key}>
-                      <button type="button" className={`news-chip${off.includes(key) ? '' : ' is-on'}`} aria-pressed={!off.includes(key)} onClick={() => toggle(key)}>
-                        <Icon name="check" size={16} strokeWidth={2.4} />
-                        <span className={examples ? 'news-line' : undefined}>{examples ? example : name}</span>
-                      </button>
+                      <label className="news-check">
+                        <input type="checkbox" checked={!off.includes(key)} onChange={() => toggle(key)} />
+                        <i aria-hidden="true"><Icon name="check" size={16} strokeWidth={3} /></i>
+                        <span className={examples ? 'is-example' : undefined}>{examples ? example : name}</span>
+                      </label>
                     </li>
-                  ) : <li key={key} className="news-line">{lineOf(key).detail}</li>))}
+                  ))}
                 </ul>
               </section>
             ))}

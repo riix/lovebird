@@ -4,7 +4,7 @@ import { prefersReducedMotion } from '../../utils/motion.js';
 
 const TICKER_MS = 3200;
 const LINES_KEY = 'inko.tickerLines';
-export const LINE_OPTIONS = [{ value: 1, label: '1줄씩' }, { value: 3, label: '3줄씩' }];
+export const LINE_OPTIONS = [{ value: 1, label: '1줄씩 보기' }, { value: 3, label: '3줄씩 보기' }];
 
 // 한 번에 보이는 줄 수: 기본 1줄이고, 3줄을 고른 경우만 기기에 저장해요.
 export const readTickerLines = () => { try { return window.localStorage.getItem(LINES_KEY) === '3' ? 3 : 1; } catch { return 1; } };
@@ -12,7 +12,7 @@ export const saveTickerLines = (count) => {
   try { if (count === 3) window.localStorage.setItem(LINES_KEY, '3'); else window.localStorage.removeItem(LINES_KEY); } catch { /* 저장 못 해도 이번엔 고른 대로 보여요 */ }
 };
 
-// 대시보드 뉴스티커(DESIGN.md 3.31): 그달 이야기를 한 줄씩 아래→위로 밀어 올려요. 누르면 전부 보는 시트.
+// 대시보드 뉴스티커(DESIGN.md 3.31): 그달 이야기를 한 줄씩 아래→위로 밀어 올려요. 누르면 문구를 고르는 시트.
 // lines: [{ key, node }], count: 한 번에 보이는 줄 수. 줄이 count 이하이거나 모션 줄이기면 돌지 않아요.
 const NewsTicker = ({ lines, count, label, onOpen }) => {
   const [step, setStep] = useState(0);
