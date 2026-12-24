@@ -3,9 +3,11 @@ import AppShell from '../../components/layout/AppShell.jsx';
 import Icon from '../../components/layout/Icon.jsx';
 import ToolHeader from './ToolHeader.jsx';
 import RollingNumber, { rollDuration } from '../../components/common/RollingNumber.jsx';
+import useToolDraft, { readToolDraft } from '../../hooks/useToolDraft.js';
 import { fadeReset } from '../../utils/motion.js';
 import { calcReducer, formatExpression, formatNumber, initialCalc, liveResult } from '../../utils/calculator.js';
 
+const DRAFT_KEY = 'inko.calculator';
 const MAX_AMOUNT = 999999999;
 
 // 계산기 자판: [보이는 글자, 누른 값, 종류]
@@ -21,7 +23,8 @@ const keys = [
 const keyboardMap = { Enter: 'equals', '=': 'equals', Backspace: 'back', Escape: 'clear', Delete: 'clear', '%': 'percent', '+': '+', '-': '-', '*': '*', x: '*', '/': '/', '.': '.' };
 
 const Calculator = ({ household, me, partner, onRecordAmount }) => {
-  const [state, dispatch] = useReducer(calcReducer, initialCalc);
+  const [state, dispatch] = useReducer(calcReducer, null, () => readToolDraft(DRAFT_KEY) || initialCalc);
+  useToolDraft(DRAFT_KEY, state);
   // '='를 누를 때마다 결과를 새로 굴려요(오도미터 → 살짝 커졌다 돌아옴). 오류는 그때마다 흔들려요.
   const evalCount = useRef(0);
   const displayRef = useRef(null);

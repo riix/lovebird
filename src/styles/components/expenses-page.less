@@ -11,9 +11,8 @@
   .compact-button { margin-left: auto; }
 }
 
-// 기록한 사람: 작은 선택 칸. 아래 카드 오른쪽 끝에 맞추고, 초기화는 왼쪽 끝에 나와서 선택 칸이 움직이지 않아요(12/24 사용자).
+// 기록한 사람: 이름표 없는 작은 선택 칸('모두 보기'·두 사람 이름). 아래 카드 오른쪽 끝에 맞추고, 초기화는 왼쪽 끝에 나와서 선택 칸이 움직이지 않아요(12/24 사용자).
 .filter-panel { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2);
-  label { display: flex; align-items: center; gap: var(--space-2); color: var(--color-text-muted); font-size: var(--font-size-sm); }
   select { height: var(--control-height-sm); min-width: 120px; padding: 0 var(--space-8) 0 var(--space-3); border: 0; border-radius: var(--radius-sm); background: var(--color-surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5l3 3 3-3' fill='none' stroke='%236f7771' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center; box-shadow: var(--shadow-card); color: var(--color-text-strong); font-size: var(--font-size-input); font-weight: var(--font-weight-medium); appearance: none; -webkit-appearance: none; cursor: pointer;
     &:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
   }
@@ -68,8 +67,10 @@
 }
 
 // PDF 시트의 종이 미리보기(DESIGN.md 3.29). 종이를 줄여 보여 주는 그림이라 글자가 화면 글자 크기보다 작아요.
-.pdf-preview { position: relative; padding: var(--space-4) var(--space-3) var(--space-3); overflow: hidden; border: 1px solid var(--color-border); border-radius: var(--radius-xs); background: var(--color-surface); box-shadow: var(--shadow-float); color: var(--color-text-strong); font-size: 8px; line-height: var(--leading-normal); pointer-events: none; user-select: none; -webkit-user-select: none; .tnum();
-  &.is-cut { padding-bottom: 0; border-bottom: 0; border-radius: var(--radius-xs) var(--radius-xs) 0 0; box-shadow: none; -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
+// 남는 높이만큼만 줄어들어서 아래 안내와 버튼이 스크롤 없이 보여요.
+.list-pdf-body { display: flex; flex-direction: column; > * { flex: 0 0 auto; } > .pdf-preview { flex: 0 1 auto; min-height: 96px; } }
+.pdf-preview { position: relative; padding: var(--space-4) var(--space-3) var(--space-3); overflow: hidden; border: 1px solid var(--color-border); border-radius: var(--radius-xs); background: var(--color-surface); box-shadow: var(--shadow-card); color: var(--color-text-strong); font-size: 8px; line-height: var(--leading-normal); pointer-events: none; user-select: none; -webkit-user-select: none; .tnum();
+  &.is-cut { border-bottom: 0; border-radius: var(--radius-xs) var(--radius-xs) 0 0; box-shadow: none; -webkit-mask-image: linear-gradient(#000 65%, transparent); mask-image: linear-gradient(#000 65%, transparent); }
   > p { color: var(--color-text-muted); }
   table { width: 100%; margin-top: var(--space-2); border-collapse: collapse; }
   th, td { padding: 5px var(--space-1) 5px 0; text-align: left; vertical-align: top; white-space: nowrap; }
@@ -79,13 +80,13 @@
   th.is-memo, th.is-amount, th:first-child { color: var(--color-text-muted); }
   .is-memo { width: 99%; max-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .is-amount { text-align: right; }
-  .is-total { font-weight: var(--font-weight-semibold); }
   th:last-child, td:last-child { padding-right: 0; }
   .starts-day:not(:first-child) td { border-top: 1px solid var(--color-border); }
   .is-planned td { color: var(--color-text-muted); opacity: .75; }
 }
 .pdf-preview-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); font-weight: var(--font-weight-semibold);
   b { .ellipsis(); min-width: 0; font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); }
+  i { color: var(--color-primary); font-style: normal; }
   span { flex: 0 0 auto; font-size: 9px; }
 }
 // 좁은 화면에서 연도까지 나오는 찾은 결과도 메모 칸이 남게 줄여요.

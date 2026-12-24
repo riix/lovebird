@@ -1,37 +1,29 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import AppShell from '../../components/layout/AppShell.jsx';
 import Icon from '../../components/layout/Icon.jsx';
 import ToolHeader from './ToolHeader.jsx';
+import useToolDraft, { readToolDraft } from '../../hooks/useToolDraft.js';
 import { fadeReset } from '../../utils/motion.js';
 import { LADDER_LEVELS, MAX_PLAYERS, MIN_PLAYERS, makeRungs, tracePath } from '../../utils/ladder.js';
 
-const STORAGE_KEY = 'inko.ladder';
+const DRAFT_KEY = 'inko.ladder';
 const NAME_MAX = 8;
 const RESULT_MAX = 10;
 const LADDER_HEIGHT = 300;
 
 const DEFAULT_PLAYERS = 4;
-const SAVE_VERSION = 2; // 2: 기본 참가자를 2명에서 4명으로 바꾼 뒤
+const DEFAULT_NAMES = { 2: '딸', 3: '아들' }; // 셋째·넷째. 첫째·둘째는 닉네임, 다섯째부터는 참가자N
 
 const resize = (list, count, fill) => Array.from({ length: count }, (_, i) => list[i] ?? fill(i));
 const resizeSetup = ({ names, results }, count) => ({
-  names: resize(names, count, (i) => `참가자${i + 1}`),
+  names: resize(names, count, (i) => DEFAULT_NAMES[i] ?? `참가자${i + 1}`),
   results: resize(results, count, () => '꽝'),
 });
 
-const defaultSetup = (me, partner, count = DEFAULT_PLAYERS) => resizeSetup({
+const defaultSetup = (me, partner) => resizeSetup({
   names: [me?.nickname || '나', partner?.nickname || '상대방'],
   results: ['커피 사기'],
-}, count);
-
-const readSaved = (me, partner) => {
-  try {
-    const { version, ...saved } = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    // 화면을 열기만 해도 저장돼서, 고친 적 없는 예전 기본값(2명)은 새 기본값으로 바꿔요.
-    if (!version && JSON.stringify(saved) === JSON.stringify(defaultSetup(me, partner, 2))) return null;
-    return saved;
-  } catch { return null; }
-};
+}, DEFAULT_PLAYERS);
 
 // 사다리 그림: 너비는 화면에 맞춰 재고, 좌표는 px로 그려요(선이 늘어나지 않게).
 // 새 사다리마다(부모가 key를 바꿔요) 세로줄이 위에서 아래로 그려지고, 가로줄이 위층부터 차례로 왼→오로 그어져요.
@@ -71,7 +63,7 @@ const LadderBoard = ({ count, rungs, traces, onDone }) => {
 };
 
 const Ladder = ({ household, me, partner, onRecordResult }) => {
-  const [setup, setSetup] = useState(() => readSaved(me, partner) || defaultSetup(me, partner));
+  const [setup, setSetup] = useState(() => readToolDraft(DRAFT_KEY) || defaultSetup(me, partner));
   const [stage, setStage] = useState('setup'); // setup | play
   const [rungs, setRungs] = useState([]);
   const [traced, setTraced] = useState([]); // 그리기 시작한 참가자
@@ -80,7 +72,7 @@ const Ladder = ({ household, me, partner, onRecordResult }) => {
   const pageRef = useRef(null);
   const count = setup.names.length;
 
-  useEffect(() => { localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...setup, version: SAVE_VERSION })); }, [setup]);
+  useToolDraft(DRAFT_KEY, setup);
 
   const setCount = (next) => {
     const n = Math.min(MAX_PLAYERS, Math.max(MIN_PLAYERS, next));

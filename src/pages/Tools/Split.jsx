@@ -1,42 +1,25 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useBlocker } from 'react-router-dom';
 import AppShell from '../../components/layout/AppShell.jsx';
 import Icon from '../../components/layout/Icon.jsx';
 import ToolHeader from './ToolHeader.jsx';
 import Collapse from '../../components/tools/Collapse.jsx';
 import AmountField from '../../components/common/AmountField.jsx';
 import RollingNumber from '../../components/common/RollingNumber.jsx';
+import useToolDraft, { readToolDraft } from '../../hooks/useToolDraft.js';
 import { fadeReset } from '../../utils/motion.js';
 import ConfirmDialog from '../../components/common/ConfirmDialog.jsx';
-import { formatAmountField } from '../../utils/currency.js';
 import { evaluateAmount, getAmountError, MAX_AMOUNT } from '../../utils/amountExpression.js';
 import copyText from '../../utils/copyText.js';
 import { MAX_PEOPLE, MIN_PEOPLE, minTransfers, shareText, summarize } from '../../utils/split.js';
 import { onRovingKeyDown, rovingTabIndex } from '../../utils/rovingFocus.js';
 
-const STORAGE_KEY = 'inko.split';
+const DRAFT_KEY = 'inko.split';
 const NAME_MAX = 8;
 const PLACE_MAX = 10;
 const US = ['me', 'partner']; // 우리 몫 = 나 + 상대방
 
 const won = (value) => `${value.toLocaleString('ko-KR')}원`;
-
-// 화면을 열기만 해도 저장돼서, 고친 적 없는 예전 기본값(2명)은 새 기본값(3명)으로 바꿔요.
-// 예전 기본값은 seq가 2예요. 3명에서 한 명을 뺀 2명은 seq가 3이라 그대로 남아요.
-const isOldDefault = ({ people, places, seq }, me, partner) => {
-  const [place] = places;
-  return seq === 2 && places.length === 1 && !place.name && !place.amount && !place.amountText && !place.excluded.length && place.payer === 'me'
-    && JSON.stringify(people) === JSON.stringify(defaultSetup(me, partner).people.slice(0, 2));
-};
-
-const readSaved = (me, partner) => {
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (!(saved?.people?.length >= MIN_PEOPLE && saved.places?.length)) return null;
-    if (isOldDefault(saved, me, partner)) return null;
-    // 금액 계산을 넣기 전에 저장한 내용에는 amountText가 없어요.
-    return { ...saved, places: saved.places.map((place) => ({ ...place, amountText: place.amountText ?? formatAmountField(place.amount) })) };
-  } catch { return null; }
-};
 
 // amountText: 금액 칸에 보이는 글자(식일 수 있음), amount: 계산한 금액(계산할 수 없으면 빈 글자)
 const newPlace = (id, payer) => ({ id, name: '', amount: '', payer, excluded: [], amountText: '' });
@@ -68,7 +51,7 @@ const PeopleChips = ({ people, isOn, onPick, labelOf, kind, label }) => (
 );
 
 const Split = ({ household, me, partner, onRecordAmount }) => {
-  const [setup, setSetup] = useState(() => readSaved(me, partner) || defaultSetup(me, partner));
+  const [setup, setSetup] = useState(() => readToolDraft(DRAFT_KEY) || defaultSetup(me, partner));
   const [copied, setCopied] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const copiedTimer = useRef(null);
@@ -79,7 +62,7 @@ const Split = ({ household, me, partner, onRecordAmount }) => {
   useEffect(() => { setReady(true); }, []);
   const { people, places } = setup;
 
-  useEffect(() => { localStorage.setItem(STORAGE_KEY, JSON.stringify(setup)); }, [setup]);
+  useToolDraft(DRAFT_KEY, setup);
   useEffect(() => () => window.clearTimeout(copiedTimer.current), []);
 
   const labelOf = (id) => {
@@ -147,10 +130,11 @@ const Split = ({ household, me, partner, onRecordAmount }) => {
   // 처음 상태와 같으면 초기화할 게 없어요(seq는 빼고 비교).
   const fresh = defaultSetup(me, partner);
   const isDirty = JSON.stringify([people, places.map(({ id, ...rest }) => rest)]) !== JSON.stringify([fresh.people, fresh.places.map(({ id, ...rest }) => rest)]);
+  // 나가면 적은 내용이 지워져서, 적은 게 있을 때만 한 번 물어요(닫기·뒤로 가기·메뉴 모두).
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => isDirty && currentLocation.pathname !== nextLocation.pathname);
   const reset = () => {
     fadeReset(bodyRef.current);
     setLeaving([]);
-    localStorage.removeItem(STORAGE_KEY);
     setSetup(defaultSetup(me, partner));
     setConfirmReset(false);
     window.scrollTo({ top: 0 });
@@ -236,10 +220,11 @@ const Split = ({ household, me, partner, onRecordAmount }) => {
               </div>
             </section>
           )}
-          <p className="split-note">입력한 내용은 이 기기에만 저장돼요. 1인 몫은 10원 단위로 맞추고, 남는 차이는 낸 사람 몫에 더해요.</p>
+          <p className="split-note">다른 화면으로 나가면 적은 내용은 지워져요. 1인 몫은 10원 단위로 맞추고, 남는 차이는 낸 사람 몫에 더해요.</p>
         </div>
       </div>
-      {confirmReset && <ConfirmDialog title="초기화할까요?" message="입력한 사람과 쓴 곳이 모두 지워지고, 이 기기에 저장된 내용도 함께 지워져요." confirmLabel="초기화" onCancel={() => setConfirmReset(false)} onConfirm={reset} />}
+      {confirmReset && <ConfirmDialog title="초기화할까요?" message="적은 사람과 쓴 곳이 모두 지워져요." confirmLabel="초기화" onCancel={() => setConfirmReset(false)} onConfirm={reset} />}
+      {blocker.state === 'blocked' && <ConfirmDialog title="나갈까요?" message="적은 내용이 지워져요." confirmLabel="나가기" onCancel={() => blocker.reset()} onConfirm={() => blocker.proceed()} />}
     </AppShell>
   );
 };

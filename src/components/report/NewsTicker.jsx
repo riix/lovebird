@@ -16,7 +16,8 @@ export const saveTickerLines = (count) => {
 
 // 대시보드 뉴스티커(DESIGN.md 3.31): 그달 이야기를 한 줄씩 아래→위로 밀어 올려요. 누르면 문구를 고르는 시트.
 // lines: [{ key, node }], count: 한 번에 보이는 줄 수. 줄이 count 이하이거나 모션 줄이기면 돌지 않아요.
-const NewsTicker = ({ lines, count, label, onOpen }) => {
+const NewsTicker = ({ lines, count: picked, label, onOpen }) => {
+  const count = lines.length > 1 ? picked : 1; // 문구가 하나뿐이면 3줄씩이어도 1줄씩 모습(긴 문구가 잘리지 않고 두 줄까지)
   const [step, setStep] = useState(0);
   const [reduceMotion] = useState(prefersReducedMotion);
   // 마우스를 올리거나 키보드 포커스가 있는 동안은 잠깐 멈추고, 시트에서 '자동으로 넘기기'를 끄면 앞의 줄만 보여요.
@@ -44,9 +45,11 @@ const NewsTicker = ({ lines, count, label, onOpen }) => {
       <span className="news-mark" aria-hidden="true"><Icon name="megaphone" size={18} strokeWidth={1.8} /></span>
       <span className="news-window" aria-hidden="true" style={{ '--news-count': Math.min(count, lines.length) }}>
         <span key={step} className={`news-track${rolls && step ? ' is-rolling' : ''}`}>
-          {shown.map((position) => {
+          {shown.map((position, index) => {
             const line = lines[position % lines.length];
-            return <span key={position} className="news-line"><span>{line.node}</span></span>;
+            // 3줄씩: 맨 윗자리 줄만 크게. 밀려 올라갈 땐 나가는 줄(0)은 큰 채로, 새로 맨 위가 되는 줄(1)은 커지면서 올라가요.
+            const lead = count > 1 && (index === 0 || (index === 1 && step > 0 && rolls));
+            return <span key={position} className={`news-line${lead ? ' is-lead' : ''}`}><span>{line.node}</span></span>;
           })}
         </span>
       </span>

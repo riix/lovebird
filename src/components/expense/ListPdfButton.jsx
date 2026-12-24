@@ -52,7 +52,7 @@ const ListPdfButton = ({ getList, onNotify }) => {
                 <h2 id="list-pdf-title">PDF 내려받기</h2>
                 <button type="button" className="sheet-close" onClick={() => close()} aria-label="닫기"><Icon name="close" size={18} strokeWidth={2.2} /></button>
               </div>
-              <div className="month-sheet-body export-sheet-body">
+              <div className="month-sheet-body export-sheet-body list-pdf-body">
                 <p className="export-lead">지금 보고 있는 목록을 그대로 담아요.</p>
                 <ListPdfPreview list={sheet.list} summary={sheet.summary} />
                 <div className="export-status" aria-live="polite">

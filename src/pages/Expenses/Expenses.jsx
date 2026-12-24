@@ -219,10 +219,11 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
         conditions,
         note: isPlanned ? '지난 금액 기준이라 달라질 수 있어요.' : hasPlanned ? '흐린 글자는 아직 나가지 않은 고정 지출이라 합계에 들어가지 않아요.' : '',
         flat: sort === 'amount',
+        newestFirst: sort === 'latest',
         wideDate: searching,
       },
       summary: `${formatCurrency(count)}건 · ${formatWon(total)}`,
-      fileName: `inko_${searching ? `search_${today}` : month}.pdf`, // 파일 이름은 영문(3.22와 같은 이유)
+      fileName: `print_inko_${searching ? `search_${today}` : month}.pdf`.replaceAll('-', '_'), // 파일 이름은 영문(3.22와 같은 이유), 밑줄로만 이어요
     };
   };
 
@@ -285,14 +286,11 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
         </section>
 
         <section className="filter-panel" aria-label="지출 필터">
-          <label>
-            <span>기록한 사람</span>
-            <select value={person} onChange={(event) => setPerson(event.target.value)}>
-              <option value="all">모두</option>
-              <option value="me">{myName}</option>
-              <option value="partner">{partnerName}</option>
-            </select>
-          </label>
+          <select aria-label="기록한 사람" value={person} onChange={(event) => setPerson(event.target.value)}>
+            <option value="all">모두 보기</option>
+            <option value="me">{myName}</option>
+            <option value="partner">{partnerName}</option>
+          </select>
           {(category !== 'all' || person !== 'all') && <button className="filter-reset" onClick={resetFilters}>초기화</button>}
         </section>
 

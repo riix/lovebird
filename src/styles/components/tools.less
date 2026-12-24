@@ -15,7 +15,7 @@
 .tool-tile.is-split { --tool-color: var(--color-partner); }
 .tool-tile.is-ladder { --tool-color: var(--color-anniversary); }
 
-// 미니앱 안 화면 머리: '미니앱 › 계산기' + 오른쪽 초기화. 크기·자리는 .page-header 그대로.
+// 미니앱 안 화면 머리: '미니앱 › 계산기' + 오른쪽 초기화·닫기(시트와 같은 .sheet-close). 크기·자리는 .page-header 그대로.
 .tool-path { display: flex; min-width: 0; align-items: center; gap: var(--space-1); > svg { flex: 0 0 auto; color: var(--color-text-faint); } }
 .tool-path-parent { display: inline-flex; min-height: 44px; align-items: center; border-radius: var(--radius-sm); color: var(--color-text-muted); font-size: var(--font-size-2xl); font-weight: var(--font-weight-bold); letter-spacing: var(--tracking-tight); line-height: var(--leading-tight); white-space: nowrap; -webkit-tap-highlight-color: transparent;
   @media (hover: hover) { &:hover { color: var(--color-text-strong); } }
@@ -25,7 +25,9 @@
   .tool-header { gap: var(--space-1); }
   .tool-path-parent { font-size: var(--font-size-lg); }
 }
-.tool-reset { display: inline-flex; height: var(--control-height-sm); align-items: center; flex: 0 0 auto; gap: var(--space-1); margin-left: auto; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-full); background: var(--color-surface); box-shadow: var(--shadow-card); color: var(--color-text-muted); cursor: pointer; font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); -webkit-tap-highlight-color: transparent;
+@media (max-width: 343px) { .tool-reset span { display: none; } } // 가장 좁은 휴대폰(320px)은 초기화를 아이콘만
+.tool-actions { display: flex; flex: 0 0 auto; align-items: center; gap: var(--space-2); margin-left: auto; }
+.tool-reset { display: inline-flex; height: var(--control-height-sm); align-items: center; flex: 0 0 auto; gap: var(--space-1); padding: 0 var(--space-3); border: 0; border-radius: var(--radius-full); background: var(--color-surface); box-shadow: var(--shadow-card); color: var(--color-text-muted); cursor: pointer; font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); -webkit-tap-highlight-color: transparent;
   &:active { background: var(--color-surface-pressed); }
   &:disabled { background: transparent; box-shadow: none; color: var(--color-text-faint); cursor: default; }
 }

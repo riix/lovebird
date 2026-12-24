@@ -11,6 +11,10 @@
   > span { display: -webkit-box; min-width: 0; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; word-break: keep-all; }
 }
 .news-ticker.is-multi .news-line > span { .ellipsis(); display: block; }
+// 3줄씩일 때 맨 윗줄은 제목처럼 조금 크고 굵게. 줄 높이는 셋이 같아 카드 높이는 그대로예요.
+.news-ticker.is-multi .is-lead > span { color: var(--color-text-strong); font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); transform-origin: left center; }
+.news-track.is-rolling .is-lead + .is-lead > span { animation: news-grow .5s var(--ease-out) both; }
+@keyframes news-grow { from { color: var(--color-text); font-weight: var(--font-weight-regular); transform: scale(.875); } } // 14px → 16px
 @keyframes news-roll { from { transform: none; } to { transform: translateY(calc(var(--news-line) * -1)); } }
 
 // 문구 안 강조
@@ -23,7 +27,7 @@
   }
 }
 
-// 문구를 고르는 시트: 맨 위 왼쪽 예시 버튼·오른쪽 줄 수, 소제목별 체크박스 목록
+// 문구를 고르는 시트: 맨 위 왼쪽 미리보기 버튼·오른쪽 줄 수, 소제목별 체크박스 목록
 .news-sheet-tools { display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between; gap: var(--space-3); padding-bottom: var(--space-3); border-bottom: 1px solid var(--color-border);
   .is-pill { border-radius: var(--radius-full); background: var(--color-surface-muted); } // 켜면 정렬 탭에서 고른 것과 같은 회색 캡슐
 }
@@ -37,9 +41,11 @@
   input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; }
   i { display: grid; width: 22px; height: 22px; flex: 0 0 22px; place-items: center; border: 2px solid var(--color-text-subtle); border-radius: var(--radius-xs); color: transparent; }
   span { min-width: 0; }
-  input:checked ~ i { border-color: var(--color-primary); background: var(--color-primary); color: var(--color-surface); }
-  input:checked ~ span { color: var(--color-text-strong); }
+  input:checked ~ i, input:indeterminate ~ i { border-color: var(--color-primary); background: var(--color-primary); color: var(--color-surface); }
+  input:checked ~ span, &.is-all > span { color: var(--color-text-strong); }
   input:focus-visible ~ i { .focus-ring(); }
-  .is-example { font-weight: var(--font-weight-regular); em { font-style: normal; } } // 진짜 금액과 헷갈리지 않게 강조를 빼요
+  .news-line { font-weight: var(--font-weight-regular); }
+  &.is-all { margin-top: var(--space-2); }
+  small { margin-left: var(--space-1); color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-regular); } // 지금 안 나오는 이유
 }
 .news-pick-note { padding-top: var(--space-4); color: var(--color-text-muted); font-size: var(--font-size-sm); }
