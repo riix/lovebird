@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { Fragment, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import BottomSheet from '../common/BottomSheet.jsx';
 import Icon from '../layout/Icon.jsx';
@@ -8,6 +8,7 @@ import BudgetCalc from './BudgetCalc.jsx';
 import Commentary from './Commentary.jsx';
 import PersonDots from '../common/PersonDots.jsx';
 import SpendCard from './SpendCard.jsx';
+import useMediaQuery, { SPLIT_UP } from '../../hooks/useMediaQuery.js';
 import useSlidingPill from '../../hooks/useSlidingPill.js';
 import { categories } from '../../constants/categories.js';
 import { formatWon } from '../../utils/currency.js';
@@ -19,14 +20,19 @@ const LIST_LIMIT = 5;
 
 // 탭 하나의 내용. 세 탭 모두 같은 순서: 예산 줄 → 쓴 돈 카드(대시보드 각자 칸과 같은 모양 + 남은 계산) → 해설 문장 → 지출 목록(최근 5건 + 더 보기) → 카테고리별 → '지출 내역에서 보기'.
 // person이 없으면 함께(탈퇴한 사람이 남긴 기록까지, 대시보드 총액과 같은 숫자)예요.
+// PC(1200px 이상, split)는 좌우 두 칸: 왼쪽 탭(tabs)·예산·쓴 돈·해설·카테고리별, 오른쪽 지출 목록.
 // 예산과 해설은 카드 밖 흰 바탕에 둬요(12/23 사용자). 위에서부터 예산 − 쓴 돈 − 남은 고정 지출 = 남은 돈으로 읽혀요.
-const MonthView = ({ report, person, card, expenses, plannedExpenses, onEditBudget, onOpenFixed, onOpenExpenses }) => {
+const MonthView = ({ split, tabs, report, person, card, expenses, plannedExpenses, onEditBudget, onOpenFixed, onOpenExpenses }) => {
   const { month } = report;
+  const current = person ? person.tone : 'all';
   const inView = (expense) => expense.date.startsWith(month) && (!person || expense.userId === person.id);
   const rows = useMemo(() => expenses.filter(inView).sort(byNewest), [expenses, person?.id, month]); // eslint-disable-line react-hooks/exhaustive-deps
   const upcoming = useMemo(() => plannedExpenses.filter(inView), [plannedExpenses, person?.id, month]); // eslint-disable-line react-hooks/exhaustive-deps
   // 목록이 길어도 카테고리별이 금방 보이게 최근 5건만 먼저(날짜 머리말 합계는 그날 전체)
   const [showAll, setShowAll] = useState(false);
+  // 탭을 바꾸면 맨 위부터, '더 보기'는 접힌 채로
+  const bodyRef = useRef(null);
+  useLayoutEffect(() => { setShowAll(false); bodyRef.current.scrollTop = 0; }, [current]);
   const shownRows = showAll ? rows : rows.slice(0, LIST_LIMIT);
   const { dayTotals } = useMemo(() => getDayTotals(rows), [rows]);
   const categoryRows = categories
@@ -38,43 +44,57 @@ const MonthView = ({ report, person, card, expenses, plannedExpenses, onEditBudg
   const { budget, isPast } = viewReport;
   const editLabel = budget ? '수정' : '정하기';
 
-  return (
-    <div className="month-sheet-body">
-      <div className="month-view-budget">
-        <span>{!budget && onEditBudget ? '예산을 정해 주세요' : '한 달 지출 예산'}</span>
-        {onEditBudget && <button type="button" className="text-link pill-link" onClick={onEditBudget} aria-haspopup="dialog" aria-label={`내 지출 예산 ${editLabel}`}>{editLabel}</button>}
-        {budget ? <b>{formatWon(budget.amount)}</b> : !onEditBudget && <em>{isPast ? '없음' : '아직 안 정했어요'}</em>}
-      </div>
-      <div className="total-person month-view-card">
-        <SpendCard {...card} rollKey={month} />
-        <BudgetCalc report={viewReport} restOnly onOpenFixed={upcoming.length ? () => onOpenFixed(upcoming) : undefined} />
-      </div>
-      <Commentary parts={commentary} />
-      <section className="fixed-sheet-group category-sheet-list">
-        <h3><span>지출 목록 <small>{rows.length}건</small></span></h3>
-        {rows.length
-          ? <ExpenseDayList days={Object.entries(groupExpensesByDate(shownRows))} dayTotals={dayTotals} />
-          : <p className="dashboard-empty">{Number(month.slice(5))}월에는 적은 지출이 없어요.</p>}
-        {rows.length > shownRows.length && (
-          <button type="button" className="text-link month-view-more" onClick={() => setShowAll(true)}>{rows.length - shownRows.length}건 더 보기<Icon name="chevronDown" size={16} strokeWidth={2.2} /></button>
-        )}
-      </section>
-      {categoryRows.length > 0 && (
-        <section className="fixed-sheet-group">
-          <h3><span>카테고리별</span></h3>
-          <ul className="month-view-categories">
-            {categoryRows.map((category) => (
-              <li key={category.id}>
-                <div className="category-label"><span className="category-bullet" style={{ backgroundColor: category.color }} />{category.label}<b>{formatWon(category.amount)}</b></div>
-                <div className="category-track" aria-hidden="true"><span style={{ width: `${Math.max(2, (category.amount / categoryRows[0].amount) * 100)}%`, backgroundColor: category.color }} /></div>
-              </li>
-            ))}
-          </ul>
-        </section>
+  const expenseList = (
+    <section className="fixed-sheet-group category-sheet-list">
+      <h3><span>지출 목록 <small>{rows.length}건</small></span></h3>
+      {rows.length
+        ? <ExpenseDayList days={Object.entries(groupExpensesByDate(shownRows))} dayTotals={dayTotals} />
+        : <p className="dashboard-empty">{Number(month.slice(5))}월에는 적은 지출이 없어요.</p>}
+      {rows.length > shownRows.length && (
+        <button type="button" className="text-link month-view-more" onClick={() => setShowAll(true)}>{rows.length - shownRows.length}건 더 보기<Icon name="chevronDown" size={16} strokeWidth={2.2} /></button>
       )}
-      <button type="button" className="text-link category-sheet-more" onClick={onOpenExpenses}>
-        지출 내역에서 보기<Icon name="chevronRight" size={14} strokeWidth={2.2} />
-      </button>
+    </section>
+  );
+  const categoryList = categoryRows.length > 0 && (
+    <section className="fixed-sheet-group">
+      <h3><span>카테고리별</span></h3>
+      <ul className="month-view-categories">
+        {categoryRows.map((category) => (
+          <li key={category.id}>
+            <div className="category-label"><span className="category-bullet" style={{ backgroundColor: category.color }} />{category.label}<b>{formatWon(category.amount)}</b></div>
+            <div className="category-track" aria-hidden="true"><span style={{ width: `${Math.max(2, (category.amount / categoryRows[0].amount) * 100)}%`, backgroundColor: category.color }} /></div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+
+  // key: 탭을 바꾸면 내용을 새로 그려요(금액 굴리기도 처음부터). 기간 탭은 그대로 있어야 방향키로 옮길 때 포커스가 남아요.
+  return (
+    <div className="month-sheet-body" ref={bodyRef}>
+      <div className="sheet-col is-pinned">
+        {split && tabs}
+        <Fragment key={current}>
+          <div className="month-view-budget">
+            <span>{!budget && onEditBudget ? '예산을 정해 주세요' : '한 달 지출 예산'}</span>
+            {onEditBudget && <button type="button" className="text-link pill-link" onClick={onEditBudget} aria-haspopup="dialog" aria-label={`내 지출 예산 ${editLabel}`}>{editLabel}</button>}
+            {budget ? <b>{formatWon(budget.amount)}</b> : !onEditBudget && <em>{isPast ? '없음' : '아직 안 정했어요'}</em>}
+          </div>
+          <div className="total-person month-view-card">
+            <SpendCard {...card} rollKey={month} />
+            <BudgetCalc report={viewReport} restOnly onOpenFixed={upcoming.length ? () => onOpenFixed(upcoming) : undefined} />
+          </div>
+          <Commentary parts={commentary} />
+          {split && categoryList}
+        </Fragment>
+      </div>
+      <div className="sheet-col" key={current}>
+        {expenseList}
+        {!split && categoryList}
+        <button type="button" className="text-link category-sheet-more" onClick={onOpenExpenses}>
+          지출 내역에서 보기<Icon name="chevronRight" size={14} strokeWidth={2.2} />
+        </button>
+      </div>
     </div>
   );
 };
@@ -102,30 +122,33 @@ const MonthSheet = ({ report, people, cards, initialTab = 'all', expenses, plann
     budget: partial ? 0 : report.budget?.amount || 0,
     note: partial ? '한 사람만 예산을 정했어요' : null,
   };
-  const { containerRef, pillRef } = useSlidingPill({ target: '.is-active', deps: [current, hasTabs] });
+  const split = useMediaQuery(SPLIT_UP);
+  const { containerRef, pillRef } = useSlidingPill({ target: '.is-active', deps: [current, hasTabs, split] });
+
+  const tabs = hasTabs && (
+    <div className="period-tabs month-view-tabs" role="tablist" aria-label="누구의 한 달" ref={containerRef} onKeyDown={onRovingKeyDown}>
+      <span className="tab-pill" ref={pillRef} aria-hidden="true" />
+      {[{ tone: 'all', name: '함께' }, ...people].map((item) => (
+        <button key={item.tone} type="button" role="tab" aria-selected={current === item.tone} tabIndex={rovingTabIndex(current === item.tone)} className={current === item.tone ? 'is-active' : ''} onClick={() => setTab(item.tone)}>
+          <PersonDots tone={item.tone === 'all' ? 'both' : item.tone} /><span className="month-view-tab-name">{item.name}</span>
+        </button>
+      ))}
+    </div>
+  );
 
   return (
     <>
-      <BottomSheet labelledBy="month-view-title" onClose={onClose}>
+      <BottomSheet className="is-wide" labelledBy="month-view-title" onClose={onClose}>
         {(close) => (
           <>
             <div className="sheet-heading">
               <h2 id="month-view-title" className="month-view-title">{monthName} 한 달{hasTabs && ` · ${person ? person.name : '함께'}`}</h2>
               <button type="button" className="sheet-close" onClick={() => close()} aria-label="닫기"><Icon name="close" size={18} strokeWidth={2.2} /></button>
             </div>
-            {hasTabs && (
-              <div className="period-tabs month-view-tabs" role="tablist" aria-label="누구의 한 달" ref={containerRef} onKeyDown={onRovingKeyDown}>
-                <span className="tab-pill" ref={pillRef} aria-hidden="true" />
-                {[{ tone: 'all', name: '함께' }, ...people].map((item) => (
-                  <button key={item.tone} type="button" role="tab" aria-selected={current === item.tone} tabIndex={rovingTabIndex(current === item.tone)} className={current === item.tone ? 'is-active' : ''} onClick={() => setTab(item.tone)}>
-                    <PersonDots tone={item.tone === 'all' ? 'both' : item.tone} /><span className="month-view-tab-name">{item.name}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-            {/* key: 탭을 바꾸면 맨 위부터, '더 보기'는 접힌 채로 */}
+            {!split && tabs}
             <MonthView
-              key={current}
+              split={split}
+              tabs={tabs}
               report={report}
               person={person}
               card={card}

@@ -57,7 +57,7 @@ const BudgetSheet = ({ month, budget, reference, members = [], onClose, onSave }
 
   return (
     <>
-      <BottomSheet className="expense-sheet budget-sheet" labelledBy="budget-sheet-title" dismissible={!changed} closeRef={closeRef} onClose={onClose}>
+      <BottomSheet className="expense-sheet budget-sheet is-narrow" labelledBy="budget-sheet-title" dismissible={!changed} closeRef={closeRef} onClose={onClose}>
         {(close) => <>
           <div className="sheet-heading">
             <h2 id="budget-sheet-title">한 달 지출 예산</h2>

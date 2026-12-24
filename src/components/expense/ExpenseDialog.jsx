@@ -252,7 +252,9 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
   const pasting = pasteText !== null;
   const title = pasting ? '붙여넣기 마법사' : planned ? '예정 수정' : expense ? '지출 수정' : '지출 기록';
 
-  return <BottomSheet className={`expense-sheet${entering ? ' is-entering' : ''}`} labelledBy="expense-sheet-title" dismissible={!dirty && !pasteText} closeRef={closeRef} onClose={onClose}>
+  // PC(1200px 이상)는 넓은 시트에 좌우 두 칸(.sheet-col): 왼쪽 금액·카테고리, 오른쪽 메모부터 매달 반복까지, 기록하기는 두 칸 아래 가운데. 적는 순서와 Tab 순서는 한 줄일 때와 같아요.
+  // 높이는 내용만큼(is-fit). 붙여넣기 마법사는 글을 고칠 때마다 목록이 달라져서 높이를 고정해요.
+  return <BottomSheet className={`expense-sheet is-wide${pasting ? '' : ' is-fit'}${entering ? ' is-entering' : ''}`} labelledBy="expense-sheet-title" dismissible={!dirty && !pasteText} closeRef={closeRef} onClose={onClose}>
     {(close) => <>
       <div className="sheet-heading">
         <h2 id="expense-sheet-title">{title}</h2>
@@ -261,8 +263,8 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
       {pasting ? <PasteExpenses reason={pasteReason} onBack={() => setPasteText(null)} initialText={pasteText} read={readPasted} onTextChange={setPasteText} onPasted={(text) => fillFrom(readPasted(text))} onSave={onSaveMany} /> : <form className="expense-form" onSubmit={submit}>
         <div className="month-sheet-body">
           {filled && <p ref={filledRef} className="paste-filled" role="status" tabIndex={-1}>{filled.note}</p>}
-          <AmountField ref={amountRef} id="expense-amount" label={planned ? '얼마가 나가나요?' : '얼마를 썼나요?'} value={amount} onChange={setAmount} autoFocus={!filled} operatorsBeside headAction={!expense && <button type="button" className="paste-button" onClick={paste}><Icon name="wand" size={16} />클립보드 붙여넣기</button>} />
-          <>
+          <div className="sheet-col">
+            <AmountField ref={amountRef} id="expense-amount" label={planned ? '얼마가 나가나요?' : '얼마를 썼나요?'} value={amount} onChange={setAmount} autoFocus={!filled} operatorsBeside headAction={!expense && <button type="button" className="paste-button" onClick={paste}><Icon name="wand" size={16} />클립보드 붙여넣기</button>} />
             <div className="field-label category-heading"><b id="expense-category-label">카테고리</b><span role="status">{savableHint}</span></div>
             <div className="category-picker" role="group" aria-labelledby="expense-category-label">
               {categories.map((item) => (
@@ -279,6 +281,8 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
                 </button>
               ))}
             </div>
+          </div>
+          <div className="sheet-col">
             {/* 고정 지출은 횟수를 세지 않으니(DESIGN.md 3.6) 매달 반복이면 설명도 빼요. */}
             <div className="field-label memo-heading">
               <label htmlFor="expense-memo">메모 <span>선택</span></label>
@@ -356,7 +360,7 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
                 <i aria-hidden="true" />
               </label>
             </div>
-          </>
+          </div>
           {error && <p className="form-error" role="alert">{error}</p>}
           <div className="expense-sheet-actions"><button className="button-primary" type="submit" disabled={saving}>{saving ? '저장 중…' : expense ? '수정한 내용 저장' : '기록하기'}</button></div>
         </div>
