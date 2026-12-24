@@ -1,4 +1,4 @@
-import { Fragment, lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import AppShell from '../../components/layout/AppShell.jsx';
 import ConfirmDialog from '../../components/common/ConfirmDialog.jsx';
@@ -7,9 +7,9 @@ import { NICKNAME_MAX_LENGTH, updateProfileNickname } from '../../services/auth.
 import { HOUSEHOLD_NAME_MAX_LENGTH, createHouseholdInvite, renameHousehold } from '../../services/household.js';
 import Icon from '../../components/layout/Icon.jsx';
 import AnniversaryMark from '../../components/anniversary/AnniversaryMark.jsx';
-import { Dday } from '../../components/anniversary/AnniversarySheet.jsx';
+import { AnniversaryMeta } from '../../components/anniversary/AnniversarySheet.jsx';
 import AnniversaryEditSheet from '../../components/anniversary/AnniversaryEditSheet.jsx';
-import { formatAnniversaryDate, formatCount, formatMonthDay, formatSlashDay, getNextHolidays, getOccurrences, addDays } from '../../utils/anniversary.js';
+import { formatSlashDay, getNextHolidays, getOccurrences, addDays } from '../../utils/anniversary.js';
 import { formatWonApprox } from '../../utils/currency.js';
 import { localToday } from '../../utils/month.js';
 import { resetScreenOrder } from '../../utils/screenOrder.js';
@@ -24,10 +24,6 @@ const AnniversarySection = ({ anniversaries, onSave, onDelete }) => {
   const today = localToday();
   const nextOccurrences = Object.fromEntries(getOccurrences(anniversaries, today, addDays(today, 400), { holidays: false })
     .reverse().map((item) => [item.id, item]));
-  // 음력 기념일은 올해 양력 날짜도 함께(지났어도 올해 날짜). 음 11·12월은 한 해에 두 번 올 수 있어서 늦은 쪽(올해 음력의 날).
-  const year = today.slice(0, 4);
-  const thisYearDates = Object.fromEntries(getOccurrences(anniversaries.filter((item) => item.isLunar), `${year}-01-01`, `${year}-12-31`, { holidays: false })
-    .map((item) => [item.id, item.date]));
   return (
     <section className="settings-section" id="anniversaries">
       <div className="settings-title">
@@ -37,23 +33,13 @@ const AnniversarySection = ({ anniversaries, onSave, onDelete }) => {
       <div className="anniversary-list">
         {anniversaries.map((item) => {
           const next = nextOccurrences[item.id];
-          const lines = [
-            [
-              formatAnniversaryDate(item),
-              thisYearDates[item.id] && `올해 ${formatMonthDay(thisYearDates[item.id])}`,
-            ],
-            // 연도를 적은 생일·제사면 다음이 몇 번째인지, 그리고 디데이
-            next ? [formatCount(next), <Dday occurrence={next} today={today} />] : [],
-          ].map((parts) => parts.filter(Boolean)).filter((parts) => parts.length > 0);
           return (
             <button type="button" className="anniversary-item" key={item.id} onClick={() => setEditing(item)}>
               <AnniversaryMark kind={item.kind} size={36} />
               <span className="anniversary-item-main">
                 <b>{item.name}</b>
-                {/* 좁은 화면에선 날짜 중간이 아니라 ' · ' 사이에서만 줄을 바꿔요. */}
-                {lines.map((parts, line) => (
-                  <span key={line}>{parts.map((part, index) => <Fragment key={index}><span>{part}{index < parts.length - 1 && ' ·'}</span> </Fragment>)}</span>
-                ))}
+                {/* 등록한 연도와 날짜는 눌러서 여는 수정 창에서 봐요. */}
+                {next && <AnniversaryMeta occurrence={next} today={today} />}
               </span>
               {item.expectedAmount > 0 && <small>예상 {formatWonApprox(item.expectedAmount)}</small>}
               <span className="sr-only">수정</span>

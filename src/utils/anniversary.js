@@ -68,8 +68,6 @@ const solarDate = (year, month, day) => {
   return `${year}-${pad(month)}-${pad(Math.min(day, last))}`;
 };
 
-// 연도를 적은 기념일이면 '2016년 12월 27일'
-export const formatAnniversaryDate = ({ startYear, month, day, isLunar }) => `${isLunar ? '음력 ' : ''}${startYear ? `${startYear}년 ` : ''}${month}월 ${day}일`;
 // 'YYYY-MM-DD' → '4월 2일'
 export const formatMonthDay = (date) => `${Number(date.slice(5, 7))}월 ${Number(date.slice(8, 10))}일`;
 // 'YYYY-MM-DD' → '4/2'

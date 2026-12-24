@@ -12,23 +12,28 @@ export const Dday = ({ occurrence, today }) => (
   <em className={`anniversary-dday${occurrence.holiday ? ' is-holiday' : ''}`}>{formatDday(occurrence.date, today)}</em>
 );
 
-// 기념일 한 줄: 종류 표시, 이름, '70번째 생신 · D-3 · 12. 20(일) · 음 11.3', 오른쪽 예상 금액.
+// 이름 아래 줄: '70번째 생신 · D-3 · 12. 20(일) · 음 11.3'(기념일 시트·설정 목록).
 // 몇 번째인지는 연도를 적은 생일·제사만. 좁으면 ' · ' 사이에서만 줄을 바꿔요.
-export const AnniversaryRow = ({ occurrence, today }) => {
-  // 지난 기념일(오늘 이전)은 예상 금액을 보여주지 않아요.
-  const isPast = occurrence.date < today;
+export const AnniversaryMeta = ({ occurrence, today }) => {
   const meta = [
     formatCount(occurrence),
-    !isPast && <Dday occurrence={occurrence} today={today} />,
+    occurrence.date >= today && <Dday occurrence={occurrence} today={today} />,
     formatDay(occurrence.date),
     occurrence.isLunar && !occurrence.holiday && formatLunarShort(occurrence),
   ].filter(Boolean);
+  return <span className="anniversary-meta">{meta.map((part, index) => <Fragment key={index}><span>{part}{index < meta.length - 1 && ' ·'}</span> </Fragment>)}</span>;
+};
+
+// 기념일 한 줄: 종류 표시, 이름과 날짜, 오른쪽 예상 금액.
+export const AnniversaryRow = ({ occurrence, today }) => {
+  // 지난 기념일(오늘 이전)은 예상 금액을 보여주지 않아요.
+  const isPast = occurrence.date < today;
   return (
     <article className={`anniversary-row${isPast ? ' is-past' : ''}`}>
       <AnniversaryMark kind={occurrence.kind} />
       <div className="anniversary-row-main">
         <b>{occurrence.name}</b>
-        <span className="anniversary-meta">{meta.map((part, index) => <Fragment key={index}><span>{part}{index < meta.length - 1 && ' ·'}</span> </Fragment>)}</span>
+        <AnniversaryMeta occurrence={occurrence} today={today} />
       </div>
       {!isPast && occurrence.expectedAmount > 0 && <span className="anniversary-expected">예상<b>{formatCurrency(occurrence.expectedAmount)}원</b></span>}
     </article>
