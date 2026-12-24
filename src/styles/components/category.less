@@ -47,6 +47,16 @@
   &:not(.is-inview) .category-track span { transform: scaleX(0); }
 }
 
+// 5개 뒤 나머지: '4개 더 보기 ⌄' ↔ '접기 ⌃'. 줄 배경이 좌우로 8px 나와 있어 자르는 칸도 그만큼 넓혀요.
+.category-more-rows { display: grid; margin: 0 calc(-1 * var(--space-2)); grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .25s var(--ease-out), visibility .25s;
+  > div { min-width: 0; min-height: 0; padding: 0 var(--space-2); overflow: hidden; }
+  .category-row:focus-visible { outline-offset: -2px; }
+  .is-open > & { grid-template-rows: 1fr; visibility: visible; }
+}
+.category-more { .text-link { display: flex; width: 100%; align-items: center; justify-content: center; padding: var(--space-3) 0 var(--space-1); svg { transition: transform .25s var(--ease-out); } }
+  &.is-open .text-link svg { transform: rotate(180deg); }
+}
+
 /* ── 카테고리 상세 시트 ── */
 .month-sheet.category-sheet .sheet-heading h2 { display: flex; align-items: center; gap: var(--space-2); .category-mark { flex-basis: 32px; width: 32px; height: 32px; border-radius: var(--radius-sm); } }
 // 기간 고르기: 회색 바탕 위 흰 캡슐(스프링 이동)

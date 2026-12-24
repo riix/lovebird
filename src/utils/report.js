@@ -49,8 +49,8 @@ export const getMonthReport = ({ month, today, expenses, plannedExpenses, budget
   };
 };
 
-// 결과 금액 부호(12/23 사용자 '합산 금액은 기호 추가'): 남으면 +, 넘으면 −, 0은 부호 없음
-export const signOf = (amount) => (amount > 0 ? '+' : amount < 0 ? '−' : '');
+// 남은 돈 부호(12/23 사용자 '양수 기호는 빼고 음수는 표시'): 남으면 금액만, 넘으면 −
+export const signOf = (amount) => (amount < 0 ? '−' : '');
 
 // 예산에서 남은 돈(합계). 이번 달: 예산 − 쓴 돈 − 남은 고정 지출, 지난달: 예산 − 쓴 돈. 예산이 없으면 null.
 export const getBudgetLeft = (report) => (report.budget ? (report.isPast ? report.budgetGap : report.budgetLeft) : null);
