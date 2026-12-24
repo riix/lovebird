@@ -11,7 +11,7 @@ const keepFocus = { onPointerDown: (event) => event.preventDefault(), onMouseDow
 
 // hint: 금액 아래 안내 한 줄. 계산 줄이 보일 땐 그 자리를 계산 줄이 써요.
 // inputLabel: 화면의 라벨만으로 어느 칸인지 알 수 없을 때(회비 계산기) 읽어 줄 이름.
-// operatorsBeside: 연산자를 라벨 줄 대신 입력 칸 왼쪽에(지출 기록 창). 그 창에서는 라벨 줄 오른쪽에 headAction 버튼을 둘 수 있어요.
+// operatorsBeside: 연산자를 라벨 줄 대신 입력 칸 왼쪽에(지출 기록 창·기념일). 그때는 라벨 줄 오른쪽에 headAction 버튼을 둘 수 있어요.
 const AmountField = forwardRef(({ id, label, inputLabel, value, onChange, autoFocus = false, className = '', hint, operatorsBeside = false, headAction }, ref) => {
   const inputRef = useRef(null);
   useImperativeHandle(ref, () => inputRef.current);
