@@ -1,10 +1,15 @@
-import { Fragment } from 'react';
+import { Fragment, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icon from '../layout/Icon.jsx';
 import BottomSheet from '../common/BottomSheet.jsx';
+import AnniversaryCalendar from './AnniversaryCalendar.jsx';
 import AnniversaryMark from './AnniversaryMark.jsx';
+import useSlidingPill from '../../hooks/useSlidingPill.js';
 import { formatCurrency } from '../../utils/currency.js';
 import { formatCount, formatDday, formatOccurrenceDate } from '../../utils/anniversary.js';
+import { onRovingKeyDown, rovingTabIndex } from '../../utils/rovingFocus.js';
+
+const VIEWS = [{ value: 'list', label: '목록으로 보기' }, { value: 'calendar', label: '달력으로 보기' }];
 
 // 'D-12' 강조 표시: 가족 기념일은 보라, 매년 챙기는 날은 빨강.
 export const Dday = ({ occurrence, today }) => (
@@ -45,7 +50,10 @@ export const sumExpected = (rows, today) => rows.reduce((total, row) => total + 
 
 // 기념일 시트(DESIGN.md 3.18): 달마다 묶어 머리에 개수·예상 합계, 맨 아래 '기념일 관리'(설정).
 // 예상 금액은 쓴 돈이 아니라 합계에 넣지 않아요.
-const AnniversarySheet = ({ title, occurrences, today, onClose }) => {
+// 맨 위 탭으로 '목록으로 보기'(기본)와 '달력으로 보기'(한 달씩)를 바꿔요. 열 때마다 목록부터.
+const AnniversarySheet = ({ title, occurrences, anniversaries, holidays, month, today, onClose }) => {
+  const [view, setView] = useState('list');
+  const { containerRef, pillRef } = useSlidingPill({ target: '.is-active', deps: [view] });
   const groups = occurrences.reduce((result, item) => { (result[item.date.slice(0, 7)] ||= []).push(item); return result; }, {});
   const expected = sumExpected(occurrences, today);
   const allPast = occurrences.length > 0 && occurrences.every((item) => item.date < today);
@@ -57,18 +65,25 @@ const AnniversarySheet = ({ title, occurrences, today, onClose }) => {
             <h2 id="anniversary-sheet-title">{title}</h2>
             <button type="button" className="sheet-close" onClick={() => close()} aria-label="닫기"><Icon name="close" size={18} strokeWidth={2.2} /></button>
           </div>
-          <div className="fixed-sheet-total">
+          <div className="period-tabs anniversary-views" role="tablist" aria-label="보기" ref={containerRef} onKeyDown={onRovingKeyDown}>
+            <span className="tab-pill" ref={pillRef} aria-hidden="true" />
+            {VIEWS.map((item) => (
+              <button key={item.value} type="button" role="tab" aria-selected={view === item.value} tabIndex={rovingTabIndex(view === item.value)} className={view === item.value ? 'is-active' : ''} onClick={() => setView(item.value)}>{item.label}</button>
+            ))}
+          </div>
+          {view === 'list' && <div className="fixed-sheet-total">
             <span>{allPast ? '지난 기념일' : '예상 지출'} · {occurrences.length}개</span>
             {!allPast && <b>{formatCurrency(expected)}<small>원</small></b>}
-          </div>
-          <div className="month-sheet-body">
-            {Object.entries(groups).map(([month, rows]) => (
+          </div>}
+          <div className="month-sheet-body" key={view}>
+            {view === 'calendar' && <AnniversaryCalendar initialMonth={month} anniversaries={anniversaries} holidays={holidays} today={today} />}
+            {view === 'list' && Object.entries(groups).map(([month, rows]) => (
               <section className="fixed-sheet-group" key={month}>
                 <h3><span>{Number(month.slice(5))}월 <small>{rows.length}개</small></span>{sumExpected(rows, today) > 0 && <b>{formatCurrency(sumExpected(rows, today))}원</b>}</h3>
                 {rows.map((occurrence) => <AnniversaryRow key={occurrence.key} occurrence={occurrence} today={today} />)}
               </section>
             ))}
-            {!occurrences.length && <p className="dashboard-empty">다가오는 기념일이 없어요.</p>}
+            {view === 'list' && !occurrences.length && <p className="dashboard-empty">다가오는 기념일이 없어요.</p>}
             <Link className="text-link anniversary-manage" to="/settings#anniversaries" onClick={() => close()}>기념일 관리 <Icon name="chevronRight" size={14} strokeWidth={2.2} /></Link>
           </div>
         </>

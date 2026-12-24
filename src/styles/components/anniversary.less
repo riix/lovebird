@@ -50,6 +50,15 @@
 }
 .anniversary-manage.text-link { display: flex; justify-content: center; margin: var(--space-4) auto 0; }
 
+.anniversary-views.period-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+// 달력으로 보기: 사람 점이 없으니 칸을 낮춰서 아래 목록이 바로 보이게
+.anniversary-calendar { display: flex; flex-direction: column;
+  .month-nav { align-self: center; margin-bottom: var(--space-2); }
+  .month-title { font-size: var(--font-size-xl); }
+  .calendar-day { height: 56px; &:disabled { cursor: default; } }
+  .calendar-people { display: none; }
+}
+
 // 설정: 우리 가족 기념일. 흰 카드 안에서 목록은 '지출 풀이' 표와 같은 회색 상자(.report-box)에 담고, 추가 버튼은 상자 밖(12/25 사용자).
 .anniversary-list { overflow: hidden; border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-card);
   // 여백은 줄이 가져서 누를 때 바탕이 상자 끝까지 차요.
