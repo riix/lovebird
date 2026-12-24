@@ -7,7 +7,7 @@ import { getTrendCommentary } from '../../utils/report.js';
 // 전망 숫자 + 어떻게 계산했는지 한 줄(PC 툴팁, DESIGN.md 3.28). 키보드로도 볼 수 있게 포커스를 받아요.
 const Figure = ({ how, children }) => <span className="has-tip" tabIndex={0} {...tip(how)}>{children}</span>;
 
-// 전망(단순 참고용, 12/21 사용자): 표 → 전망 문장. 대시보드 '해설 보기'의 맨 아래에 있어요(12/23 사용자 '전망표도 대시보드에'). 지난달은 없어요.
+// 전망(단순 참고용, 12/21 사용자): 표 → 전망 문장. 대시보드 '지출 풀이 보기'의 맨 아래에 있어요(12/23 사용자 '전망표도 대시보드에'). 지난달은 없어요.
 const BudgetOutlook = ({ report }) => {
   const { budget, daysLeft, early } = report;
   const commentary = useMemo(() => getTrendCommentary(report), [report]);
@@ -17,7 +17,7 @@ const BudgetOutlook = ({ report }) => {
   if (report.isPast) return null;
   return (
     <section className="budget-outlook" aria-labelledby="budget-outlook-title">
-      <h3 id="budget-outlook-title">전망</h3>
+      <h3 id="budget-outlook-title">지출 미리보기</h3>
       {/* 남은 날 하루 금액은 달 초에도 보여요 */}
       {(!early || (budget && daysLeft > 0)) && (
         <div className="report-box">
@@ -40,7 +40,7 @@ const BudgetOutlook = ({ report }) => {
           </table>
         </div>
       )}
-      {early && <p className="budget-outlook-empty">아직 달 초라 쓰는 속도로 전망하기 어려워요. 5일이 지나고 기록이 3건 넘게 쌓이면 보여 드려요.</p>}
+      {early && <p className="budget-outlook-empty">아직 달 초라 쓰는 속도로 미리 보기 어려워요. 5일이 지나고 기록이 3건 넘게 쌓이면 보여 드려요.</p>}
       {commentary.length > 0 && <Commentary parts={commentary} />}
     </section>
   );
