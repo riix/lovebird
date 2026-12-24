@@ -57,8 +57,8 @@
 // 쓴 돈 카드: 대시보드 각자 칸(.total-person)과 같은 모양, 폭만 넓게. 아래 1px 줄 뒤 남은 계산, 해설은 카드 밖
 .month-view-card { padding: var(--space-4);
   .total-person-name small { font-size: var(--font-size-xs); font-weight: var(--font-weight-medium); }
-  // 쓴 돈에 딸린 계산(12/24 사용자 '묶어서 왼쪽 마진, 부가적인 느낌으로'): 카드 오른쪽 3/4만 쓰고, 두 줄 사이 선 없이 붙여요. 좁은 화면이나 큰 금액은 한 줄에 들어갈 만큼만 넓어져요.
-  .budget-calc { width: 75%; margin: var(--space-1) 0 0 auto; border-top: 1px solid var(--color-border); font-size: var(--font-size-sm);
+  // 쓴 돈에 딸린 계산(12/24 사용자 '묶어서 왼쪽 마진, 부가적인 느낌으로'): 왼쪽을 '해설 보기' 표와 같은 --calc-indent만큼 비우고, 두 줄 사이 선 없이 붙여요. 좁은 화면이나 큰 금액은 한 줄에 들어갈 만큼만 넓어져요.
+  .budget-calc { width: auto; min-width: calc(100% - var(--calc-indent)); max-width: 100%; margin: var(--space-1) 0 0 auto; border-top: 1px solid var(--color-border); font-size: var(--font-size-sm);
     th, td { padding-bottom: 0; border: 0; white-space: nowrap; }
     .report-total th, .report-total td { padding-top: var(--space-2); border: 0; font-size: inherit; }
   }
