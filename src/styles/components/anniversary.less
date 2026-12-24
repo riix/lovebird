@@ -61,18 +61,21 @@
   > span { color: var(--color-text-muted); font-size: var(--font-size-sm); > span { display: inline-block; word-break: keep-all; } } // 줄은 · 사이에서 바꾸고, 한 덩이가 칸보다 길 때만 띄어쓰기에서
 }
 .anniversary-add { justify-content: center; gap: var(--space-1); color: var(--color-primary); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
-// 즐거운 날 자동 포함하기: 스위치 + 설명 + 날 이름. PC에선 왼쪽 목록 카드와 윗선을 맞추고 내용만큼만.
+// 명절 / 데이 기념일 포함하기: 스위치 + 설명, 켜면 날 목록이 펼쳐져요(높이를 부드럽게). PC에선 왼쪽 목록 카드와 윗선을 맞추고 내용만큼만.
 .holiday-card { .card(); .repeat-toggle { justify-content: space-between; } .repeat-hint { word-break: keep-all; } }
-// 날 이름: 월일을 앞에. PC는 날짜 칸 너비를 맞춰 아래로 나열하고, 휴대폰은 쉼표로 이어 써요.
-.holiday-days { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-1) var(--space-3); margin: var(--space-3) 0 0; padding: 0; color: var(--color-text); font-size: var(--font-size-sm); line-height: var(--leading-normal); list-style: none; .tnum();
-  li, .holiday-day { display: contents; }
+.holiday-days-body { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .25s var(--ease-out), visibility .25s;
+  .is-open > & { grid-template-rows: 1fr; visibility: visible; }
+}
+// 이름 뒤 괄호에 날짜. PC는 한 줄에 하나씩, 휴대폰은 쉼표로 이어 써요.
+.holiday-days { min-height: 0; margin: 0; padding: 0; overflow: hidden; color: var(--color-text); font-size: var(--font-size-sm); line-height: var(--leading-normal); list-style: none; .tnum();
+  li { margin-top: var(--space-1); &:first-child { margin-top: var(--space-3); } }
+  .holiday-day { white-space: nowrap; }
   small { color: var(--color-text-muted); font-size: inherit; }
   .holiday-comma { display: none; }
 }
 @media @mobile {
-  .holiday-days { display: block; margin-top: var(--space-2);
+  .holiday-days { &::before { display: block; height: var(--space-2); content: ''; }
     li, .holiday-comma { display: inline; }
-    .holiday-day { display: inline; white-space: nowrap; }
   }
 }
 @media @split-up { .holiday-card { grid-area: 2 / 2; } .holiday-card, .anniversary-list { align-self: start; } }

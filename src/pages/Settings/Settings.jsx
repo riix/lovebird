@@ -9,7 +9,7 @@ import Icon from '../../components/layout/Icon.jsx';
 import AnniversaryMark from '../../components/anniversary/AnniversaryMark.jsx';
 import { Dday } from '../../components/anniversary/AnniversarySheet.jsx';
 import AnniversaryEditSheet from '../../components/anniversary/AnniversaryEditSheet.jsx';
-import { formatAnniversaryDate, formatCount, formatDaysTogether, formatMonthDay, getNextHolidays, getOccurrences, addDays } from '../../utils/anniversary.js';
+import { formatAnniversaryDate, formatCount, formatDaysTogether, formatMonthDay, formatSlashDay, getNextHolidays, getOccurrences, addDays } from '../../utils/anniversary.js';
 import { formatWonApprox } from '../../utils/currency.js';
 import { localToday } from '../../utils/month.js';
 import { resetScreenOrder } from '../../utils/screenOrder.js';
@@ -74,23 +74,22 @@ const AnniversarySection = ({ anniversaries, onSave, onDelete }) => {
   );
 };
 
-// 매년 챙기는 날(설날·어버이날 등)을 한꺼번에 켜고 꺼요(DESIGN.md 3.18). PC에선 가족 기념일 오른쪽 칸.
+// 매년 챙기는 날(설날·어버이날 등)을 한꺼번에 켜고 꺼요(DESIGN.md 3.18). 켰을 때만 날 목록이 펼쳐져요. PC에선 가족 기념일 오른쪽 칸.
 const HolidayCard = ({ showHolidays, onShowHolidaysChange }) => (
-  <div className="holiday-card">
+  <div className={`holiday-card${showHolidays ? ' is-open' : ''}`}>
     <label className="repeat-toggle" htmlFor="show-holidays">
-      <span>즐거운 날 자동 포함하기</span>
+      <span>명절 / 데이 기념일 포함하기</span>
       <input id="show-holidays" type="checkbox" role="switch" aria-describedby="show-holidays-hint" checked={showHolidays} onChange={(event) => onShowHolidaysChange(event.target.checked)} />
       <i aria-hidden="true" />
     </label>
-    <div id="show-holidays-hint">
-      <p className="repeat-hint">켜 두면 아래 날들을 대시보드와 달력에 미리 알려드려요.</p>
+    <p className="repeat-hint" id="show-holidays-hint">켜두면 밸런타인데이 등 {showHolidays ? '아래' : '여러'} 날들을 같이 표시해드려요</p>
+    <div className="holiday-days-body">
       {/* PC는 한 줄에 하나씩, 휴대폰은 쉼표로 이어 써요(줄은 쉼표 뒤에서만 바뀜). */}
       <ul className="holiday-days">
         {getNextHolidays(localToday()).map((item, index, items) => (
           <li key={item.id}>
             <span className="holiday-day">
-              <span>{formatMonthDay(item.date)}</span>{' '}
-              <span>{item.name}{item.isLunar && <small> ({formatAnniversaryDate(item)})</small>}</span>
+              {item.name} <small>({formatSlashDay(item.date)}{item.isLunar && `, 음력 ${item.month}/${item.day}`})</small>
             </span>
             {index < items.length - 1 && <span className="holiday-comma">, </span>}
           </li>
