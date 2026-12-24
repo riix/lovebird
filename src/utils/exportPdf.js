@@ -206,6 +206,9 @@ export const createListPdf = async ({ days, title, count, total, conditions = ''
 
   rows.forEach((row, rowIndex) => {
     const lines = writer.wrap(row.memo, column.memo.width - 12);
+    // '· 3번째'는 메모 끝에 이어 쓰고, 자리가 모자라면 통째로 다음 줄에 써요.
+    const visit = splitGraphemes(row.visit);
+    if (visit.length && writer.measure([...lines[lines.length - 1], ' ', ...visit]) > column.memo.width - 12) lines.push([]);
     // 날짜가 있는 줄은 요일까지 두 줄 높이
     const heightOf = (showsDate) => Math.max(lines.length, showsDate ? 2 : 1) * LINE + ROW_PAD * 2;
     let height = heightOf(row.startsDay);
@@ -234,11 +237,15 @@ export const createListPdf = async ({ days, title, count, total, conditions = ''
     }
     lines.forEach((graphemes, index) => {
       const lineBase = baseline + index * LINE;
-      if (row.highlighted) {
+      if (row.highlighted && graphemes.length) {
         doc.setFillColor(highlighter);
         doc.rect(column.memo.x - 2, lineBase - 9, writer.measure(graphemes) + 4, 12, 'F');
       }
       writer.write(graphemes, column.memo.x, lineBase, { color });
+      if (visit.length && index === lines.length - 1) {
+        const visitX = column.memo.x + (graphemes.length ? writer.measure([...graphemes, ' ']) : 0);
+        writer.write(visit, visitX, lineBase, { color: COLOR.muted });
+      }
     });
     cellText(column.category, splitGraphemes(row.category), baseline, { color: row.planned ? COLOR.planned : COLOR.muted });
     cellText(column.name, writer.truncate(row.name, column.name.width - 6), baseline, { color: row.planned ? COLOR.planned : COLOR.muted });

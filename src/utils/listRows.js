@@ -25,6 +25,7 @@ export const buildListRows = (days, { flat = false, newestFirst = false, wideDat
       weekday: `(${weekdayOf(expense.date)})`,
       startsDay,
       memo: expense.merchant,
+      visit: expense.visit ? `· ${expense.visit}번째` : '',
       category: getCategory(expense.category).label,
       name: expense.name,
       amount: formatWon(expense.amount),

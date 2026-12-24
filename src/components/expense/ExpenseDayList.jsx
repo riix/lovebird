@@ -75,6 +75,7 @@ const RecurringMark = ({ recurring, label, onStop }) => {
 // 대시보드 지출 목록과 지출 내역 페이지가 함께 쓰는 날짜별 지출 묶음.
 // '12. 16(수) · 오늘' 머리말(오른쪽에 그날 합계) 아래로 항목: 카테고리 아이콘, 메모, '●이름 · 카테고리 18:38', 금액.
 // 형광펜을 켠 지출(highlighted)은 메모에 형광 그린 형광펜을 칠해요(<mark>).
+// 그 달 같은 곳에서 두 번 넘게 썼으면(visit) 메모 옆에 '· 3번째'. 메모가 길어 잘려도 횟수는 남아요.
 // 본인 지출은 수정하고 지울 수 있어요. planned(이번 달 남은·다음 달 예정 고정 지출) 항목은 흐리게, 본인 것은 '수정·반복 끄기', 상대방 것은 ↻ 말풍선(반복 끄기)만.
 // days: [[date, rows], ...] 보여줄 순서대로. flat이면 날짜 머리말 없이 rows를 그 순서대로 한 줄씩(날짜는 줄 안에). dayTotals: 날짜별 합계(없으면 rows 합계).
 // data-reveal: 감싼 쪽이 useRevealOnScroll로 화면에 들어올 때 차례로 떠오르게 해요(대시보드·지출 내역 공통).
@@ -162,6 +163,7 @@ const ExpenseDayList = ({ days, dayTotals = {}, dayNotes = {}, showGaps = false,
         <div className="expense-main">
           <div className="expense-title">
             <b {...tipWhenCut(expense.merchant || item.label)}>{expense.highlighted ? <mark>{expense.merchant || item.label}</mark> : expense.merchant || item.label}</b>
+            {expense.visit && <small className="expense-visit">· {expense.visit}번째</small>}
             {expense.recurring && <RecurringMark recurring={expense.recurring} label={expense.merchant || item.label} onStop={onStopRecurring} />}
           </div>
           <span>
