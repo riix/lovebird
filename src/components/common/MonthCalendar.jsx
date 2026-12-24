@@ -35,9 +35,10 @@ const readCollapsed = () => {
 
 // 날짜 툴팁(PC, DESIGN.md 3.28): 기념일 이름, 그날 쓴 곳을 큰 금액부터 3건, 나머지는 '외 2건'. 기록이 없으면 나갈 예정 고정 지출.
 const TIP_ROWS = 3;
-const DayTip = ({ marked = [], rows, planned }) => (
+const DayTip = ({ marked = [], rows, planned, expected }) => (
   <>
     {marked.map((item) => <p key={item.name}>{item.name}</p>)}
+    {expected > 0 && <p>예상 {formatCurrency(expected)}원</p>}
     {planned && <p>나갈 예정</p>}
     {rows.slice(0, TIP_ROWS).map((expense) => (
       <p className="tooltip-row" key={expense.id}><span>{expense.merchant || getCategory(expense.category).label}</span><b>{formatCurrency(expense.amount)}원</b></p>
@@ -47,10 +48,11 @@ const DayTip = ({ marked = [], rows, planned }) => (
 );
 
 // 형광펜(dayHighlights): 형광펜을 켠 지출이 있는 날은 합계에 형광 그린 형광펜을 칠해요.
+// anniversaryOnly: 기념일 시트의 달력. plannedTotals는 기념일 예상 금액이고, 기념일이 있는 날만 누를 수 있어요.
 // 날짜 한 칸: (접힘이면 요일) · 숫자 · 기록한 사람 점(나 초록·상대방 분홍) · 그날 합계
 // 다음 달 미리 보기: 기록이 없는 날에 나갈 예정 고정 지출 합계(plannedTotals)를 흐리게 보여줘요. 고를 수는 없어요.
 // 가족 기념일(dayAnniversaries): 날짜 원 오른쪽 위에 작은 보라 점, 매년 챙기는 날만 있는 날은 빨간 점. 읽기 이름에 기념일을 붙여요.
-const DayCell = ({ date, today, thisWeek, selectedDate, dayTotals, dayPeople, dayHighlights, plannedTotals, dayAnniversaries, dayRows, onSelect, onDoubleSelect, showWeekday, outside, tabStop }) => {
+const DayCell = ({ date, today, thisWeek, selectedDate, dayTotals, dayPeople, dayHighlights, plannedTotals, dayAnniversaries, dayRows, anniversaryOnly, onSelect, onDoubleSelect, showWeekday, outside, tabStop }) => {
   const amount = dayTotals[date] || 0;
   const planned = amount ? 0 : plannedTotals[date] || 0;
   const people = dayPeople[date] || {};
@@ -72,7 +74,10 @@ const DayCell = ({ date, today, thisWeek, selectedDate, dayTotals, dayPeople, da
   if (marked?.every((item) => item.holiday)) classes.push('is-holiday');
   const who = [people.me && '나', people.partner && '상대방'].filter(Boolean).join('·');
   const hasTip = Boolean(amount || planned || marked);
-  const showTip = () => <DayTip marked={marked} planned={!amount && planned > 0} rows={(amount || planned) && dayRows ? [...dayRows(date, !amount)].sort((a, b) => b.amount - a.amount) : []} />;
+  const showTip = () => <DayTip marked={marked} expected={anniversaryOnly ? planned : 0} planned={!anniversaryOnly && !amount && planned > 0} rows={(amount || planned) && dayRows ? [...dayRows(date, !amount)].sort((a, b) => b.amount - a.amount) : []} />;
+  const summary = anniversaryOnly
+    ? (marked ? planned > 0 && `예상 ${formatCurrency(planned)}원` : '기념일 없음')
+    : amount ? `${formatCurrency(amount)}원${who ? ` (${who})` : ''}` : planned ? `고정 지출 ${formatCurrency(planned)}원 예정` : '지출 없음';
   return (
     <button
       type="button"
@@ -80,12 +85,12 @@ const DayCell = ({ date, today, thisWeek, selectedDate, dayTotals, dayPeople, da
       className={classes.join(' ')}
       data-date={date}
       // 고를 수 없는 날도 알려 줄 것(기념일·나갈 예정)이 있으면 툴팁은 볼 수 있게 aria-disabled로만 막아요.
-      disabled={outside && !hasTip}
+      disabled={anniversaryOnly ? !marked : outside && !hasTip}
       aria-disabled={outside || undefined}
       {...(hasTip ? tip(showTip) : null)}
       aria-selected={date === selectedDate}
       tabIndex={tabStop ? 0 : -1}
-      aria-label={`${Number(date.slice(5, 7))}월 ${day}일 ${WEEKDAYS[weekday]}요일${date === today ? ' 오늘' : ''}, ${amount ? `${formatCurrency(amount)}원${who ? ` (${who})` : ''}` : planned ? `고정 지출 ${formatCurrency(planned)}원 예정` : '지출 없음'}${highlighted ? ', 형광펜' : ''}${marked ? `, ${marked.map((item) => item.name).join(', ')}` : ''}`}
+      aria-label={`${Number(date.slice(5, 7))}월 ${day}일 ${WEEKDAYS[weekday]}요일${date === today ? ' 오늘' : ''}${summary ? `, ${summary}` : ''}${highlighted ? ', 형광펜' : ''}${marked ? `, ${marked.map((item) => item.name).join(', ')}` : ''}`}
       onClick={() => {
         if (outside) return;
         const now = Date.now();
@@ -194,9 +199,10 @@ const DayStrip = ({ month, selectedDate, onSelect, cellProps, isOutside, tabDate
 // 지나지 않은 날·지출 없는 날은 흐리게, 이번 주는 옅은 줄.
 // 기본은 접힘(고른 달 1일~말일이 가로로 흐르는 날짜 줄), 화살표로 펼치면 한 달 칸이고 좌우로 넘기면 앞뒤 달로 가요.
 // alwaysExpanded: 늘 펼친 한 달 칸으로만 보여요(접기 버튼 없음, PC 지출 내역 왼쪽).
+// anniversaryOnly: 지출 없이 기념일만 보여요(기념일 시트). 기념일이 있는 날만 누를 수 있어요.
 // dayRows(date, planned): 날짜 툴팁에 쓸 그날 지출(planned면 나갈 예정 고정 지출).
 // months: 갈 수 있는 달(최신순, 고정 지출이 있으면 다음 달 포함). plannedTotals: 다음 달 반복일별 예정 합계. dateRange: 고를 수 있는 날({ min, max }), 밖의 날은 흐리게 막아요. dayTotals·dayPeople: 날짜별 합계와 기록한 사람({ me, partner }). dayHighlights: 형광펜을 칠할 날({ date: true }).
-const MonthCalendar = ({ month, months = [], dateRange, onMonthChange, dayTotals, dayPeople = {}, dayHighlights = {}, plannedTotals = {}, dayAnniversaries = {}, dayRows, selectedDate, onSelect, onDoubleSelect, alwaysExpanded = false }) => {
+const MonthCalendar = ({ month, months = [], dateRange, onMonthChange, dayTotals, dayPeople = {}, dayHighlights = {}, plannedTotals = {}, dayAnniversaries = {}, dayRows, selectedDate, onSelect, onDoubleSelect, alwaysExpanded = false, anniversaryOnly = false }) => {
   const [storedCollapsed, setCollapsed] = useState(readCollapsed);
   const collapsed = alwaysExpanded ? false : storedCollapsed;
   const [slide, setSlide] = useState(null); // { month, from, velocity }: 넘겨 들어온 달이 들어오기 시작할 위치와 속도
@@ -212,15 +218,15 @@ const MonthCalendar = ({ month, months = [], dateRange, onMonthChange, dayTotals
   const lastDay = new Date(year, monthIndex + 1, 0).getDate();
   const firstWeekday = new Date(year, monthIndex, 1).getDay();
   const today = localToday();
-  const cellProps = { today, dayTotals, dayPeople, dayHighlights, plannedTotals, dayAnniversaries, dayRows, onDoubleSelect };
+  const cellProps = { today, dayTotals, dayPeople, dayHighlights, plannedTotals, dayAnniversaries, dayRows, anniversaryOnly, onDoubleSelect };
   const isOutside = (date) => (dateRange ? date < dateRange.min || date > dateRange.max : !months.includes(date.slice(0, 7)) && !date.startsWith(month));
 
   // 키보드(DESIGN.md 3.32): Tab은 달력에 한 번만 멈추고(보던 날 > 고른 날 > 오늘 > 첫날), 날짜 사이는 방향키로 옮겨요.
   const [focusDate, setFocusDate] = useState(null);
   const monthDays = Array.from({ length: lastDay }, (_, index) => `${month}-${pad(index + 1)}`);
-  const canFocus = (date) => !isOutside(date) || Boolean(dayTotals[date] || plannedTotals[date] || dayAnniversaries[date]); // DayCell의 disabled와 반대
+  const canFocus = (date) => (anniversaryOnly ? false : !isOutside(date)) || Boolean(dayTotals[date] || plannedTotals[date] || dayAnniversaries[date]); // DayCell의 disabled와 반대
   const tabDate = [focusDate, selectedDate, today].find((date) => date?.startsWith(month) && canFocus(date))
-    || monthDays.find((date) => !isOutside(date)) || monthDays.find(canFocus);
+    || monthDays.find((date) => !isOutside(date) && canFocus(date)) || monthDays.find(canFocus);
   const moveProps = {
     onFocus: (event) => { if (event.target.dataset.date) setFocusDate(event.target.dataset.date); },
     onKeyDown: (event) => {
@@ -350,7 +356,7 @@ const MonthCalendar = ({ month, months = [], dateRange, onMonthChange, dayTotals
         <div
           className="calendar-grid"
           role="grid"
-          aria-label={`${monthIndex + 1}월 날짜별 지출`}
+          aria-label={`${monthIndex + 1}월 날짜별 ${anniversaryOnly ? '기념일' : '지출'}`}
           {...moveProps}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}

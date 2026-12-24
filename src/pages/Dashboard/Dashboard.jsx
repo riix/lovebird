@@ -357,7 +357,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
       </CardSorter>
       {monthTab && <MonthSheet report={report} people={budgetPeople} cards={spendCards} initialTab={monthTab} expenses={expenses} plannedExpenses={allPlanned} onEditBudget={() => setBudgetEditOpen(true)} onClose={() => setMonthTab(null)} />}
       {openCategory && <CategorySheet categoryId={openCategory.id} month={openCategory.month} expenses={expenses} onClose={() => setOpenCategory(null)} />}
-      {anniversaryOpen && <AnniversarySheet title={isCurrentMonth ? '다가오는 기념일' : `${Number(month.slice(5))}월 기념일`} occurrences={sheetOccurrences} today={today} onClose={() => setAnniversaryOpen(false)} />}
+      {anniversaryOpen && <AnniversarySheet title={isCurrentMonth ? '다가오는 기념일' : `${Number(month.slice(5))}월 기념일`} occurrences={sheetOccurrences} anniversaries={anniversaries} holidays={showHolidays} month={sheetOccurrences[0]?.date.slice(0, 7) || month} today={today} onClose={() => setAnniversaryOpen(false)} />}
       {newsOpen && <NewsSheet lines={newsLines} reasonOf={(key) => getMissingReason(key, newsData)} count={tickerLines} onCountChange={changeTickerLines} off={newsOff} onOffChange={changeNewsOff} isCouple={Boolean(partner)} notify={notify} onClose={() => setNewsOpen(false)} />}
       {fixedOpen && <FixedExpenseSheet month={getCurrentMonth()} done={fixedDone} upcoming={remaining} onClose={() => setFixedOpen(false)} />}
       {leftFixedOpen && <FixedExpenseSheet month={getCurrentMonth()} title={`${Number(getCurrentMonth().slice(5))}월 남은 고정 지출`} done={[]} upcoming={remaining} onClose={() => setLeftFixedOpen(false)} />}
