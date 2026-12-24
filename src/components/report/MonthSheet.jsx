@@ -110,7 +110,7 @@ const MonthSheet = ({ report, people, cards, initialTab = 'all', expenses, plann
         {(close) => (
           <>
             <div className="sheet-heading">
-              <h2 id="month-view-title">{monthName} 한 달</h2>
+              <h2 id="month-view-title" className="month-view-title">{monthName} 한 달{hasTabs && ` · ${person ? person.name : '함께'}`}</h2>
               <button type="button" className="sheet-close" onClick={() => close()} aria-label="닫기"><Icon name="close" size={18} strokeWidth={2.2} /></button>
             </div>
             {hasTabs && (

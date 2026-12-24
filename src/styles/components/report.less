@@ -44,6 +44,7 @@
   small { grid-column: 1; grid-row: 2; color: var(--color-text-muted); font-size: var(--font-size-sm); }
 }
 /* ── 한 달 시트(DESIGN.md 3.26): 함께 | 나 | 상대방 탭 ── */
+.month-view-title { min-width: 0; .ellipsis(); } // 제목에 이름이 들어가 길면 말줄임
 .month-view-tabs.period-tabs { grid-template-columns: repeat(3, minmax(0, 1fr));
   button { display: flex; min-width: 0; align-items: center; justify-content: center; gap: var(--space-1); }
   .month-view-tab-name { .ellipsis(); }
@@ -56,7 +57,11 @@
 // 쓴 돈 카드: 대시보드 각자 칸(.total-person)과 같은 모양, 폭만 넓게. 아래 1px 줄 뒤 남은 계산, 해설은 카드 밖
 .month-view-card { padding: var(--space-4);
   .total-person-name small { font-size: var(--font-size-xs); font-weight: var(--font-weight-medium); }
-  .budget-calc { margin-top: var(--space-1); border-top: 1px solid var(--color-border); font-size: var(--font-size-sm); .report-total td { font-size: var(--font-size-md); } }
+  // 쓴 돈에 딸린 계산(12/24 사용자 '묶어서 왼쪽 마진, 부가적인 느낌으로'): 들여쓰고, 두 줄 사이 선 없이 붙여요.
+  .budget-calc { width: calc(100% - var(--space-4)); margin: var(--space-1) 0 0 var(--space-4); border-top: 1px solid var(--color-border); font-size: var(--font-size-sm);
+    th, td { padding-bottom: 0; border: 0; }
+    .report-total th, .report-total td { padding-top: var(--space-2); border: 0; font-size: inherit; }
+  }
   + .report-commentary { margin-top: var(--space-3); font-size: var(--font-size-sm); }
 }
 // 계산표의 '남은 고정 지출 ›': 누르면 남은 고정 지출 시트
