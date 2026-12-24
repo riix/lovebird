@@ -11,6 +11,10 @@
   > span { display: -webkit-box; min-width: 0; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; word-break: keep-all; }
 }
 .news-ticker.is-multi .news-line > span { .ellipsis(); display: block; }
+// 3줄씩일 때 맨 윗줄은 제목처럼 조금 크고 굵게. 줄 높이는 셋이 같아 카드 높이는 그대로예요.
+.news-ticker.is-multi .is-lead > span { color: var(--color-text-strong); font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); transform-origin: left center; }
+.news-track.is-rolling .is-lead + .is-lead > span { animation: news-grow .5s var(--ease-out) both; }
+@keyframes news-grow { from { color: var(--color-text); font-weight: var(--font-weight-regular); transform: scale(.875); } } // 14px → 16px
 @keyframes news-roll { from { transform: none; } to { transform: translateY(calc(var(--news-line) * -1)); } }
 
 // 문구 안 강조

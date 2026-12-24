@@ -35,9 +35,11 @@ const NewsTicker = ({ lines, count, label, onOpen }) => {
       <span className="news-mark" aria-hidden="true"><Icon name="megaphone" size={18} strokeWidth={1.8} /></span>
       <span className="news-window" style={{ '--news-count': Math.min(count, lines.length) }}>
         <span key={step} className={`news-track${rolls && step ? ' is-rolling' : ''}`}>
-          {shown.map((position) => {
+          {shown.map((position, index) => {
             const line = lines[position % lines.length];
-            return <span key={position} className="news-line"><span>{line.node}</span></span>;
+            // 3줄씩: 맨 윗자리 줄만 크게. 밀려 올라갈 땐 나가는 줄(0)은 큰 채로, 새로 맨 위가 되는 줄(1)은 커지면서 올라가요.
+            const lead = count > 1 && (index === 0 || (index === 1 && step > 0 && rolls));
+            return <span key={position} className={`news-line${lead ? ' is-lead' : ''}`}><span>{line.node}</span></span>;
           })}
         </span>
       </span>
