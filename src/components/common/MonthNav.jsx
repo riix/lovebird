@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import Icon from '../layout/Icon.jsx';
 import BottomSheet from './BottomSheet.jsx';
 import { formatMonth, formatShortMonth, getCurrentMonth, getNextMonth, shiftMonth } from '../../utils/month.js';
@@ -70,7 +71,8 @@ const MonthNav = ({ months, value, onChange }) => {
       <button type="button" className="month-step" onClick={() => onChange(nextMonth)} disabled={!nextMonth} {...tip(stepLabel(nextMonth))} aria-label={nextMonth ? `다음 달 (${formatMonth(nextMonth)})` : '다음 달'}>
         <Icon name="chevronRight" size={22} strokeWidth={2.2} />
       </button>
-      {open && <MonthSheet months={months} value={value} onSelect={onChange} onClose={() => setOpen(false)} />}
+      {/* PC 두 칸의 붙어 있는 왼쪽 칸(sticky) 안에 그리면 오른쪽 칸이 시트 위로 비쳐서, 화면 맨 바깥에 그려요. */}
+      {open && createPortal(<MonthSheet months={months} value={value} onSelect={onChange} onClose={() => setOpen(false)} />, document.body)}
     </div>
   );
 };
