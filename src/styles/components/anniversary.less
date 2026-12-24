@@ -63,7 +63,19 @@
 .anniversary-add { justify-content: center; gap: var(--space-1); color: var(--color-primary); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
 // 즐거운 날 자동 포함하기: 스위치 + 설명 + 날 이름. PC에선 왼쪽 목록 카드와 윗선을 맞추고 내용만큼만.
 .holiday-card { .card(); .repeat-toggle { justify-content: space-between; } .repeat-hint { word-break: keep-all; } }
-@media @split-up { .holiday-card { grid-area: 2 / 2; align-self: start; } }
+// 날 이름: 월일을 앞에. PC는 날짜 칸 너비를 맞춰 아래로 나열하고, 휴대폰은 쉼표로 이어 써요.
+.holiday-days { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-1) var(--space-3); margin: var(--space-3) 0 0; padding: 0; color: var(--color-text); font-size: var(--font-size-sm); line-height: var(--leading-normal); list-style: none; .tnum();
+  li, .holiday-day { display: contents; }
+  small { color: var(--color-text-muted); font-size: inherit; }
+  .holiday-comma { display: none; }
+}
+@media @mobile {
+  .holiday-days { display: block; margin-top: var(--space-2);
+    li, .holiday-comma { display: inline; }
+    .holiday-day { display: inline; white-space: nowrap; }
+  }
+}
+@media @split-up { .holiday-card { grid-area: 2 / 2; } .holiday-card, .anniversary-list { align-self: start; } }
 
 // 기념일 등록·수정 창
 .anniversary-kinds { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }

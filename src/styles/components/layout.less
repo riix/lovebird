@@ -47,7 +47,7 @@
 .dashboard { display: flex; width: min(100%, var(--content-width)); flex-direction: column; gap: var(--card-gap); margin: 0 auto; }
 .split-main, .split-side { display: flex; min-width: 0; flex-direction: column; gap: var(--card-gap); }
 // 페이지 머리(DESIGN.md 3.2): 왼쪽 제목, 오른쪽 (검색)·월 이동. 하단 메뉴 페이지가 같은 크기·자리.
-.page-header { display: flex; min-height: 48px; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-2);
+.page-header { display: flex; min-height: var(--page-header-height); align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-2);
   h1 { color: var(--color-text-strong); font-size: var(--font-size-2xl); font-weight: var(--font-weight-bold); letter-spacing: var(--tracking-tight); line-height: var(--leading-tight); white-space: nowrap; }
 }
 .page-header-end { display: flex; flex: 0 0 auto; align-items: center; gap: var(--space-1); }
@@ -123,6 +123,8 @@
 .expenses-calendar { display: none; }
 @media @split-up {
   .dashboard.is-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--split-gap); align-items: start; }
+  // 오른쪽 첫 카드가 왼쪽 첫 카드와 같은 높이에서 시작하게: 제목 줄 + 제목 아래 여백 + 카드 사이만큼 비워요.
+  .split-side { padding-top: calc(var(--page-header-height) + var(--space-2) + var(--card-gap)); }
   .expenses-page .split-main { position: sticky; top: var(--space-10); }
   .expenses-page .history-day { scroll-margin-top: var(--space-10); }
   .expenses-calendar, .dashboard .calendar-section { display: block; .calendar-day { height: var(--split-calendar-day-height); } }
