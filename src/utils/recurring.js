@@ -1,5 +1,3 @@
-import { getCategory } from '../constants/categories.js';
-
 const pad = (value) => String(value).padStart(2, '0');
 
 // 그 달의 반복일. 29~31일이 없는 달은 말일이에요(서버 자동 기록과 같은 규칙).
@@ -16,7 +14,6 @@ export const getPlannedExpenses = (rules, month, { currentUserId, profilesById =
   .filter((rule) => !rule.lastMonth || rule.lastMonth < month)
   .map((rule) => {
     const isMine = rule.userId === currentUserId;
-    const categoryLabel = getCategory(rule.category).label;
     return {
       id: `planned-${rule.id}-${month}`,
       planned: true,
@@ -24,10 +21,12 @@ export const getPlannedExpenses = (rules, month, { currentUserId, profilesById =
       person: isMine ? 'me' : 'partner',
       name: profilesById[rule.userId]?.nickname || (isMine ? '나' : '상대방'),
       memo: rule.memo,
-      merchant: rule.memo || categoryLabel,
+      merchant: rule.merchant,
+      detailLabel: rule.detailLabel,
+      subcategory: rule.subcategory,
       amount: rule.amount,
       category: rule.category,
-      categoryLabel,
+      categoryLabel: rule.categoryLabel,
       date: getRecurringDate(month, rule.day),
       time: '',
       recurringId: rule.id,

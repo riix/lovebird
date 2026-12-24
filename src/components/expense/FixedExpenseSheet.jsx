@@ -19,7 +19,7 @@ const Row = ({ expense }) => {
         <div className="expense-title"><b {...tipWhenCut(expense.merchant || item.label)}>{expense.merchant || item.label}</b></div>
         <span>
           <span className="expense-person"><i aria-hidden="true" />{expense.name}</span>
-          {hasMemo && <> · {item.label}</>} <time className="expense-time">{formatDay(expense.date)}</time>
+          {hasMemo && <> · {expense.detailLabel}</>} <time className="expense-time">{formatDay(expense.date)}</time>
         </span>
       </div>
       <div className="expense-side"><b className="expense-amount">{formatCurrency(expense.amount)}<small>원</small></b></div>

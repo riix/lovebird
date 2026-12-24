@@ -163,7 +163,7 @@ const ExpenseDayList = ({ days, dayTotals = {}, dayNotes = {}, showGaps = false,
           </div>
           <span>
             <span className="expense-person"><i aria-hidden="true" />{expense.name}</span>
-            {hasMemo && <> · {item.label}</>}
+            {hasMemo && <> · {expense.detailLabel}</>}
             {(withDate || expense.time) && <> <time className={`expense-time${withDate && expense.date === selectedDate ? ' is-selected' : ''}`}>{withDate ? formatDayHeading(expense.date).label : expense.time}</time></>}
           </span>
         </div>

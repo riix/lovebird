@@ -3,7 +3,7 @@ import AppShell from '../../components/layout/AppShell.jsx';
 import Icon from '../../components/layout/Icon.jsx';
 import ToolHeader from './ToolHeader.jsx';
 import { getCategory } from '../../constants/categories.js';
-import { GIFT_CATEGORY, getGiftKind } from '../../constants/gifts.js';
+import { GIFT_CATEGORY, getSubcategory } from '../../constants/subcategories.js';
 import { formatCurrency } from '../../utils/currency.js';
 import { byNewest } from '../../utils/expenseStats.js';
 import { groupGiftsByPerson } from '../../utils/gifts.js';
@@ -14,7 +14,7 @@ const SEARCH_FROM = 6; // 이만큼 모이면 이름 찾기 칸이 나와요
 
 // 한 건. 내 기록은 누르면 지출 수정 창이 열리고, 상대방 기록은 보기만 해요.
 const GiftRow = ({ expense, onEdit }) => {
-  const kind = getGiftKind(expense.gift.kind);
+  const kind = getSubcategory(GIFT_CATEGORY, expense.gift.kind);
   const content = (
     <>
       <span className="gift-mark"><Icon name={kind.icon} size={18} /></span>
@@ -78,7 +78,7 @@ const Gifts = ({ household, me, partner, expenses, onAddGift, onEditExpense }) =
           ) : (
             <section className="gift-empty">
               <h2>아직 적은 경조사가 없어요</h2>
-              <p>지출을 추가할 때 &apos;{getCategory(GIFT_CATEGORY).label}&apos;에서 종류를 고르면 여기에 사람별로 모여요.</p>
+              <p>지출을 추가할 때 &apos;{getCategory(GIFT_CATEGORY).label}&apos;에서 결혼, 돌, 장례, 기타를 고르면 여기에 사람별로 모여요.</p>
             </section>
           )}
           {!rows.length && addButton}

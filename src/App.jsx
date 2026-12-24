@@ -63,7 +63,7 @@ import BrandMark from './components/common/BrandMark.jsx';
 import BrandText from './components/common/BrandText.jsx';
 import ScrollToTop from './components/common/ScrollToTop.jsx';
 import Splash from './components/common/Splash.jsx';
-import { GIFT_CATEGORY } from './constants/gifts.js';
+import { GIFT_CATEGORY } from './constants/subcategories.js';
 import { getPlannedExpenses } from './utils/recurring.js';
 import { getVisitCounts } from './utils/expenseStats.js';
 import { getCurrentMonth, getNextMonth, localToday } from './utils/month.js';

@@ -1,7 +1,6 @@
 import { requireSupabase, supabase } from '../lib/supabase.js';
-import { getCategory } from '../constants/categories.js';
-import { getGiftName, toGift } from '../utils/gifts.js';
 import { toAppError } from '../utils/errors.js';
+import { describeExpense } from '../utils/subcategory.js';
 
 const timeFormat = new Intl.DateTimeFormat('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false });
 const formatTime = (isoString) => (isoString ? timeFormat.format(new Date(isoString)) : '');
@@ -11,22 +10,15 @@ const formatExpenseRow = (row, currentUserId, profilesById = {}) => {
   // 탈퇴한 사람이 남긴 기록은 기록한 사람이 비어 있어요(person 'gone', 누구의 몫에도 안 들어가요).
   const isGone = row.user_id == null;
   const profile = profilesById[row.user_id];
-  const memo = (row.memo || '').trim();
-  const categoryLabel = getCategory(row.category).label;
-  const gift = toGift(row);
   return {
     id: row.id,
     householdId: row.household_id,
     userId: row.user_id,
     person: isGone ? 'gone' : isMine ? 'me' : 'partner',
     name: isGone ? '탈퇴한 사람' : profile?.nickname || (isMine ? '나' : '상대방'),
-    memo,
-    // 화면에 보이는 이름. 경조사는 '김민수 결혼 · 메모'
-    merchant: [gift && getGiftName(gift), memo].filter(Boolean).join(' · ') || categoryLabel,
-    gift,
+    ...describeExpense(row),
     amount: row.amount,
     category: row.category,
-    categoryLabel,
     date: row.expense_date,
     createdAt: row.created_at,
     recurringId: row.recurring_id || null,
@@ -36,7 +28,7 @@ const formatExpenseRow = (row, currentUserId, profilesById = {}) => {
 };
 
 // 예전에 기념일에 연결한 값(anniversary_id)은 읽지도 고치지도 않아요. 그래서 기록을 수정해도 서버에 그대로 남아요(엑셀 내보내기만 읽어요).
-const COLUMNS = 'id, household_id, user_id, amount, category, memo, expense_date, created_at, updated_at, recurring_id, is_highlighted, gift_kind, gift_person';
+const COLUMNS = 'id, household_id, user_id, amount, category, memo, expense_date, created_at, updated_at, recurring_id, is_highlighted, subcategory, gift_person';
 
 // 가계부의 지출을 최신순으로 받아요(이름 붙이기 전 원본 행). 앱을 열 때 가족 정보와 동시에 받으려고 나눠 두었어요.
 // 서버는 한 번에 1,000줄까지만 돌려줘요. 가져오기로 기록이 많아져도 빠짐없이 받도록 1,000줄씩 이어 받아요.
@@ -64,10 +56,10 @@ export const listExpenses = async (householdId, currentUserId, profilesById) => 
   toExpenses(await fetchExpenseRows(householdId), currentUserId, profilesById)
 );
 
-// 경조사 칸(DESIGN.md 3.35). 비우면 null로 저장해요.
-const toGiftColumns = (gift) => ({ gift_kind: gift?.kind || null, gift_person: gift?.person.trim() || null });
+// 종류 칸(DESIGN.md 3.35). 비우면 null로 저장해요.
+const toSubcategoryColumns = (subcategory, giftPerson) => ({ subcategory: subcategory || null, gift_person: giftPerson.trim() || null });
 
-export const createExpense = async ({ householdId, userId, amount, category, memo, date, highlighted = false, gift = null }, profilesById) => {
+export const createExpense = async ({ householdId, userId, amount, category, memo, date, highlighted = false, subcategory = '', giftPerson = '' }, profilesById) => {
   const client = requireSupabase();
   const { data, error } = await client
     .from('expenses')
@@ -79,7 +71,7 @@ export const createExpense = async ({ householdId, userId, amount, category, mem
       memo: (memo || '').trim(),
       expense_date: date,
       is_highlighted: highlighted,
-      ...toGiftColumns(gift),
+      ...toSubcategoryColumns(subcategory, giftPerson),
     })
     .select(COLUMNS)
     .single();
@@ -88,7 +80,7 @@ export const createExpense = async ({ householdId, userId, amount, category, mem
   return formatExpenseRow(data, userId, profilesById);
 };
 
-export const updateExpense = async (id, { amount, category, memo, date, highlighted = false, gift = null }, currentUserId, profilesById) => {
+export const updateExpense = async (id, { amount, category, memo, date, highlighted = false, subcategory = '', giftPerson = '' }, currentUserId, profilesById) => {
   const client = requireSupabase();
   const { data, error } = await client
     .from('expenses')
@@ -98,7 +90,7 @@ export const updateExpense = async (id, { amount, category, memo, date, highligh
       memo: (memo || '').trim(),
       expense_date: date,
       is_highlighted: highlighted,
-      ...toGiftColumns(gift),
+      ...toSubcategoryColumns(subcategory, giftPerson),
     })
     .eq('id', id)
     .select(COLUMNS)
@@ -144,7 +136,7 @@ export const listRecurringRules = async (householdId) => {
   const client = requireSupabase();
   const { data, error } = await client
     .from('recurring_expenses')
-    .select('id, user_id, amount, category, memo, day_of_month, last_month, active')
+    .select('id, user_id, amount, category, memo, subcategory, day_of_month, last_month, active')
     .eq('household_id', householdId)
     .eq('active', true);
   if (error) throw toAppError(error);
@@ -154,7 +146,7 @@ export const listRecurringRules = async (householdId) => {
     day: row.day_of_month,
     amount: row.amount,
     category: row.category,
-    memo: (row.memo || '').trim(),
+    ...describeExpense(row),
     lastMonth: (row.last_month || '').slice(0, 7),
   }));
 };
@@ -168,9 +160,9 @@ export const startRecurring = async (expenseId) => {
 
 // 다음 달 '나갈 예정' 수정: 반복 규칙만 고쳐요(이미 기록된 지출은 그대로). 본인 반복만.
 // 반복일이 이미 지났고 이번 달 기록이 없으면 서버가 바로 기록하고 그 건수를 돌려줘요.
-export const updateRecurring = async (ruleId, { amount, category, memo, day }) => {
+export const updateRecurring = async (ruleId, { amount, category, memo, subcategory, day }) => {
   const { data, error } = await requireSupabase().rpc('update_recurring_expense', {
-    p_rule_id: ruleId, p_amount: amount, p_category: category, p_memo: (memo || '').trim(), p_day: day,
+    p_rule_id: ruleId, p_amount: amount, p_category: category, p_memo: (memo || '').trim(), p_day: day, p_subcategory: subcategory || null,
   });
   if (error) throw toAppError(error);
   return data || 0;

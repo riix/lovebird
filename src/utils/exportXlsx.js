@@ -1,6 +1,6 @@
 import { getCategory } from '../constants/categories.js';
-import { getGiftKind } from '../constants/gifts.js';
-import { toGift } from './gifts.js';
+import { getSubcategory } from '../constants/subcategories.js';
+import { describeExpense } from './subcategory.js';
 
 // 기록 내보내기 파일 형식(DESIGN.md 3.22). 가져오기도 이 머리글 이름으로 열을 찾으니 이름을 바꾸지 마세요.
 export const EXPORT_SHEET_NAME = '내역';
@@ -13,7 +13,7 @@ export const EXPORT_COLUMNS = [
   { header: '금액', width: 12 },
   { header: '고정 지출', width: 10 },
   { header: '기념일', width: 14 },
-  { header: '경조사 종류', width: 12 },
+  { header: '종류', width: 12 },
   { header: '누구', width: 14 },
 ];
 
@@ -43,7 +43,7 @@ const text = (value) => {
 export const buildExportRows = (rows, { names = {}, anniversaryNames = {} } = {}) => [
   EXPORT_COLUMNS.map(({ header }) => ({ value: header, fontWeight: 'bold' })),
   ...rows.map((row) => {
-    const gift = toGift(row);
+    const { subcategory, gift } = describeExpense(row);
     return [
       { value: toExcelDate(row.expense_date), type: Date, format: 'yyyy-mm-dd' },
       text(formatTime(row.created_at)),
@@ -53,7 +53,7 @@ export const buildExportRows = (rows, { names = {}, anniversaryNames = {} } = {}
       { value: Number(row.amount), type: Number, format: '#,##0' },
       row.recurring_id ? { value: '예', type: String } : null,
       row.anniversary_id ? text(anniversaryNames[row.anniversary_id]) : null,
-      gift ? text(getGiftKind(gift.kind).label) : null,
+      text(getSubcategory(row.category, subcategory)?.label),
       gift ? text(gift.person) : null,
     ];
   }),
