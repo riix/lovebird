@@ -112,7 +112,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
   const [compareOn, setCompareOn] = useState(false); // 어디에 썼을까요: 지난달 막대 함께 보기
   const [categoriesOpen, setCategoriesOpen] = useState(false); // 어디에 썼을까요: 5개 뒤 나머지 펼치기(저장하지 않아 다시 열면 접힘)
   const [anniversaryOpen, setAnniversaryOpen] = useState(false);
-  const [newsOpen, setNewsOpen] = useState(false); // 뉴스티커를 전부 보는 시트
+  const [newsOpen, setNewsOpen] = useState(false); // 뉴스티커 문구를 고르는 시트
   const [tickerLines, setTickerLines] = useState(readTickerLines); // 뉴스티커에 한 번에 보이는 줄 수(1 | 3)
   const changeTickerLines = (count) => { setTickerLines(count); saveTickerLines(count); };
   const [newsOff, setNewsOff] = useState(readNewsOff); // 뉴스티커에서 끈 문구
@@ -241,7 +241,6 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
   });
   const pickedLines = newsLines.filter((line) => !newsOff.includes(line.key));
   const tickerNews = pickedLines.length ? pickedLines : newsLines;
-  const newsTitle = `${Number(month.slice(5))}월 한눈에 보기`;
   // 카드 순서(DESIGN.md 3.27): 길게 눌러 옮긴 대로. 카드가 옆 칸으로 가면 새로 그려지니 등장 효과도 다시 지켜봐요.
   const [cardLayout, setCardLayout] = useState(readCardLayout);
   const changeCardLayout = (next) => { setCardLayout(next); saveCardLayout(next); };
@@ -268,8 +267,8 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
         )}
       >
         {!isPlanned && (
-        <SortCard id="ticker" title="한눈에 보기">
-          <NewsTicker key={month} lines={tickerNews} count={tickerLines} label={newsTitle} onOpen={() => setNewsOpen(true)} />
+        <SortCard id="ticker" title="뉴스티커">
+          <NewsTicker key={month} lines={tickerNews} count={tickerLines} label={`${Number(month.slice(5))}월 뉴스티커`} onOpen={() => setNewsOpen(true)} />
         </SortCard>
         )}
 
@@ -395,7 +394,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
       {monthTab && <MonthSheet report={report} people={budgetPeople} cards={spendCards} initialTab={monthTab} expenses={expenses} plannedExpenses={allPlanned} onEditBudget={() => setBudgetEditOpen(true)} onClose={() => setMonthTab(null)} />}
       {openCategory && <CategorySheet categoryId={openCategory.id} month={openCategory.month} expenses={expenses} onClose={() => setOpenCategory(null)} />}
       {anniversaryOpen && <AnniversarySheet title={isCurrentMonth ? '다가오는 기념일' : `${Number(month.slice(5))}월 기념일`} occurrences={sheetOccurrences} today={today} spending={spending} onClose={() => setAnniversaryOpen(false)} />}
-      {newsOpen && <NewsSheet title={newsTitle} lines={newsLines} count={tickerLines} onCountChange={changeTickerLines} off={newsOff} onOffChange={changeNewsOff} isCouple={Boolean(partner)} notify={notify} onClose={() => setNewsOpen(false)} />}
+      {newsOpen && <NewsSheet count={tickerLines} onCountChange={changeTickerLines} off={newsOff} onOffChange={changeNewsOff} isCouple={Boolean(partner)} notify={notify} onClose={() => setNewsOpen(false)} />}
       {fixedOpen && <FixedExpenseSheet month={getCurrentMonth()} done={fixedDone} upcoming={remaining} onClose={() => setFixedOpen(false)} />}
       {budgetEditOpen && (
         <BudgetSheet
