@@ -272,7 +272,7 @@ const Settings = ({ userEmail, household, me, partner, profilesById = {}, onProf
 
           <section className="settings-section">
             <div className="settings-title">
-              <h2>우리의 가계부</h2>
+              <h2>{partner ? '우리' : '내'} 가계부 이름</h2>
               <p>이름을 바꾸면 두 사람 모두에게 바뀌어요.</p>
             </div>
             <div className={`household-card${editingHousehold ? ' is-editing' : ''}`}>
