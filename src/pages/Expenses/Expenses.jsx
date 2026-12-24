@@ -24,7 +24,7 @@ import { TOUCH_DEVICE } from '../../hooks/useHoldToCopy.js';
 import { isUsingKeyboard } from '../../hooks/useFocusReturn.js';
 
 const PERSON_PARAMS = ['me', 'partner'];
-const SORT_OPTIONS = [{ value: 'latest', label: '최신순' }, { value: 'oldest', label: '오래된순' }, { value: 'amount', label: '고액순' }];
+const SORT_OPTIONS = [{ value: 'latest', label: '최신순' }, { value: 'oldest', label: '오래된순' }, { value: 'amount', label: '금액순' }];
 
 const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = [], showHolidays = true, household, me, partner, onAddExpense, onEditExpense, onDeleteExpense, onStopRecurring, highlightId, onNotify }) => {
   // 카테고리 상세 시트의 '지출 내역에서 보기'로 오면 ?category=food&month=2026-12, 대시보드 각자 시트에서 오면 ?person=me&month=2026-12 로 골라 둬요.
@@ -141,7 +141,7 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
   }, [category, chipRows.length]);
   const pickCategory = (id) => setCategory((current) => (current === id ? 'all' : id));
 
-  // 정렬: 오래된순은 날짜와 그날 항목을 뒤집고, 고액순은 묶음 없이 금액 큰 순(이번 달 '나갈 예정'은 아직 안 쓴 돈이라 빼요).
+  // 정렬: 오래된순은 날짜와 그날 항목을 뒤집고, 금액순은 묶음 없이 금액 큰 순(이번 달 '나갈 예정'은 아직 안 쓴 돈이라 빼요).
   const days = useMemo(() => {
     if (sort === 'amount') {
       return [['', filtered.filter((expense) => isPlanned || !expense.planned).sort((a, b) => b.amount - a.amount)]];
@@ -150,7 +150,7 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
     return sort === 'oldest' ? entries.reverse().map(([date, rows]) => [date, [...rows].reverse()]) : entries;
   }, [filtered, sort, isPlanned]);
   const hasRows = days.some(([, rows]) => rows.length);
-  // 검색 결과는 달별로 묶어요: [[month, days, 합계, 건수], ...]. 고액순은 달 구분 없이 한 줄씩.
+  // 검색 결과는 달별로 묶어요: [[month, days, 합계, 건수], ...]. 금액순은 달 구분 없이 한 줄씩.
   const monthGroups = useMemo(() => {
     if (!searching || sort === 'amount') return [];
     const groups = [];
@@ -271,13 +271,13 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
         <div className="expense-summary">
           <div><span>{category === 'all' ? '건수' : getCategory(category).label}</span><b>{count}<small>건</small></b></div>
           <div><span>{isPlanned ? '나갈 예정' : '지출 합계'}</span><b>{formatCurrency(total)}<small>원</small></b></div>
-          <button className="button-primary compact-button" onClick={addExpense}><Icon name="plus" size={17} /> 추가</button>
+          <button className="button-primary compact-button" onClick={addExpense}><Icon name="plus" size={17} /> 지출 추가하기</button>
         </div>
         )}
 
         <section className="category-chips" aria-label="카테고리" ref={chipsRef}>
           <button type="button" className={`category-chip${category === 'all' ? ' is-active' : ''}`} aria-pressed={category === 'all'} {...chipTip(chipTotal, chipCount)} onClick={() => setCategory('all')}>
-            전체{chipTotal > 0 && <small>{formatWonApprox(chipTotal)}</small>}
+            모두 보기{chipTotal > 0 && <small>{formatWonApprox(chipTotal)}</small>}
           </button>
           {chipRows.map((item) => (
             <button key={item.id} type="button" className={`category-chip${category === item.id ? ' is-active' : ''}`} aria-pressed={category === item.id} {...chipTip(item.amount, item.count)} style={{ '--category-color': item.color }} onClick={() => pickCategory(item.id)}>
@@ -338,7 +338,7 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
                 <>
                   <h2>{isPlanned ? '나갈 예정인 고정 지출이 없어요' : `${Number(month.slice(5))}월 기록이 아직 없어요`}</h2>
                   {!isPlanned && <p>쓴 돈을 바로 적어 두면 둘이 함께 볼 수 있어요.</p>}
-                  {!isPlanned && <button className="button-secondary" onClick={addExpense}>지출 기록하기</button>}
+                  {!isPlanned && <button className="button-secondary" onClick={addExpense}>지출 추가하기</button>}
                 </>
               ) : (
                 <>
@@ -363,7 +363,7 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
         </div>
       </div>
       {openCategory && <CategorySheet categoryId={openCategory.id} month={openCategory.month} expenses={expenses} onClose={() => setOpenCategory(null)} />}
-      <button className="add-expense" aria-label="지출 추가" onClick={addExpense}><Icon name="plus" size={22} /><span>지출 기록</span></button>
+      <button className="add-expense" aria-label="지출 추가하기" onClick={addExpense}><Icon name="plus" size={22} /><span>지출 추가하기</span></button>
     </AppShell>
   );
 };

@@ -16,7 +16,7 @@ import SpringBar from '../common/SpringBar.jsx';
 import { onRovingKeyDown, rovingTabIndex } from '../../utils/rovingFocus.js';
 
 const SPANS = [1, 3, 6];
-const LIST_SORTS = [{ value: 'latest', label: '최신순' }, { value: 'amount', label: '고액순' }];
+const LIST_SORTS = [{ value: 'latest', label: '최신순' }, { value: 'amount', label: '금액순' }];
 const GROUP_SORTS = [{ value: 'amount', label: '금액순' }, { value: 'count', label: '건수순' }];
 const GROUP_LIMIT = 5;
 const BAR_DELAY = 200; // 시트가 다 올라온 뒤 막대가 자라기 시작하기까지(ms)
@@ -59,7 +59,7 @@ const CategorySheet = ({ categoryId, month, expenses, onClose }) => {
     : detail.groups;
   const groupValue = (group) => (groupSort === 'count' ? group.count : group.amount);
   const maxGroup = Math.max(1, ...groups.map(groupValue));
-  // 지출 목록: 최신순은 날짜 묶음, 고액순은 묶음 없이 금액 큰 순(줄 안에 날짜).
+  // 지출 목록: 최신순은 날짜 묶음, 금액순은 묶음 없이 금액 큰 순(줄 안에 날짜).
   const days = listSort === 'amount'
     ? [['', [...detail.rows].sort((a, b) => b.amount - a.amount)]]
     : Object.entries(detail.rows.reduce((result, expense) => { (result[expense.date] ||= []).push(expense); return result; }, {}));

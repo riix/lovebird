@@ -67,11 +67,11 @@ const Split = ({ household, me, partner, onRecordAmount }) => {
 
   const labelOf = (id) => {
     const index = people.findIndex((person) => person.id === id);
-    return people[index]?.name.trim() || `참여자${index + 1}`;
+    return people[index]?.name.trim() || `참가자${index + 1}`;
   };
   const placeName = (place, i) => place.name.trim() || `${i + 1}차`;
 
-  // 참여자
+  // 참가자
   const addPerson = () => setSetup((current) => (current.people.length >= MAX_PEOPLE ? current : {
     ...current, people: [...current.people, { id: `p${current.seq}`, name: '' }], seq: current.seq + 1,
   }));
@@ -151,13 +151,13 @@ const Split = ({ household, me, partner, onRecordAmount }) => {
             <ul className="split-people">
               {people.map((person, i) => (
                 <Collapse as="li" key={person.id} appear={ready} leaving={leaving.includes(person.id)} onLeft={() => { removePerson(person.id); left(person.id); }}>
-                  <input className="text-input" value={person.name} placeholder={`참여자${i + 1}`} aria-label={`참여자 ${i + 1} 이름`} onChange={(event) => renamePerson(person.id, event.target.value)} />
+                  <input className="text-input" value={person.name} placeholder={`참가자${i + 1}`} aria-label={`참가자 ${i + 1} 이름`} onChange={(event) => renamePerson(person.id, event.target.value)} />
                   {US.includes(person.id) && <span className="split-us">우리</span>}
                   <button type="button" className="split-remove" onClick={() => leave(person.id)} disabled={people.length - leavingPeople <= MIN_PEOPLE || leaving.includes(person.id)} aria-label={`${labelOf(person.id)} 빼기`}><Icon name="close" size={16} strokeWidth={2.2} /></button>
                 </Collapse>
               ))}
             </ul>
-            {people.length < MAX_PEOPLE && <button type="button" className="split-add" onClick={addPerson}><Icon name="plus" size={16} strokeWidth={2.4} />한 명 더</button>}
+            {people.length < MAX_PEOPLE && <button type="button" className="split-add" onClick={addPerson}><Icon name="plus" size={16} strokeWidth={2.4} />한 명 더하기</button>}
           </section>
 
           <section className="split-section">

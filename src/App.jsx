@@ -375,7 +375,7 @@ const App = () => {
     }
   };
 
-  // 가족 기념일 등록·수정·삭제(부부 둘 다). 실패하면 창에서 오류를 보여줘요.
+  // 가족 기념일 등록·수정·지우기(부부 둘 다). 실패하면 창에서 오류를 보여줘요.
   const sortAnniversaries = (list) => [...list].sort((a, b) => a.month - b.month || a.day - b.day);
   const saveAnniversary = async (id, values) => {
     const saved = id ? await updateAnniversary(id, values) : await createAnniversary(householdContext.household.id, values);
@@ -404,7 +404,7 @@ const App = () => {
       await removeExpense(id);
       await beforeRemove?.();
       setExpenses((current) => current.filter((expense) => expense.id !== id));
-      notify('지출을 삭제했어요.');
+      notify('지출을 지웠어요.');
     } catch (err) {
       notify(friendlyMessage(err.message));
     }

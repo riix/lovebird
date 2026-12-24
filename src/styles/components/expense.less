@@ -88,7 +88,7 @@ mark { .highlighter(); padding: 0 var(--space-hair); }
 }
 @media (prefers-reduced-motion: reduce) { .recent-days [data-reveal], .expense-history [data-reveal] { opacity: 1; transform: none; transition: none; } }
 
-// 좁은 휴대폰(380px 이하): 내 항목의 수정·삭제 버튼이 금액 칸을 넓혀 메모가 4~5자에서 잘렸어요.
+// 좁은 휴대폰(380px 이하): 내 항목의 수정·지우기 버튼이 금액 칸을 넓혀 메모가 4~5자에서 잘렸어요.
 // 버튼을 메모·금액 아래 한 줄로 내려 메모가 금액 바로 앞까지 쓰게 해요.
 @media @narrow {
   .history-row { display: grid; grid-template-columns: var(--icon-mark) minmax(0, 1fr) auto; column-gap: var(--space-3); row-gap: 0; }

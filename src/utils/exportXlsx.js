@@ -1,6 +1,6 @@
 import { getCategory } from '../constants/categories.js';
 
-// 내 기록 내보내기 파일 형식(DESIGN.md 3.22). 가져오기도 이 머리글 이름으로 열을 찾으니 이름을 바꾸지 마세요.
+// 기록 내보내기 파일 형식(DESIGN.md 3.22). 가져오기도 이 머리글 이름으로 열을 찾으니 이름을 바꾸지 마세요.
 export const EXPORT_SHEET_NAME = '내역';
 export const EXPORT_COLUMNS = [
   { header: '날짜', width: 12 },

@@ -159,7 +159,7 @@ const Ladder = ({ household, me, partner, onRecordResult }) => {
                     <b>{label('names', i)}</b>
                     <Icon name="arrow" size={14} />
                     <span>{label('results', end)}</span>
-                    {label('results', end) !== '꽝' && <button type="button" className="text-link" onClick={() => onRecordResult(`${label('results', end)} (사다리타기)`)}>지출 기록</button>}
+                    {label('results', end) !== '꽝' && <button type="button" className="text-link" onClick={() => onRecordResult(`${label('results', end)} (사다리타기)`)}>지출 추가하기</button>}
                   </li>
                 ))}
               </ul>
@@ -168,7 +168,7 @@ const Ladder = ({ household, me, partner, onRecordResult }) => {
               <button type="button" className="button-secondary" onClick={start}><Icon name="repeat" size={16} />새 사다리</button>
               <button type="button" className="button-primary" onClick={traceAll} disabled={traced.length === count}>모두 보기</button>
             </div>
-            <button type="button" className="text-link ladder-edit" onClick={() => setStage('setup')}>이름·결과 고치기</button>
+            <button type="button" className="text-link ladder-edit" onClick={() => setStage('setup')}>이름·결과 수정</button>
           </div>
         )}
       </div>

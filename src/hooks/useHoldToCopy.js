@@ -5,7 +5,7 @@ export const TOUCH_DEVICE = '(pointer: coarse)'; // 글자 선택을 막는 CSS(
 
 const HOLD_MS = 500; // 순서 바꾸기(useLongPressDrag)와 같은 시간
 const SLOP = 10; // 이만큼 움직이면 스크롤로 봐요
-const IGNORE = 'button, a, .recurring-popover'; // 카테고리 아이콘·수정·삭제·↻ 위에서는 복사하지 않아요
+const IGNORE = 'button, a, .recurring-popover'; // 카테고리 아이콘·수정·지우기·↻ 위에서는 복사하지 않아요
 
 // 꾹 눌렀다 떼면 복사(DESIGN.md 3.30, 휴대폰·태블릿만). 돌려준 함수로 줄마다 {...holdToCopy(() => 할 일)}을 붙여요.
 // 누르는 중 표시는 data-held로 해요. className을 바꾸면 등장 효과의 is-inview가 지워져요.

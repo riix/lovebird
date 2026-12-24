@@ -61,7 +61,7 @@ const AppShell = ({ children, household, me, partner, onAddExpense }) => {
             </NavLink>
           ))}
           {/* 오른쪽 아래 떠 있는 버튼과 같은 일을 해요(12/24 사용자: 둘 다 두기) */}
-          {onAddExpense && <button type="button" className="button-primary sidebar-add" onClick={() => onAddExpense()}><Icon name="plus" size={18} />지출 기록</button>}
+          {onAddExpense && <button type="button" className="button-primary sidebar-add" onClick={() => onAddExpense()}><Icon name="plus" size={18} />지출 추가하기</button>}
           {/* 설정은 기록 메뉴와 떼어 사이드바 맨 아래 */}
           <NavLink className={({ isActive }) => `nav-item nav-item-bottom${isActive ? ' is-active' : ''}`} to="/settings"><Icon name="settings" /><span>설정</span></NavLink>
         </nav>

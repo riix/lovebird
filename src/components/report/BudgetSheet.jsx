@@ -109,9 +109,9 @@ const BudgetSheet = ({ month, budget, reference, members = [], onClose, onSave }
       </BottomSheet>
       {confirmRemove && (
         <ConfirmDialog
-          title={`${monthName}부터 지출 예산을 없앨까요?`}
+          title={`${monthName}부터 지출 예산을 지울까요?`}
           message="지난달 지출 예산은 그대로 남아요."
-          confirmLabel="없애기"
+          confirmLabel="지우기"
           onCancel={() => setConfirmRemove(false)}
           onConfirm={() => { setConfirmRemove(false); save(null); }}
         />

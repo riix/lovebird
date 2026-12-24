@@ -347,7 +347,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
         <section className="recent-section">
           <div className="section-heading">
             <h2>{selectedDate ? `${selectedLabel} 지출` : '최근 지출'}{selectedDate && <AnniversaryNames className="section-anniversary" items={dayAnniversaries[selectedDate]} />}</h2>
-            <Link className="text-link" to="/expenses">전체 보기</Link>
+            <Link className="text-link" to="/expenses">모두 보기</Link>
           </div>
           {/* 날짜를 바꾸면 목록을 새로 그려 항목이 다시 차례로 떠오르게 해요. */}
           <div className="recent-days" key={selectedDate || 'recent'} ref={recentRef}>
@@ -355,7 +355,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
             {!listed.length && (selectedDate ? (
               <div className="dashboard-empty" data-reveal>
                 <p>{selectedLabel} ({formatWeekday(selectedDate).slice(0, 1)}) 에는 지출이 없어요</p>
-                {canAddOnSelected && <button type="button" className="text-link" onClick={() => onAddExpense(selectedDate)}>지출 기록하기</button>}
+                {canAddOnSelected && <button type="button" className="text-link" onClick={() => onAddExpense(selectedDate)}>지출 추가하기</button>}
               </div>
             ) : <p className="dashboard-empty" data-reveal>이 달에는 아직 기록이 없어요.</p>)}
             {canAddOnSelected && listed.length > 0 && (
@@ -411,7 +411,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
           }}
         />
       )}
-      <button className="add-expense" aria-label="지출 추가" onClick={addExpense}><Icon name="plus" size={22} /><span>지출 기록</span></button>
+      <button className="add-expense" aria-label="지출 추가하기" onClick={addExpense}><Icon name="plus" size={22} /><span>지출 추가하기</span></button>
     </AppShell>
   );
 };

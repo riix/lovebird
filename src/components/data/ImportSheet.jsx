@@ -33,7 +33,7 @@ const PreviewRow = ({ item }) => {
   );
 };
 
-// 엑셀 기록 가져오기(DESIGN.md 3.23): 파일 고르기 → 미리보기(건수·중복·오류·카테고리 맞추기) → 가져오기.
+// 파일에서 기록 가져오기(DESIGN.md 3.23): 파일 고르기 → 미리보기(건수·중복·오류·카테고리 맞추기) → 가져오기.
 // 파일은 기기 안에서만 읽어요. '가져오기'를 눌러야 저장돼요.
 const ImportSheet = ({ householdId, existingExpenses, onImported, onClose }) => {
   const inputRef = useRef(null);
@@ -116,7 +116,7 @@ const ImportSheet = ({ householdId, existingExpenses, onImported, onClose }) => 
       {(close) => (
         <>
           <div className="sheet-heading">
-            <h2 id="import-sheet-title">엑셀 기록 가져오기</h2>
+            <h2 id="import-sheet-title">파일에서 기록 가져오기</h2>
             {!importing && <button type="button" className="sheet-close" onClick={() => close()} aria-label="닫기"><Icon name="close" size={18} strokeWidth={2.2} /></button>}
           </div>
           <div className="month-sheet-body">

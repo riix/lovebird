@@ -19,7 +19,7 @@ const ExportSheet = lazy(() => import('../../components/settings/ExportSheet.jsx
 const OrderSheet = lazy(() => import('../../components/settings/OrderSheet.jsx'));
 const ImportSheet = lazy(() => import('../../components/data/ImportSheet.jsx'));
 
-// 우리 가족 기념일(DESIGN.md 3.18): 두 사람 모두 등록·수정·삭제. 날짜순(1월부터), 다음에 돌아오는 날까지 디데이.
+// 우리 가족 기념일(DESIGN.md 3.18): 두 사람 모두 등록·수정·지우기. 날짜순(1월부터), 다음에 돌아오는 날까지 디데이.
 const AnniversarySection = ({ anniversaries, onSave, onDelete }) => {
   const [editing, setEditing] = useState(null); // null | 'new' | 기념일
   const today = localToday();
@@ -399,11 +399,11 @@ const Settings = ({ userEmail, household, me, partner, profilesById = {}, onProf
             <h2>내 기록 관리</h2>
           </div>
           <button type="button" className="settings-row" onClick={() => setExporting(true)}>
-            내 기록 내보내기
+            기록 내보내기
             <Icon name="chevronRight" size={16} strokeWidth={2.2} />
           </button>
           <button type="button" className="settings-row" onClick={() => setImporting(true)}>
-            엑셀 파일에서 가져오기
+            파일에서 기록 가져오기
             <Icon name="chevronRight" size={16} strokeWidth={2.2} />
           </button>
           {importing && <Suspense fallback={null}><ImportSheet householdId={household?.id} existingExpenses={expenses} onImported={onImported} onClose={() => setImporting(false)} /></Suspense>}

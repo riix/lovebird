@@ -40,7 +40,7 @@ const getGapLabel = (dateA, dateB) => {
 // 꾹 눌러 복사하는 한 줄: '12/24 외식 65,830원'. 메모가 없으면 카테고리 이름, 아직 안 나간 고정 지출은 '(나갈 예정)'을 붙여요.
 const getCopyLine = (expense) => `${formatMonthDay(toUtc(expense.date))} ${expense.merchant || getCategory(expense.category).label} ${formatCurrency(expense.amount)}원${expense.planned ? ' (나갈 예정)' : ''}`;
 
-// 고정 지출 표시: 메모 옆 작은 ↻. 누르면 '매달 5일 반복 중 · 끄기' 말풍선(부부 둘 다 끌 수 있어요).
+// 고정 지출 표시: 메모 옆 작은 ↻. 누르면 '매달 5일 반복 중 · 반복 끄기' 말풍선(부부 둘 다 끌 수 있어요).
 const RecurringMark = ({ recurring, label, onStop }) => {
   const [open, setOpen] = useState(false);
   const [stopping, setStopping] = useState(false);
@@ -65,7 +65,7 @@ const RecurringMark = ({ recurring, label, onStop }) => {
       {open && (
         <span className="recurring-popover" role="dialog" aria-label="매달 반복">
           <span>매달 {recurring.day}일 반복 중</span>
-          {onStop && <button type="button" onClick={stop} disabled={stopping}>끄기</button>}
+          {onStop && <button type="button" onClick={stop} disabled={stopping}>반복 끄기</button>}
         </span>
       )}
     </span>
@@ -75,7 +75,7 @@ const RecurringMark = ({ recurring, label, onStop }) => {
 // 대시보드 지출 목록과 지출 내역 페이지가 함께 쓰는 날짜별 지출 묶음.
 // '12. 16(수) · 오늘' 머리말(오른쪽에 그날 합계) 아래로 항목: 카테고리 아이콘, 메모, '●이름 · 카테고리 18:38', 금액.
 // 형광펜을 켠 지출(highlighted)은 메모에 형광 그린 형광펜을 칠해요(<mark>).
-// 본인 지출은 수정·삭제할 수 있어요. planned(이번 달 남은·다음 달 예정 고정 지출) 항목은 흐리게, 본인 것은 '수정·반복 끄기', 상대방 것은 ↻ 말풍선(끄기)만.
+// 본인 지출은 수정하고 지울 수 있어요. planned(이번 달 남은·다음 달 예정 고정 지출) 항목은 흐리게, 본인 것은 '수정·반복 끄기', 상대방 것은 ↻ 말풍선(반복 끄기)만.
 // days: [[date, rows], ...] 보여줄 순서대로. flat이면 날짜 머리말 없이 rows를 그 순서대로 한 줄씩(날짜는 줄 안에). dayTotals: 날짜별 합계(없으면 rows 합계).
 // data-reveal: 감싼 쪽이 useRevealOnScroll로 화면에 들어올 때 차례로 떠오르게 해요(대시보드·지출 내역 공통).
 // dayNotes: 날짜별 기념일({ date: [{ name: '엄마 생신', holiday: false }] }), 머리말에 ' · 엄마 생신'으로 붙여요.
@@ -92,7 +92,7 @@ const ExpenseDayList = ({ days, dayTotals = {}, dayNotes = {}, showGaps = false,
   const rowNodes = useRef(new Map());
   const rowRef = (id) => (node) => { if (node) rowNodes.current.set(id, node); else rowNodes.current.delete(id); };
 
-  // 반복 항목이면 확인 = '반복도 끄고 삭제', 옆 버튼 = '이 지출만'.
+  // 반복 항목이면 확인 = '반복도 끄고 지우기', 옆 버튼 = '이 지출만'.
   // 서버에서 지워지면 목록에서 빼기 직전에(beforeRemove) 확인 창을 닫고, 그 줄이 눈앞에서 옅어지며 접혀요.
   // 그날의 마지막 한 건이면 날짜 머리말까지 함께 접혀요.
   // 키보드로 지웠으면 그 줄이 화면에서 빠진 다음, 다음 줄(없으면 앞 줄, 그것도 없으면 화면 제목)로 포커스를 옮겨요.
@@ -150,7 +150,7 @@ const ExpenseDayList = ({ days, dayTotals = {}, dayNotes = {}, showGaps = false,
     return () => cancelAnimationFrame(frame);
   }, [highlightId]);
 
-  // 한 줄. withDate(고액순처럼 날짜 묶음이 없을 때)면 시간 자리에 날짜('12. 10(수)')를 보여요.
+  // 한 줄. withDate(금액순처럼 날짜 묶음이 없을 때)면 시간 자리에 날짜('12. 10(수)')를 보여요.
   const renderRow = (expense, withDate = false) => {
     const item = getCategory(expense.category);
     const hasMemo = expense.merchant && expense.merchant !== item.label;
@@ -181,7 +181,7 @@ const ExpenseDayList = ({ days, dayTotals = {}, dayNotes = {}, showGaps = false,
           {expense.person === 'me' && !expense.planned && onEditExpense && (
             <div className="row-actions">
               <button onClick={() => onEditExpense(expense)} aria-label={`${expense.merchant} 수정`}>수정</button>
-              <button onClick={() => setDeleteTarget(expense)} aria-label={`${expense.merchant} 삭제`}>삭제</button>
+              <button onClick={() => setDeleteTarget(expense)} aria-label={`${expense.merchant} 지우기`}>지우기</button>
             </div>
           )}
         </div>
@@ -234,7 +234,7 @@ const ExpenseDayList = ({ days, dayTotals = {}, dayNotes = {}, showGaps = false,
       {deleteTarget && (deleteTarget.recurring ? (
         <ConfirmDialog
           title="이 지출만 지울까요, 반복도 끌까요?"
-          message="반복을 끄면 다음 달부터 자동 기록하지 않아요. 삭제한 기록은 되돌릴 수 없어요."
+          message="반복을 끄면 다음 달부터 자동 기록하지 않아요. 지운 기록은 되돌릴 수 없어요."
           extraLabel="이 지출만"
           onExtra={() => handleConfirmDelete(false)}
           confirmLabel="반복도 끄기"
@@ -243,8 +243,8 @@ const ExpenseDayList = ({ days, dayTotals = {}, dayNotes = {}, showGaps = false,
         />
       ) : (
         <ConfirmDialog
-          title="이 지출을 삭제할까요?"
-          message="삭제한 기록은 되돌릴 수 없어요."
+          title="이 지출을 지울까요?"
+          message="지운 기록은 되돌릴 수 없어요."
           onCancel={() => { if (!deleting) setDeleteTarget(null); }}
           onConfirm={() => handleConfirmDelete(false)}
         />

@@ -105,7 +105,7 @@ export const deleteExpense = async (id) => {
   if (error) throw toAppError(error);
 };
 
-// 엑셀 기록 가져오기(DESIGN.md 3.23). 먼저 서버에 가져오기를 시작하고(연속 가져오기 제한을 서버가 세요),
+// 파일에서 기록 가져오기(DESIGN.md 3.23). 먼저 서버에 가져오기를 시작하고(연속 가져오기 제한을 서버가 세요),
 // 500건씩 나눠 보내요. 가계부와 기록한 사람은 서버가 '나'로 정해요.
 // 묶음 하나가 인터넷 문제로 실패하면 한 번 더 보내 봐요(서버가 같은 묶음은 두 번 넣지 않아요). 그래도 실패하면 그때까지 넣은 건수를 붙여 알려요.
 export const importExpenses = async (householdId, rows, { batchSize = 500, onProgress } = {}) => {
