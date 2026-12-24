@@ -7,6 +7,7 @@
 // 대시보드 기념일 줄: 총액 카드 아래 얇은 카드
 .anniversary-strip { display: flex; width: 100%; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border: 0; border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-card); color: var(--color-text); cursor: pointer; text-align: left;
   > svg { flex: 0 0 auto; color: var(--color-text-faint); }
+  @media @narrow { gap: var(--space-2); } // '12.28 (월, 음력 11.20) ·'이 한 줄에 들어가게
   &:focus-visible { outline-color: var(--color-anniversary); }
 }
 .anniversary-strip-main { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: var(--space-hair);
@@ -35,6 +36,8 @@
 .anniversary-row { display: flex; min-height: 64px; align-items: center; gap: var(--space-3); padding: var(--space-2) 0;
   & + & { border-top: 1px solid var(--color-border); }
   &.is-past { opacity: .55; }
+  // 아주 좁으면 예상 금액을 날짜 아래 줄로(날짜가 중간에 끊기지 않게)
+  @media (max-width: 359px) { flex-wrap: wrap; row-gap: 0; .anniversary-expected { flex-basis: 100%; flex-direction: row; align-items: baseline; gap: var(--space-1); padding-left: calc(40px + var(--space-3)); } }
 }
 .anniversary-row-main { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: var(--space-hair);
   b { .ellipsis(); color: var(--color-text-strong); font-size: var(--font-size-md); font-weight: var(--font-weight-medium); }
@@ -53,6 +56,7 @@
   & + & { border-top: 1px solid var(--color-border); }
   &:hover { background: var(--color-surface-muted); }
   > svg:last-child { flex: 0 0 auto; color: var(--color-text-faint); }
+  @media @narrow { gap: var(--space-2); }
   small { flex: 0 0 auto; color: var(--color-text-muted); font-size: var(--font-size-sm); white-space: nowrap; @media @narrow { display: flex; flex-direction: column; align-items: flex-end; } }
   &:focus-visible { outline-offset: -2px; }
 }
