@@ -49,7 +49,8 @@
 .total-budget.is-over { .total-budget-bar i { background: var(--color-danger); } .total-budget-text b { color: var(--color-danger); } }
 
 // 각자 칸: 옅은 회색 칸 두 개, 색은 점과 막대로만
-.total-split { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); margin-top: var(--space-5); padding-top: var(--space-5); border-top: 1px solid var(--color-border); }
+// 칸 아래 줄은 기록 안내. 세로로 먼저 채워 두 칸의 높이와 안내 줄이 나란해요.
+.total-split { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto; grid-auto-flow: column; gap: var(--space-2); margin-top: var(--space-5); padding-top: var(--space-5); border-top: 1px solid var(--color-border); }
 .total-person { display: flex; min-width: 0; flex-direction: column; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius-md); background: var(--color-surface-muted); color: var(--color-text); }
 .total-person-name { .ellipsis(); display: flex; align-items: center; gap: var(--space-1); color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold);
   > i { width: 8px; height: 8px; flex: 0 0 8px; border-radius: 50%; }
@@ -79,8 +80,8 @@ button.total-person { border: 0; cursor: pointer; font: inherit; text-align: lef
   &.is-over b { color: var(--color-danger); }
   &.is-note { color: var(--color-text-muted); }
 }
-.total-person-age { align-self: flex-start; color: var(--color-text-muted); font-size: var(--font-size-sm); line-height: var(--leading-tight);
-  &.is-stale { padding: var(--space-hair) var(--space-2); border-radius: var(--radius-xs); background: var(--color-warning-soft); color: var(--color-on-warning); font-weight: var(--font-weight-semibold); }
+.total-person-age { justify-self: start; margin: 0 var(--space-3); color: var(--color-text-muted); font-size: var(--font-size-sm); line-height: var(--leading-tight);
+  &.is-stale { margin: 0 var(--space-1); padding: var(--space-hair) var(--space-2); border-radius: var(--radius-xs); background: var(--color-warning-soft); color: var(--color-on-warning); font-weight: var(--font-weight-semibold); }
 }
 .total-invite { display: flex; align-items: center; gap: var(--space-hair); color: var(--color-text-strong); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
 

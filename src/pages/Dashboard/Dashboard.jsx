@@ -11,7 +11,7 @@ import { getBudgetFor, getBudgetLeft, getBudgetPeople, getBudgetReference, getCo
 import BudgetSheet from '../../components/report/BudgetSheet.jsx';
 import Odometer from '../../components/common/Odometer.jsx';
 import PersonDots from '../../components/common/PersonDots.jsx';
-import SpendCard, { LONG_AMOUNT } from '../../components/report/SpendCard.jsx';
+import SpendCard, { LONG_AMOUNT, RecordAge } from '../../components/report/SpendCard.jsx';
 import MonthSheet from '../../components/report/MonthSheet.jsx';
 import BudgetOutlook from '../../components/report/BudgetOutlook.jsx';
 import BudgetCalc from '../../components/report/BudgetCalc.jsx';
@@ -173,9 +173,9 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
       name, tone, amount, budget,
       left: partner ? left : null,
       note: !partner || budget ? null : tone === 'me' && !report.isPast ? '예산을 정해 주세요' : '예산 없음',
-      days: recordAge[tone], todayAmount: getPersonDayTotal(expenses, tone, today),
     };
   };
+  const ageOf = (tone) => <RecordAge days={recordAge[tone]} todayAmount={getPersonDayTotal(expenses, tone, today)} />;
   const spendCards = {
     me: cardOf('me', me?.nickname || '나', meAmount),
     partner: partner ? cardOf('partner', partner.nickname, partnerAmount) : null,
@@ -304,11 +304,13 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
             <button type="button" className="total-person is-mine" onClick={() => setMonthTab('me')} aria-haspopup="dialog">
               <SpendCard {...spendCards.me} rollKey={month} linked />
             </button>
-            {partner ? (
+            {ageOf('me')}
+            {partner ? (<>
               <button type="button" className="total-person is-partner" onClick={() => setMonthTab('partner')} aria-haspopup="dialog">
                 <SpendCard {...spendCards.partner} rollKey={month} linked />
               </button>
-            ) : (
+              {ageOf('partner')}
+            </>) : (
               <Link className="total-person is-invite" to="/settings">
                 <span className="total-person-name"><i />상대방</span>
                 <span className="total-invite">초대하기</span>
