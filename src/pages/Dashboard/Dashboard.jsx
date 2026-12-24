@@ -16,7 +16,7 @@ import MonthSheet from '../../components/report/MonthSheet.jsx';
 import BudgetOutlook from '../../components/report/BudgetOutlook.jsx';
 import BudgetCalc from '../../components/report/BudgetCalc.jsx';
 import NewsTicker, { readTickerLines, saveTickerLines } from '../../components/report/NewsTicker.jsx';
-import { formatDaysUntil, getNewsLines, readNewsOff, saveNewsOff } from '../../components/report/newsLines.jsx';
+import { formatDaysUntil, getMissingReason, getNewsLines, readNewsOff, saveNewsOff } from '../../components/report/newsLines.jsx';
 import NewsSheet from '../../components/report/NewsSheet.jsx';
 import Commentary from '../../components/report/Commentary.jsx';
 import FixedExpenseSheet from '../../components/expense/FixedExpenseSheet.jsx';
@@ -395,7 +395,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
       {monthTab && <MonthSheet report={report} people={budgetPeople} cards={spendCards} initialTab={monthTab} expenses={expenses} plannedExpenses={allPlanned} onEditBudget={() => setBudgetEditOpen(true)} onClose={() => setMonthTab(null)} />}
       {openCategory && <CategorySheet categoryId={openCategory.id} month={openCategory.month} expenses={expenses} onClose={() => setOpenCategory(null)} />}
       {anniversaryOpen && <AnniversarySheet title={isCurrentMonth ? '다가오는 기념일' : `${Number(month.slice(5))}월 기념일`} occurrences={sheetOccurrences} today={today} spending={spending} onClose={() => setAnniversaryOpen(false)} />}
-      {newsOpen && <NewsSheet title={newsTitle} lines={newsLines} count={tickerLines} onCountChange={changeTickerLines} off={newsOff} onOffChange={changeNewsOff} isCouple={Boolean(partner)} notify={notify} onClose={() => setNewsOpen(false)} />}
+      {newsOpen && <NewsSheet title={newsTitle} lines={newsLines} count={tickerLines} onCountChange={changeTickerLines} off={newsOff} onOffChange={changeNewsOff} isCouple={Boolean(partner)} reasonOf={(key) => getMissingReason(key, { isCurrent: isCurrentMonth, report, hasHistory: comparison.hasHistory })} notify={notify} onClose={() => setNewsOpen(false)} />}
       {fixedOpen && <FixedExpenseSheet month={getCurrentMonth()} done={fixedDone} upcoming={remaining} onClose={() => setFixedOpen(false)} />}
       {budgetEditOpen && (
         <BudgetSheet

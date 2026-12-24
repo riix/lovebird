@@ -33,6 +33,12 @@
   .repeat-toggle { justify-content: space-between;
     > span { display: flex; min-width: 0; flex-direction: column; }
     b { color: var(--color-text-strong); font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); }
-    small { color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-regular); }
+    small { color: var(--color-text); font-size: var(--font-size-sm); font-weight: var(--font-weight-regular); }
+    .is-missing, .is-example { color: var(--color-text-muted); }
+    // 예시 문장: 진짜 금액과 헷갈리지 않게 강조를 빼고 '예시' 배지를 붙여요
+    .is-example { em { font-weight: inherit; }
+      > i { display: inline-block; width: auto; height: auto; margin-right: var(--space-1); padding: 0 var(--space-1); border-radius: var(--radius-xs); background: var(--color-surface-pressed); font-size: var(--font-size-xs); font-style: normal; font-weight: var(--font-weight-semibold); &::after { content: none; } }
+    }
   }
 }
+.news-pick-note { padding-top: var(--space-4); color: var(--color-text-muted); font-size: var(--font-size-sm); }
