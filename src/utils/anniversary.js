@@ -120,9 +120,9 @@ export const getNextHolidays = (today) => {
 
 export const getMonthOccurrences = (anniversaries, month, options) => getOccurrences(anniversaries, `${month}-01`, lastDayOf(month), options);
 
-// 날짜별 기념일 묶음 { '2026-12-20': [{ name: '엄마 생신', holiday: false }] } (달력 표시·목록 머리말)
+// 날짜별 기념일 묶음 { '2026-12-20': [{ name: '엄마 생신', kind: 'birthday', holiday: false }] } (달력 표시·목록 머리말)
 export const groupByDate = (occurrences) => occurrences.reduce((result, item) => {
-  (result[item.date] ||= []).push({ name: item.name, holiday: item.holiday });
+  (result[item.date] ||= []).push({ name: item.name, kind: item.kind, holiday: item.holiday });
   return result;
 }, {});
 
