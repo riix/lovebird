@@ -12,6 +12,7 @@ import { getCategoryComparison, getCategoryDetail } from '../../utils/expenseSta
 import { tipWhenCut } from '../../utils/tooltip.js';
 import { formatMonth, formatShortMonth } from '../../utils/month.js';
 import SortTabs from '../common/SortTabs.jsx';
+import useMediaQuery, { SPLIT_UP } from '../../hooks/useMediaQuery.js';
 import useSlidingPill from '../../hooks/useSlidingPill.js';
 import SpringBar from '../common/SpringBar.jsx';
 import { onRovingKeyDown, rovingTabIndex } from '../../utils/rovingFocus.js';
@@ -28,13 +29,15 @@ const monthNumber = (value) => `${Number(value.slice(5))}월`;
 // 맨 아래 '지출 내역에서 보기'는 이 카테고리를 고른 채로 지출 내역을 열어요.
 const CategorySheet = ({ categoryId, month, expenses, onClose }) => {
   const navigate = useNavigate();
+  // PC(1200px 이상)는 좌우 두 칸: 왼쪽 기간·합계·막대·자주 쓴 곳, 오른쪽 지출 목록. Tab 순서가 보이는 순서와 같도록 놓는 순서 자체를 바꿔요.
+  const split = useMediaQuery(SPLIT_UP);
   const [span, setSpan] = useState(1);
   // 막대 애니메이션(DESIGN.md 3.16): 위 월별 막대는(CategoryBars) 시트가 다 올라온 뒤, 아래 '자주 쓴 곳'은 화면에 보일 때 자라요.
   const [opened, setOpened] = useState(false);
   const groupsRef = useRef(null);
   const [groupsInView, setGroupsInView] = useState(false);
   // 기간 탭: 흰 선택 배경이 다른 기간으로 스프링처럼 미끄러져 가요(DESIGN.md 3.16).
-  const { containerRef: periodRef, pillRef: periodPillRef } = useSlidingPill({ target: '.is-active', deps: [span] });
+  const { containerRef: periodRef, pillRef: periodPillRef } = useSlidingPill({ target: '.is-active', deps: [span, split] });
   const [listSort, setListSort] = useState('latest');
   const [groupSort, setGroupSort] = useState('amount');
   const category = getCategory(categoryId);
@@ -61,11 +64,54 @@ const CategorySheet = ({ categoryId, month, expenses, onClose }) => {
     }, { threshold: 0.3 });
     observer.observe(node);
     return () => observer.disconnect();
-  }, [hasGroups, groupsInView]);
+  }, [hasGroups, groupsInView, split]);
   const periodLabel = span === 1 ? formatShortMonth(month) : `${monthNumber(detail.from)} ~ ${monthNumber(month)}`;
 
+  const summary = (
+    <>
+      <div className="period-tabs" role="tablist" aria-label="기간" ref={periodRef} onKeyDown={onRovingKeyDown}>
+        <span className="tab-pill" ref={periodPillRef} aria-hidden="true" />
+        {SPANS.map((value) => (
+          <button key={value} type="button" role="tab" aria-selected={span === value} tabIndex={rovingTabIndex(span === value)} className={span === value ? 'is-active' : ''} onClick={() => setSpan(value)}>
+            {value === 1 ? formatMonth(month) : `${value}개월`}
+          </button>
+        ))}
+      </div>
+      <div className="fixed-sheet-total category-sheet-total">
+        <div>
+          <span>{periodLabel} · {detail.count}건</span>
+          {span === 1
+            ? <CategoryTrend result={trend} />
+            : <p className="category-trend">한 달 평균 {formatWonApprox(detail.total / span)}</p>}
+        </div>
+        <b>{formatCurrency(detail.total)}<small>원</small></b>
+      </div>
+    </>
+  );
+  const expenseList = (
+    <section className="fixed-sheet-group category-sheet-list">
+      <h3><span>지출 목록 <small>{detail.count}건</small></span>{detail.count > 1 && <SortTabs options={LIST_SORTS} value={listSort} onChange={setListSort} label="지출 목록 정렬" />}</h3>
+      {detail.count
+        ? <ExpenseDayList days={days} flat={listSort === 'amount'} />
+        : <p className="dashboard-empty">{periodLabel}에는 {category.label} 지출이 없어요.</p>}
+    </section>
+  );
+  const groupList = hasGroups && (
+    <section className="fixed-sheet-group category-groups">
+      <h3><span>자주 쓴 곳</span><SortTabs options={GROUP_SORTS} value={groupSort} onChange={setGroupSort} label="자주 쓴 곳 정렬" /></h3>
+      <ul ref={groupsRef} className={opened && groupsInView ? 'is-shown' : ''}>
+        {groups.slice(0, GROUP_LIMIT).map((group, index) => (
+          <li key={group.name}>
+            <div className="category-group-label"><b {...tipWhenCut(group.name)}>{group.name}</b><small>{group.count}건</small><span>{formatCurrency(group.amount)}원</span></div>
+            <span className="category-group-track"><SpringBar axis="x" value={Math.max(4, (groupValue(group) / maxGroup) * 100)} start={opened && groupsInView} delay={index * BAR_STAGGER} style={{ backgroundColor: category.color }} /></span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+
   return (
-    <BottomSheet className="category-sheet" labelledBy="category-sheet-title" onClose={onClose} onOpened={() => setOpened(true)}>
+    <BottomSheet className="category-sheet is-wide" labelledBy="category-sheet-title" onClose={onClose} onOpened={() => setOpened(true)}>
       {(close) => (
         <>
           <div className="sheet-heading">
@@ -75,50 +121,20 @@ const CategorySheet = ({ categoryId, month, expenses, onClose }) => {
             </h2>
             <button type="button" className="sheet-close" onClick={() => close()} aria-label="닫기"><Icon name="close" size={18} strokeWidth={2.2} /></button>
           </div>
-          <div className="period-tabs" role="tablist" aria-label="기간" ref={periodRef} onKeyDown={onRovingKeyDown}>
-            <span className="tab-pill" ref={periodPillRef} aria-hidden="true" />
-            {SPANS.map((value) => (
-              <button key={value} type="button" role="tab" aria-selected={span === value} tabIndex={rovingTabIndex(span === value)} className={span === value ? 'is-active' : ''} onClick={() => setSpan(value)}>
-                {value === 1 ? formatMonth(month) : `${value}개월`}
-              </button>
-            ))}
-          </div>
-          <div className="fixed-sheet-total category-sheet-total">
-            <div>
-              <span>{periodLabel} · {detail.count}건</span>
-              {span === 1
-                ? <CategoryTrend result={trend} />
-                : <p className="category-trend">한 달 평균 {formatWonApprox(detail.total / span)}</p>}
-            </div>
-            <b>{formatCurrency(detail.total)}<small>원</small></b>
-          </div>
+          {!split && summary}
           <div className="month-sheet-body">
-            <CategoryBars bars={detail.bars} month={month} wide={span === 6} color={category.color} opened={opened} />
-
-            <section className="fixed-sheet-group category-sheet-list">
-              <h3><span>지출 목록 <small>{detail.count}건</small></span>{detail.count > 1 && <SortTabs options={LIST_SORTS} value={listSort} onChange={setListSort} label="지출 목록 정렬" />}</h3>
-              {detail.count
-                ? <ExpenseDayList days={days} flat={listSort === 'amount'} />
-                : <p className="dashboard-empty">{periodLabel}에는 {category.label} 지출이 없어요.</p>}
-            </section>
-
-            {hasGroups && (
-              <section className="fixed-sheet-group category-groups">
-                <h3><span>자주 쓴 곳</span><SortTabs options={GROUP_SORTS} value={groupSort} onChange={setGroupSort} label="자주 쓴 곳 정렬" /></h3>
-                <ul ref={groupsRef} className={opened && groupsInView ? 'is-shown' : ''}>
-                  {groups.slice(0, GROUP_LIMIT).map((group, index) => (
-                    <li key={group.name}>
-                      <div className="category-group-label"><b {...tipWhenCut(group.name)}>{group.name}</b><small>{group.count}건</small><span>{formatCurrency(group.amount)}원</span></div>
-                      <span className="category-group-track"><SpringBar axis="x" value={Math.max(4, (groupValue(group) / maxGroup) * 100)} start={opened && groupsInView} delay={index * BAR_STAGGER} style={{ backgroundColor: category.color }} /></span>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-
-            <button type="button" className="text-link category-sheet-more" onClick={() => close(() => navigate(`/expenses?category=${categoryId}&month=${month}`))}>
-              지출 내역에서 보기<Icon name="chevronRight" size={14} strokeWidth={2.2} />
-            </button>
+            <div className="sheet-col">
+              {split && summary}
+              <CategoryBars bars={detail.bars} month={month} wide={span === 6} color={category.color} opened={opened} />
+              {split && groupList}
+            </div>
+            <div className="sheet-col">
+              {expenseList}
+              {!split && groupList}
+              <button type="button" className="text-link category-sheet-more" onClick={() => close(() => navigate(`/expenses?category=${categoryId}&month=${month}`))}>
+                지출 내역에서 보기<Icon name="chevronRight" size={14} strokeWidth={2.2} />
+              </button>
+            </div>
           </div>
         </>
       )}

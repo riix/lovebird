@@ -104,6 +104,12 @@
 .category-sheet-list .history-day:first-child { padding-top: 0; }
 .category-sheet-more { display: flex; width: 100%; align-items: center; justify-content: center; gap: var(--space-hair); margin-top: var(--space-2); padding: var(--space-4) 0; }
 
+// PC 두 칸: 오른쪽 목록을 내려도 왼쪽 요약은 그 자리에 있어요(3.11의 왼쪽 칸 고정과 같은 생각).
+@media @split-up { .category-sheet.is-wide {
+  .sheet-col:first-child { position: sticky; top: 0; align-self: start; }
+  .category-sheet-list { padding-top: 0; }
+} }
+
 /* ── 지출 내역 카테고리 칩: 가로로 넘기는 한 줄 ── */
 .category-chips { position: relative; display: flex; gap: var(--space-2); margin: 0 calc(-1 * var(--page-pad)); padding: var(--space-hair) var(--page-pad); overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; &::-webkit-scrollbar { display: none; } }
 .category-chip { display: inline-flex; flex: 0 0 auto; height: var(--control-height-sm); align-items: center; gap: var(--space-2); padding: 0 var(--space-4); border: 0; border-radius: var(--radius-full); background: var(--color-surface); box-shadow: var(--shadow-card); color: var(--color-text); cursor: pointer; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); white-space: nowrap;
