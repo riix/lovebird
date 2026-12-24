@@ -253,7 +253,8 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
   const title = pasting ? '붙여넣기 마법사' : planned ? '예정 수정' : expense ? '지출 수정' : '지출 기록';
 
   // PC(1200px 이상)는 넓은 시트에 좌우 두 칸(.sheet-col): 왼쪽 금액·카테고리, 오른쪽 메모부터 매달 반복까지, 기록하기는 두 칸 아래 가운데. 적는 순서와 Tab 순서는 한 줄일 때와 같아요.
-  return <BottomSheet className={`expense-sheet${pasting ? '' : ' is-wide'}${entering ? ' is-entering' : ''}`} labelledBy="expense-sheet-title" dismissible={!dirty && !pasteText} closeRef={closeRef} onClose={onClose}>
+  // 높이는 내용만큼(is-fit). 붙여넣기 마법사는 글을 고칠 때마다 목록이 달라져서 높이를 고정해요.
+  return <BottomSheet className={`expense-sheet is-wide${pasting ? '' : ' is-fit'}${entering ? ' is-entering' : ''}`} labelledBy="expense-sheet-title" dismissible={!dirty && !pasteText} closeRef={closeRef} onClose={onClose}>
     {(close) => <>
       <div className="sheet-heading">
         <h2 id="expense-sheet-title">{title}</h2>

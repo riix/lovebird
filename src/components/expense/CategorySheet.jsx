@@ -123,7 +123,7 @@ const CategorySheet = ({ categoryId, month, expenses, onClose }) => {
           </div>
           {!split && summary}
           <div className="month-sheet-body">
-            <div className="sheet-col">
+            <div className="sheet-col is-pinned">
               {split && summary}
               <CategoryBars bars={detail.bars} month={month} wide={span === 6} color={category.color} opened={opened} />
               {split && groupList}

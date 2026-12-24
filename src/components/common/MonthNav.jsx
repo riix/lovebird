@@ -10,7 +10,7 @@ const MonthSheet = ({ months, value, onSelect, onClose }) => {
   const years = months.reduce((result, item) => { (result[item.slice(0, 4)] ||= []).push(item); return result; }, {});
 
   return (
-    <BottomSheet labelledBy="month-sheet-title" onClose={onClose}>
+    <BottomSheet className="is-narrow" labelledBy="month-sheet-title" onClose={onClose}>
       {(close) => (
         <>
           <div className="sheet-heading">

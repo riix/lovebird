@@ -136,6 +136,11 @@ input[type='date'].text-input { position: relative;
   .form-error, .expense-sheet-actions { grid-column: 1 / -1; text-align: center; }
   .expense-sheet-actions .button-primary { width: calc((100% - var(--space-8)) / 2); }
   .memo-heading { min-height: var(--control-height-sm); align-items: center; margin-top: 0; }
+  // 높이가 내용만큼이라(is-fit) 자동완성은 아래 칸 위에 띄워요: 펼칠 때 시트가 커지며 움직이지 않게
+  .memo-suggestions { position: absolute; top: 100%; right: 0; left: 0; }
+  // 붙여넣기 마법사: 왼쪽에 붙여넣은 글, 오른쪽에 찾은 지출
+  textarea.paste-text { height: 240px; }
+  .paste-note { margin-top: 0; }
 } }
 
 // 새 기록을 열 때(DESIGN.md 3.7): 시트가 거의 다 올라오면(.3초) 금액 → 카테고리 → 메모·형광펜 → 날짜·매달 반복 → 기록하기 순으로 .05초 간격 페이드인+슬라이드업, 모두 .4초.

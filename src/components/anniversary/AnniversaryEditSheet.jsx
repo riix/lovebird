@@ -68,7 +68,7 @@ const AnniversaryEditSheet = ({ anniversary, onSave, onDelete, onClose }) => {
   };
 
   return (
-    <BottomSheet className="expense-sheet anniversary-edit-sheet" labelledBy="anniversary-edit-title" dismissible={!dirty} onClose={onClose}>
+    <BottomSheet className="expense-sheet anniversary-edit-sheet is-narrow" labelledBy="anniversary-edit-title" dismissible={!dirty} onClose={onClose}>
       {(close) => (
         <>
           <div className="sheet-heading">
