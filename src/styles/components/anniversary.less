@@ -26,6 +26,8 @@
 .calendar-day.has-anniversary.is-today .calendar-date { color: var(--color-on-strong); }
 .calendar-day.is-outside.has-anniversary { opacity: 1; .calendar-date { opacity: .75; } }
 .anniversary-names { color: var(--color-anniversary); .is-holiday { color: var(--color-holiday); } }
+// 아이콘과 이름은 한 덩이로 줄이 바뀌어요.
+.anniversary-name { white-space: nowrap; svg { margin-right: var(--space-hair); vertical-align: -2px; } }
 .section-anniversary { font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
 
 // 기념일 시트
