@@ -100,6 +100,7 @@ const CommentaryToggle = ({ report, onOpenFixed, onEditBudget }) => {
 };
 
 const UPCOMING_DAYS = 30; // 이번 달 화면의 기념일 줄: 오늘부터 30일 안
+const RECENT_PLANNED = 2; // 최근 지출 위에 함께 보여줄 곧 나갈 고정 지출 수
 const SHEET_DAYS = 365; // 이번 달 화면의 기념일 시트: 앞으로 1년
 
 const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = [], showHolidays = true, budgets = [], userId, onSaveBudget, notify, household, me, partner, onAddExpense, onEditExpense, onDeleteExpense, onStopRecurring, highlightId }) => {
@@ -165,7 +166,10 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
   const dayRows = (date, planned) => (planned ? allPlanned : expenses).filter((expense) => expense.date === date);
   // 날짜를 고르면 그날 지출 전부, 아니면 최근 5건. 날짜별로 묶고 합계는 그날 전체 지출이에요.
   const listed = selectedDate ? sorted.filter((expense) => expense.date === selectedDate) : sorted.slice(0, 5);
-  const listedDays = groupExpensesByDate(listed);
+  // 이번 달 최근 지출에는 곧 나갈 고정 지출을 가까운 것부터 2건 더해요. 지출 내역처럼 날짜순(최신이 위)이고, 최근 5건과 합계에는 넣지 않아요.
+  const soonPlanned = month === getCurrentMonth() && !selectedDate ? remaining.slice(0, RECENT_PLANNED) : [];
+  const listedRows = [...soonPlanned, ...listed].sort(byNewest);
+  const listedDays = groupExpensesByDate(listedRows);
   const selectedLabel = selectedDate ? `${Number(selectedDate.slice(5, 7))}월 ${Number(selectedDate.slice(8))}일` : '';
   const formatWeekday = (date) => new Intl.DateTimeFormat('ko-KR', { weekday: 'long', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`));
   // 다음 달에 고정 지출이나 가족 기념일이 있으면 다음 달까지 미리 볼 수 있어요.
@@ -218,7 +222,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
   const changeCardLayout = (next) => { setCardLayout(next); saveCardLayout(next); };
   const cardSides = `${isSplit}:${cardLayout.right.join()}`;
   // 최근 지출: 지출 내역 페이지와 같이 화면에 들어올 때(처음 열 때·스크롤·날짜 고를 때) 차례로 떠올라요.
-  const listedKey = `${isPlanned ? 'planned' : selectedDate || 'recent'}:${listed.map((expense) => expense.id).join(',')}`;
+  const listedKey = `${isPlanned ? 'planned' : selectedDate || 'recent'}:${listedRows.map((expense) => expense.id).join(',')}`;
   const recentRef = useRevealOnScroll([listedKey, cardSides]);
 
   return (
@@ -320,7 +324,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
           </div>
           {/* 날짜를 바꾸면 목록을 새로 그려 항목이 다시 차례로 떠오르게 해요. */}
           <div className="recent-days" key={selectedDate || 'recent'} ref={recentRef}>
-            <ExpenseDayList highlightId={highlightId} days={Object.entries(listedDays)} dayTotals={dayTotals} dayNotes={dayAnniversaries} onEditExpense={onEditExpense} onDeleteExpense={onDeleteExpense} onStopRecurring={onStopRecurring} onOpenCategory={(id, rowMonth) => setOpenCategory({ id, month: rowMonth })} onNotify={notify} />
+            <ExpenseDayList labelPlanned highlightId={highlightId} days={Object.entries(listedDays)} dayTotals={dayTotals} dayNotes={dayAnniversaries} onEditExpense={onEditExpense} onDeleteExpense={onDeleteExpense} onStopRecurring={onStopRecurring} onOpenCategory={(id, rowMonth) => setOpenCategory({ id, month: rowMonth })} onNotify={notify} />
             {!listed.length && (selectedDate ? (
               <div className="dashboard-empty" data-reveal>
                 <p>{selectedLabel} ({formatWeekday(selectedDate).slice(0, 1)}) 에는 지출이 없어요</p>

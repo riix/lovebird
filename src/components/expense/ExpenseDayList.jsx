@@ -72,13 +72,14 @@ const RecurringMark = ({ recurring, label, onStop }) => {
 // 그 달 같은 곳에서 두 번 넘게 썼으면(visit) 메모 옆에 '· 3번째'. 메모가 길어 잘려도 횟수는 남아요.
 // 본인 지출은 수정하고 지울 수 있어요. planned(이번 달 남은·다음 달 예정 고정 지출) 항목은 흐리게, 본인 것은 '수정·반복 끄기', 상대방 것은 ↻ 말풍선(반복 끄기)만.
 // days: [[date, rows], ...] 보여줄 순서대로. flat이면 날짜 머리말 없이 rows를 그 순서대로 한 줄씩(날짜는 줄 안에). dayTotals: 날짜별 합계(없으면 rows 합계).
+// labelPlanned: 나갈 예정만 있는 날 머리말에 ' · 나갈 예정'(기본은 showGaps와 같음). 모두 예정인 다음 달 목록에는 붙이지 않아요.
 // data-reveal: 감싼 쪽이 useRevealOnScroll로 화면에 들어올 때 차례로 떠오르게 해요(대시보드·지출 내역 공통).
 // dayNotes: 날짜별 기념일({ date: [{ name: '엄마 생신', kind: 'birthday', holiday: false }] }), 머리말에 ' · (케이크 아이콘) 엄마 생신'으로 붙여요.
 // highlightId: 방금 기록한 지출 id. 목록에 있으면 그 자리로 스크롤하고 옅은 초록으로 잠깐 빛나요(키보드로 쓰는 중이면 포커스도).
 // selectedDate: 달력에서 고른 날. 그날 머리말을 초록 알약으로 감싸고, flat이면 그날 지출의 날짜 글자를 초록으로 써요(지출 내역).
 // onOpenCategory(카테고리 id, 'YYYY-MM'): 있으면 왼쪽 카테고리 아이콘이 버튼이 되어 그 지출이 있는 달의 카테고리 상세 시트를 열어요.
 // onNotify(문구): 있으면 휴대폰에서 줄을 꾹 눌렀다 뗄 때 한 줄로 복사하고 알려요(DESIGN.md 3.30).
-const ExpenseDayList = ({ days, dayTotals = {}, dayNotes = {}, showGaps = false, flat = false, highlightId = null, selectedDate = null, onEditExpense, onDeleteExpense, onStopRecurring, onOpenCategory, onNotify }) => {
+const ExpenseDayList = ({ days, dayTotals = {}, dayNotes = {}, showGaps = false, labelPlanned = showGaps, flat = false, highlightId = null, selectedDate = null, onEditExpense, onDeleteExpense, onStopRecurring, onOpenCategory, onNotify }) => {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [stopTarget, setStopTarget] = useState(null); // 다음 달 예정 항목의 '반복 끄기'
@@ -198,7 +199,7 @@ const ExpenseDayList = ({ days, dayTotals = {}, dayNotes = {}, showGaps = false,
         const gapLabel = showGaps && index > 0 && !plannedOnly && !newerPlannedOnly ? getGapLabel(days[index - 1][0], date) : null;
         const total = dayTotals[date] ?? rows.reduce((sum, item) => sum + (plannedOnly || !item.planned ? item.amount : 0), 0);
         const heading = formatDayHeading(date);
-        if (plannedOnly && showGaps) heading.relative = '나갈 예정';
+        if (plannedOnly && labelPlanned) heading.relative = '나갈 예정';
         return (
           <Fragment key={date}>
             {gapLabel && <div className="history-gap" role="separator" data-reveal><b aria-hidden="true">...</b><span>{gapLabel}</span></div>}
