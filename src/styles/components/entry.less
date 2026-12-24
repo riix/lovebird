@@ -11,11 +11,7 @@
   p { color: var(--color-text-muted); font-size: var(--font-size-sm); line-height: var(--leading-normal); }
   code { padding: 1px var(--space-1); border-radius: var(--radius-xs); background: var(--color-surface-muted); font-size: var(--font-size-xs); }
 }
-.entry-tabs { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-1); margin-top: var(--space-6); padding: var(--space-1); border-radius: var(--radius-md); background: var(--color-surface-muted);
-  button { height: 40px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-text-muted); cursor: pointer; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); transition: background .15s, color .15s;
-    &.is-active { background: var(--color-surface); box-shadow: var(--shadow-pop); color: var(--color-text-strong); }
-  }
-}
+.entry-tabs.period-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: var(--space-6) 0 0; button { padding: 0; } } // 큰탭(기간 탭과 같은 모양)
 .entry-form { margin-top: var(--space-2); .field-label:first-child { margin-top: var(--space-4); } }
 .entry-submit, .entry-google { width: 100%; min-height: var(--button-height-lg); margin-top: var(--space-6); border-radius: var(--radius-md); font-size: var(--font-size-md); font-weight: var(--font-weight-bold); }
 .entry-footer { display: flex; justify-content: center; margin-top: var(--space-5); padding-top: var(--space-4); border-top: 1px solid var(--color-border); }

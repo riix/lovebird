@@ -50,7 +50,7 @@ export const sumExpected = (rows, today) => rows.reduce((total, row) => total + 
 
 // 기념일 시트(DESIGN.md 3.18): 달마다 묶어 머리에 개수·예상 합계, 맨 아래 '기념일 관리'(설정).
 // 예상 금액은 쓴 돈이 아니라 합계에 넣지 않아요.
-// 맨 위 탭으로 '목록으로 보기'(기본)와 '달력으로 보기'(한 달씩)를 바꿔요. 열 때마다 목록부터.
+// 합계 아래 탭으로 '목록으로 보기'(기본)와 '달력으로 보기'(한 달씩)를 바꿔요. 열 때마다 목록부터. 합계는 보기와 상관없이 시트 전체 금액이에요.
 const AnniversarySheet = ({ title, occurrences, anniversaries, holidays, month, today, onClose }) => {
   const [view, setView] = useState('list');
   const { containerRef, pillRef } = useSlidingPill({ target: '.is-active', deps: [view] });
@@ -65,16 +65,16 @@ const AnniversarySheet = ({ title, occurrences, anniversaries, holidays, month, 
             <h2 id="anniversary-sheet-title">{title}</h2>
             <button type="button" className="sheet-close" onClick={() => close()} aria-label="닫기"><Icon name="close" size={18} strokeWidth={2.2} /></button>
           </div>
+          <div className="fixed-sheet-total">
+            <span>{allPast ? '지난 기념일' : '예상 지출'} · {occurrences.length}개</span>
+            {!allPast && <b>{formatCurrency(expected)}<small>원</small></b>}
+          </div>
           <div className="period-tabs anniversary-views" role="tablist" aria-label="보기" ref={containerRef} onKeyDown={onRovingKeyDown}>
             <span className="tab-pill" ref={pillRef} aria-hidden="true" />
             {VIEWS.map((item) => (
               <button key={item.value} type="button" role="tab" aria-selected={view === item.value} tabIndex={rovingTabIndex(view === item.value)} className={view === item.value ? 'is-active' : ''} onClick={() => setView(item.value)}>{item.label}</button>
             ))}
           </div>
-          {view === 'list' && <div className="fixed-sheet-total">
-            <span>{allPast ? '지난 기념일' : '예상 지출'} · {occurrences.length}개</span>
-            {!allPast && <b>{formatCurrency(expected)}<small>원</small></b>}
-          </div>}
           <div className="month-sheet-body" key={view}>
             {view === 'calendar' && <AnniversaryCalendar initialMonth={month} anniversaries={anniversaries} holidays={holidays} today={today} />}
             {view === 'list' && Object.entries(groups).map(([month, rows]) => (

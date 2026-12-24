@@ -26,12 +26,12 @@ export const byNewest = (a, b) => `${b.date} ${b.createdAt || b.time}`.localeCom
 const getPlaceKey = (memo) => (memo || '').replace(/\s+/g, '').toLowerCase();
 
 // 같은 달에 같은 곳에서 몇 번째 쓴 돈인지 { 지출 id: 2, ... }. 두 사람 기록을 합쳐 날짜순으로 세요(DESIGN.md 3.6).
-// 첫 번째는 넣지 않아요. 고정 지출과 메모가 없는(카테고리 이름과 같은) 지출은 세지 않아요.
+// 첫 번째는 넣지 않아요. 고정 지출과 경조사, 메모가 없는(카테고리 이름과 같은) 지출은 세지 않아요.
 export const getVisitCounts = (expenses) => {
   const places = {};
   expenses.forEach((expense) => {
     const key = getPlaceKey(expense.memo);
-    if (!key || expense.recurringId || expense.memo === expense.categoryLabel) return;
+    if (!key || expense.recurringId || expense.gift || expense.memo === expense.categoryLabel) return;
     (places[`${expense.date.slice(0, 7)} ${key}`] ||= []).push(expense);
   });
   const counts = {};

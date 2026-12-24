@@ -50,9 +50,9 @@
 }
 .anniversary-manage.text-link { display: flex; justify-content: center; margin: var(--space-4) auto 0; }
 
-.anniversary-views.period-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.anniversary-views.period-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: var(--space-3) 0 0; }
 // 달력으로 보기: 사람 점이 없으니 칸을 낮춰서 아래 목록이 바로 보이게
-.anniversary-calendar { display: flex; flex-direction: column;
+.anniversary-calendar { display: flex; flex-direction: column; padding-top: var(--space-4);
   .month-nav { align-self: center; margin-bottom: var(--space-2); }
   .month-title { font-size: var(--font-size-xl); }
   .calendar-day { height: 56px; &:disabled { cursor: default; } }

@@ -10,6 +10,7 @@ const pageLoaders = {
   calculator: () => import('./pages/Tools/Calculator.jsx'),
   ladder: () => import('./pages/Tools/Ladder.jsx'),
   split: () => import('./pages/Tools/Split.jsx'),
+  gifts: () => import('./pages/Tools/Gifts.jsx'),
 };
 // 새로 배포되면 예전 화면 코드 파일이 사라져 열어 둔 앱에서 받기가 실패할 수 있어요. 그럴 땐 한 번만 새로고침해요.
 const RELOAD_KEY = 'inko.chunkReload';
@@ -28,6 +29,7 @@ const Tools = lazyPage(pageLoaders.tools);
 const Calculator = lazyPage(pageLoaders.calculator);
 const Ladder = lazyPage(pageLoaders.ladder);
 const Split = lazyPage(pageLoaders.split);
+const Gifts = lazyPage(pageLoaders.gifts);
 const prefetchPages = () => Object.values(pageLoaders).forEach((load) => load().catch(() => {}));
 import Auth from './pages/Auth/Auth.jsx';
 import HouseholdSetup from './pages/Onboarding/HouseholdSetup.jsx';
@@ -61,6 +63,7 @@ import BrandMark from './components/common/BrandMark.jsx';
 import BrandText from './components/common/BrandText.jsx';
 import ScrollToTop from './components/common/ScrollToTop.jsx';
 import Splash from './components/common/Splash.jsx';
+import { GIFT_CATEGORY } from './constants/gifts.js';
 import { getPlannedExpenses } from './utils/recurring.js';
 import { getVisitCounts } from './utils/expenseStats.js';
 import { getCurrentMonth, getNextMonth, localToday } from './utils/month.js';
@@ -309,8 +312,8 @@ const App = () => {
 
   // date(YYYY-MM-DD)를 주면 그 날짜로 새 지출 창을 열어요. 버튼 클릭 이벤트가 넘어와도 무시해요.
   const [dialogPrefill, setDialogPrefill] = useState(null);
-  // 미니앱에서 열면 금액(계산기)이나 메모(사다리타기)·금액과 메모(회비 계산기)를 미리 채워요.
-  const openNewExpense = (date, amount = null, memo = null) => { setDialogExpense(null); setDialogDate(typeof date === 'string' ? date : null); setDialogPrefill({ amount, memo }); setDialogOpen(true); };
+  // 미니앱에서 열면 금액(계산기)이나 메모(사다리타기)·금액과 메모(회비 계산기), 카테고리(경조사 장부)를 미리 채워요.
+  const openNewExpense = (date, amount = null, memo = null, category = null) => { setDialogExpense(null); setDialogDate(typeof date === 'string' ? date : null); setDialogPrefill({ amount, memo, category }); setDialogOpen(true); };
   const openEditExpense = (expense) => { setDialogExpense(expense); setDialogOpen(true); };
 
   // 붙여넣어 찾은 지출 여러 건: 하나씩 저장해서, 중간에 실패해도 저장된 것은 남고 나머지만 다시 저장할 수 있어요.
@@ -556,6 +559,7 @@ const App = () => {
         <Route path="/tools/calculator" element={<Calculator household={household} me={me} partner={partner} onRecordAmount={(amount) => openNewExpense(null, amount)} />} />
         <Route path="/tools/split" element={<Split household={household} me={me} partner={partner} onRecordAmount={(amount, memo) => openNewExpense(null, amount, memo)} />} />
         <Route path="/tools/ladder" element={<Ladder household={household} me={me} partner={partner} onNotify={notify} onRecordResult={(memo) => openNewExpense(null, null, memo)} />} />
+        <Route path="/tools/gifts" element={<Gifts household={household} me={me} partner={partner} expenses={expenses} onAddGift={() => openNewExpense(null, null, null, GIFT_CATEGORY)} onEditExpense={openEditExpense} />} />
         <Route
           path="/settings"
           element={(
@@ -595,6 +599,7 @@ const App = () => {
         defaultDate={dialogDate}
         defaultAmount={dialogPrefill?.amount}
         defaultMemo={dialogPrefill?.memo}
+        defaultCategory={dialogPrefill?.category}
         history={expenses}
         currentUserId={userId}
         onClose={() => setDialogOpen(false)}

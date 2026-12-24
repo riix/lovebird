@@ -2,7 +2,7 @@ import { requireSupabase } from '../lib/supabase.js';
 import { toAppError } from '../utils/errors.js';
 
 export const EXPORT_PAGE_SIZE = 1000;
-const COLUMNS = 'id, user_id, amount, category, memo, expense_date, created_at, recurring_id, anniversary_id';
+const COLUMNS = 'id, user_id, amount, category, memo, expense_date, created_at, recurring_id, anniversary_id, gift_kind, gift_person';
 
 // 내보내기용: 가계부 기록을 오래된 순으로 1,000건씩 나눠 받아요(DESIGN.md 3.22).
 // since('YYYY-MM-DD')가 있으면 그날부터. RLS 덕분에 내 가계부 기록만 내려와요.

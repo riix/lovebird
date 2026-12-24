@@ -4,7 +4,9 @@ import AmountField from '../common/AmountField.jsx';
 import BottomSheet from '../common/BottomSheet.jsx';
 import Icon from '../layout/Icon.jsx';
 import CategoryIcon from './CategoryIcon.jsx';
+import GiftFields from './GiftFields.jsx';
 import PasteExpenses from './PasteExpenses.jsx';
+import { GIFT_CATEGORY } from '../../constants/gifts.js';
 import { createKoreanMatcher } from '../../utils/hangul.js';
 import { getExpenseDateRange, lastDayOf, localToday } from '../../utils/month.js';
 import { friendlyMessage } from '../../utils/errors.js';
@@ -19,14 +21,14 @@ const MAX_MEMO_SUGGESTIONS = 10;
 
 // 지출 기록·수정 창(DESIGN.md 3.7): 공용 아래 시트. 열릴 때마다 새로 그려서 입력값은 항상 처음부터예요.
 // 저장이 끝나 open이 false가 되면 닫는 효과를 보여준 뒤 내려요.
-const ExpenseDialog = ({ open, expense, defaultDate, defaultAmount = null, defaultMemo = null, history = [], currentUserId, onClose, onSave, onSaveMany }) => {
+const ExpenseDialog = ({ open, expense, defaultDate, defaultAmount = null, defaultMemo = null, defaultCategory = null, history = [], currentUserId, onClose, onSave, onSaveMany }) => {
   const [session, setSession] = useState(null);
   const closeRef = useRef(null);
   // 자동완성에서 지운 메모는 창을 다시 열어도 숨겨둬요(새로 고치기 전까지).
   const [dismissedMemos, setDismissedMemos] = useState([]);
 
   useEffect(() => {
-    if (open) setSession({ key: Date.now(), expense, defaultDate, defaultAmount, defaultMemo });
+    if (open) setSession({ key: Date.now(), expense, defaultDate, defaultAmount, defaultMemo, defaultCategory });
     else closeRef.current?.();
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -38,6 +40,7 @@ const ExpenseDialog = ({ open, expense, defaultDate, defaultAmount = null, defau
       defaultDate={session.defaultDate}
       defaultAmount={session.defaultAmount}
       defaultMemo={session.defaultMemo}
+      defaultCategory={session.defaultCategory}
       history={history}
       currentUserId={currentUserId}
       dismissedMemos={dismissedMemos}
@@ -50,15 +53,17 @@ const ExpenseDialog = ({ open, expense, defaultDate, defaultAmount = null, defau
   );
 };
 
-const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, history, currentUserId, dismissedMemos, setDismissedMemos, closeRef, onClose, onSave, onSaveMany }) => {
+const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, defaultCategory, history, currentUserId, dismissedMemos, setDismissedMemos, closeRef, onClose, onSave, onSaveMany }) => {
   // 처음 값: 이것과 달라졌으면(입력한 게 있으면) 바깥을 눌러도 닫히지 않아요.
   const [initial] = useState(() => ({
     amount: expense ? formatAmountField(expense.amount) : '',
-    category: expense?.category || defaultCategoryId,
+    category: expense?.category || defaultCategory || defaultCategoryId,
     memo: expense?.memo ?? '',
     date: expense?.date || defaultDate || localToday(),
     repeat: Boolean(expense?.recurring),
     highlighted: Boolean(expense?.highlighted),
+    giftKind: expense?.gift?.kind || '',
+    giftPerson: expense?.gift?.person || '',
   }));
   // 미니앱에서 넘어온 금액·메모는 미리 채워 두되 '입력한 것'으로 쳐서, 바깥을 눌러도 바로 닫히지 않아요.
   const [amount, setAmount] = useState(() => initial.amount || formatAmountField(defaultAmount));
@@ -69,11 +74,17 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
   const [date, setDate] = useState(initial.date);
   const [repeat, setRepeat] = useState(initial.repeat);
   const [highlighted, setHighlighted] = useState(initial.highlighted);
+  // 경조사 칸(DESIGN.md 3.35): 카테고리를 바꾸면 칸만 숨기고 적은 값은 창을 닫을 때까지 남겨요. 저장은 칸이 보일 때만.
+  const [giftKind, setGiftKind] = useState(initial.giftKind);
+  const [giftPerson, setGiftPerson] = useState(initial.giftPerson);
+  const showsGift = category === GIFT_CATEGORY && !repeat && !expense?.planned;
+  const [mounted, setMounted] = useState(false); // 열 때부터 있던 경조사 칸은 펼치지 않아요
+  useEffect(() => setMounted(true), []);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [suggestionsOpen, setSuggestionsOpen] = useState(false);
   const [activeSuggestion, setActiveSuggestion] = useState(-1);
-  const dirty = amount !== initial.amount || category !== initial.category || memo !== initial.memo || date !== initial.date || repeat !== initial.repeat || highlighted !== initial.highlighted;
+  const dirty = amount !== initial.amount || category !== initial.category || memo !== initial.memo || date !== initial.date || repeat !== initial.repeat || highlighted !== initial.highlighted || giftKind !== initial.giftKind || giftPerson !== initial.giftPerson;
 
   // 메모 자동완성은 골라진 카테고리에서 썼던 메모만 보여요(새 기록은 처음부터 식비).
   const memoHistory = useMemo(() => {
@@ -130,7 +141,7 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
     setSaving(true);
     setError('');
     try {
-      await onSave({ amount: value, category, memo: memo.trim(), date, repeat, highlighted });
+      await onSave({ amount: value, category, memo: memo.trim(), date, repeat, highlighted, gift: showsGift && giftKind ? { kind: giftKind, person: giftPerson } : null });
     } catch (err) {
       setError(friendlyMessage(err?.message) || '저장하지 못했어요.');
     } finally {
@@ -231,7 +242,7 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
     }
   };
 
-  const countsMemo = !planned && !repeat && !expense?.recurringId;
+  const countsMemo = !planned && !repeat && !expense?.recurringId && !(showsGift && giftKind);
 
   // 새 기록만 칸이 묶음별로 차례로 나타나요(form.less의 is-entering). 끝나면 떼어서, 나중에 생기는 안내·오류나 '직접 입력으로 돌아가기' 때는 되풀이하지 않아요.
   const [entering, setEntering] = useState(!expense);
@@ -272,6 +283,7 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
                 </button>
               ))}
             </div>
+            {showsGift && <GiftFields appear={mounted} kind={giftKind} person={giftPerson} onKindChange={setGiftKind} onPersonChange={setGiftPerson} history={history} />}
           </div>
           <div className="sheet-col">
             {/* 고정 지출은 횟수를 세지 않으니(DESIGN.md 3.6) 매달 반복이면 설명도 빼요. */}

@@ -20,7 +20,7 @@ const HEADERS = {
 
 const normalize = (value) => String(value ?? '').replace(/\s+/g, '').toLowerCase();
 
-const categoryByName = new Map(categories.flatMap((item) => [[normalize(item.label), item.id], [normalize(item.id), item.id]]));
+const categoryByName = new Map(categories.flatMap((item) => [[normalize(item.label), item.id], [normalize(item.id), item.id], ...(item.oldLabel ? [[normalize(item.oldLabel), item.id]] : [])]));
 
 const pad = (value) => String(value).padStart(2, '0');
 

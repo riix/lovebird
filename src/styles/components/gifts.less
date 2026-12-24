@@ -1,0 +1,31 @@
+// 경조사 장부(DESIGN.md 3.35): 사람마다 흰 카드 하나, 안에 낸 기록
+.gifts { display: flex; max-width: 480px; flex-direction: column; gap: var(--space-3); }
+.gift-total { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); .card();
+  span { color: var(--color-text-muted); font-size: var(--font-size-sm); }
+  b { color: var(--color-text-strong); font-size: var(--font-size-xl); font-weight: var(--font-weight-bold); white-space: nowrap; .tnum(); }
+  small { margin-left: var(--space-hair); color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); }
+}
+.gift-person { .card();
+  h2 { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); color: var(--color-text-strong); font-size: var(--font-size-lg); font-weight: var(--font-weight-bold);
+    span { .ellipsis(); }
+    b { flex: 0 0 auto; font-size: var(--font-size-md); .tnum(); }
+  }
+}
+.gift-row { display: flex; width: 100%; min-height: 64px; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; border: 0; background: transparent; color: var(--color-text); font-size: var(--font-size-md); text-align: left;
+  & + & { border-top: 1px solid var(--color-border); }
+  &:last-child { padding-bottom: 0; }
+  &.is-partner .expense-person i { background: var(--color-partner); }
+  &.is-gone .expense-person i { background: var(--color-text-faint); }
+}
+button.gift-row { cursor: pointer; }
+.gift-mark { display: grid; width: 36px; height: 36px; flex: 0 0 auto; place-items: center; border-radius: 30%; background: var(--color-gift-soft); color: var(--color-gift); }
+.gift-row-main { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: var(--space-hair);
+  b { .ellipsis(); color: var(--color-text-strong); font-weight: var(--font-weight-medium); }
+  > span { color: var(--color-text-muted); font-size: var(--font-size-sm); }
+  .expense-person { margin-left: var(--space-1); white-space: nowrap; }
+}
+.gift-row-amount { flex: 0 0 auto; color: var(--color-text-strong); font-weight: var(--font-weight-semibold); .tnum(); small { margin-left: var(--space-hair); color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); } }
+.gift-empty { .card();
+  h2 { color: var(--color-text-strong); font-size: var(--font-size-lg); font-weight: var(--font-weight-bold); }
+  p { margin-top: var(--space-2); color: var(--color-text-muted); font-size: var(--font-size-sm); line-height: var(--leading-normal); word-break: keep-all; }
+}
