@@ -241,10 +241,18 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
   };
 
   const countsMemo = !planned && !repeat && !expense?.recurringId;
+
+  // 새 기록만 칸이 묶음별로 차례로 나타나요(form.less의 is-entering). 끝나면 떼어서, 나중에 생기는 안내·오류나 '직접 입력으로 돌아가기' 때는 되풀이하지 않아요.
+  const [entering, setEntering] = useState(!expense);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setEntering(false), 1000); // 등장(.3초 뒤 시작, .4초)이 넉넉히 끝난 뒤
+    return () => window.clearTimeout(timer);
+  }, []);
+
   const pasting = pasteText !== null;
   const title = pasting ? '붙여넣기 마법사' : planned ? '예정 수정' : expense ? '지출 수정' : '지출 기록';
 
-  return <BottomSheet className="expense-sheet" labelledBy="expense-sheet-title" dismissible={!dirty && !pasteText} closeRef={closeRef} onClose={onClose}>
+  return <BottomSheet className={`expense-sheet${entering ? ' is-entering' : ''}`} labelledBy="expense-sheet-title" dismissible={!dirty && !pasteText} closeRef={closeRef} onClose={onClose}>
     {(close) => <>
       <div className="sheet-heading">
         <h2 id="expense-sheet-title">{title}</h2>
