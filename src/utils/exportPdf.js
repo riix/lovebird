@@ -18,7 +18,7 @@ const readColor = (token) => getComputedStyle(document.documentElement).getPrope
 // 메모 칸은 남는 폭을 모두 써요. 나갈 예정만 있는 목록은 쌓을 금액이 없어 '누적 합계' 칸을 빼요.
 const getColumns = (hasTotals, wideDate) => {
   const fixed = [
-    { key: 'date', label: '날짜', width: wideDate ? 90 : 64 },
+    { key: 'date', label: '날짜', width: wideDate ? 66 : 46 },
     { key: 'memo', label: '메모' },
     { key: 'category', label: '카테고리', width: 88 },
     { key: 'name', label: '기록한 사람', width: 76 },
@@ -150,9 +150,9 @@ const createWriter = (doc) => {
 };
 
 // 목록 → PDF 파일.
-// days: 화면에 보이는 순서 그대로의 [[날짜, 지출들], ...]. title·summary: 맨 위 왼쪽·오른쪽 글자. conditions: 제목 아래 작은 글자(고른 조건).
+// days: 화면에 보이는 순서 그대로의 [[날짜, 지출들], ...]. title: 맨 위 왼쪽 글자. count·total: 맨 위 오른쪽 두 줄('72건' 아래 '1,234,567원'). conditions: 제목 아래 작은 글자(고른 조건).
 // flat: 금액순(날짜 묶음 없음). newestFirst: 최신순. wideDate: 날짜에 연도까지(여러 달을 찾은 결과). note: 표 아래 안내.
-export const createListPdf = async ({ days, title, summary, conditions = '', note = '', flat = false, newestFirst = false, wideDate = false }, fileName) => {
+export const createListPdf = async ({ days, title, count, total, conditions = '', note = '', flat = false, newestFirst = false, wideDate = false }, fileName) => {
   const [{ jsPDF }, regular, semibold] = await Promise.all([import('jspdf'), loadFont(regularUrl), loadFont(semiboldUrl)]);
   const doc = new jsPDF({ unit: 'pt', format: 'a4', compress: true, putOnlyUsedFonts: true });
   doc.addFileToVFS('regular.ttf', regular);
@@ -184,32 +184,38 @@ export const createListPdf = async ({ days, title, summary, conditions = '', not
     return y + HEAD_HEIGHT;
   };
 
-  // 맨 위: 제목과 건수·합계
-  const summaryText = splitGraphemes(summary);
+  // 맨 위 두 줄: 오른쪽은 건수 아래 총액, 왼쪽은 제목 아래 고른 조건(없으면 제목이 총액과 같은 줄)
+  const countText = splitGraphemes(count);
+  const totalText = splitGraphemes(total);
   const titleStyle = { size: 15, bold: true };
-  const summaryStyle = { size: 11, bold: true };
-  let y = PAGE.margin + 14;
-  writer.write(summaryText, RIGHT, y, { ...summaryStyle, right: true });
+  const countStyle = { size: 10, color: COLOR.muted };
+  const totalStyle = { size: 14, bold: true };
+  const firstLine = PAGE.margin + 9;
+  let y = firstLine + 18;
+  writer.write(countText, RIGHT, firstLine, { ...countStyle, right: true });
+  writer.write(totalText, RIGHT, y, { ...totalStyle, right: true });
+  const headWidth = RIGHT - PAGE.margin - Math.max(writer.measure(countText, countStyle), writer.measure(totalText, totalStyle)) - 16;
+  const titleY = conditions ? firstLine + 2 : y;
   // '잉꼬'만 초록. 이름이 길면 뒤쪽 제목을 줄여서 오른쪽 합계와 겹치지 않아요.
   const brand = splitGraphemes(LIST_BRAND);
   const titleX = PAGE.margin + writer.measure(brand, titleStyle);
-  writer.write(brand, PAGE.margin, y, { ...titleStyle, color: readColor('--color-primary') });
-  writer.write(writer.truncate(` · ${cleanText(title)}`, RIGHT - titleX - writer.measure(summaryText, summaryStyle) - 16, titleStyle), titleX, y, titleStyle);
-  if (conditions) {
-    y += 16;
-    writer.write(writer.truncate(cleanText(conditions), RIGHT - PAGE.margin, { size: 9 }), PAGE.margin, y, { size: 9, color: COLOR.muted });
-  }
+  writer.write(brand, PAGE.margin, titleY, { ...titleStyle, color: readColor('--color-primary') });
+  writer.write(writer.truncate(` · ${cleanText(title)}`, headWidth - (titleX - PAGE.margin), titleStyle), titleX, titleY, titleStyle);
+  if (conditions) writer.write(writer.truncate(cleanText(conditions), headWidth, { size: 9 }), PAGE.margin, y, { size: 9, color: COLOR.muted });
   y = tableHead(y + 12);
 
   rows.forEach((row, rowIndex) => {
     const lines = writer.wrap(row.memo, column.memo.width - 12);
-    const height = lines.length * LINE + ROW_PAD * 2;
+    // 날짜가 있는 줄은 요일까지 두 줄 높이
+    const heightOf = (showsDate) => Math.max(lines.length, showsDate ? 2 : 1) * LINE + ROW_PAD * 2;
+    let height = heightOf(row.startsDay);
     let startsPage = false;
     if (y + height > PAGE.height - PAGE.bottom) {
       line(y, COLOR.line, 0.5);
       doc.addPage();
       y = tableHead(PAGE.margin);
       startsPage = true;
+      height = heightOf(true);
     } else if (row.startsDay && row !== rows[0]) {
       line(y, COLOR.line, 0.5); // 날이 바뀌는 곳에만 줄을 그어요
     }
@@ -221,7 +227,11 @@ export const createListPdf = async ({ days, title, summary, conditions = '', not
     const color = row.planned ? COLOR.planned : COLOR.text;
     const baseline = y + ROW_PAD + 9.8;
     // 장이 바뀌어도 며칠인지 보이게 첫 줄에 날짜를 다시 써요.
-    if (row.startsDay || startsPage) cellText(column.date, splitGraphemes(row.date), baseline, { color: row.startsDay && !row.planned ? COLOR.text : COLOR.planned });
+    if (row.startsDay || startsPage) {
+      const dateStyle = { color: row.startsDay && !row.planned ? COLOR.text : COLOR.planned };
+      cellText(column.date, splitGraphemes(row.date), baseline, dateStyle);
+      cellText(column.date, splitGraphemes(row.weekday), baseline + LINE, dateStyle);
+    }
     lines.forEach((graphemes, index) => {
       const lineBase = baseline + index * LINE;
       if (row.highlighted) {

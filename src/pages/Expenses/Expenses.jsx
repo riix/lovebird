@@ -215,6 +215,8 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
     return {
       list: {
         days,
+        count: `${formatCurrency(count)}건`,
+        total: formatWon(total),
         title: `${household?.name || '우리집'} ${isPlanned ? '나갈 예정' : '지출 내역'} · ${scope}`,
         conditions,
         note: isPlanned ? '지난 금액 기준이라 달라질 수 있어요.' : hasPlanned ? '흐린 글자는 아직 나가지 않은 고정 지출이라 합계에 들어가지 않아요.' : '',
