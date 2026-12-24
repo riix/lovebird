@@ -226,7 +226,7 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
     {(close) => <>
       <div className="sheet-heading">
         <h2 id="expense-sheet-title">{title}</h2>
-        {!expense && <button type="button" className="paste-button" onClick={pasting ? () => setPasteText(null) : paste}>{pasting ? '직접 적기' : '붙여넣기'}</button>}
+        {!expense && <button type="button" className="paste-button" onClick={pasting ? () => setPasteText(null) : paste}>{pasting ? '직접 적기' : <><span className="paste-button-long">클립보드 내용 </span>붙여넣기</>}</button>}
         <button type="button" className="sheet-close" onClick={() => close()} aria-label="닫기"><Icon name="close" size={18} strokeWidth={2.2} /></button>
       </div>
       {pasting ? <PasteExpenses initialText={pasteText} read={readPasted} onTextChange={setPasteText} onSave={onSaveMany} /> : <form className="expense-form" onSubmit={submit}>
