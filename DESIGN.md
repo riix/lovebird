@@ -218,7 +218,7 @@ CSS(`@media (prefers-reduced-motion: reduce)`)와 JS(`matchMedia`/`prefersReduce
 
 ### 3.13 지출 내역 하단 안내
 
-- 지출 내역 목록 맨 아래, 선 아래 작은 회색 글씨(`--font-size-xs`, `--color-text-muted`) 다섯 줄. 단어 중간에서 줄바꿈하지 않습니다(`word-break: keep-all`).
+- 지출 내역 목록 맨 아래, 선 아래 작은 회색 글씨(`--font-size-xs`, `--color-text-muted`) 다섯 줄, 휴대폰·태블릿은 꾹 눌러 복사(3.30) 안내까지 여섯 줄. 단어 중간에서 줄바꿈하지 않습니다(`word-break: keep-all`).
 - 문구(사용자 확정, 그대로): 기록 가능 기간(두 달 전 1일~이번 달 말일) / ↻ 고정 지출과 반복일 새벽 자동 기록 / 흐린 '나갈 예정'은 합계 제외 / 없는 날은 말일 기록 / 다음 달 미리 보기. ↻는 목록과 같은 `repeat` 아이콘.
 - 규칙이 바뀌면 이 문구도 같이 고칩니다(`getExpenseDateRange`, 자동 기록 cron, `getRecurringDate`, `getPlannedExpenses`).
 - 떠 있는 '지출 기록' 버튼과 겹치지 않게 아래 여백 `--space-8`(모바일은 하단 메뉴 높이를 더함)을 둡니다.
@@ -379,6 +379,7 @@ CSS(`@media (prefers-reduced-motion: reduce)`)와 JS(`matchMedia`/`prefersReduce
 - 미니앱 아이콘(`useTileSort`): 1.1배로 떠올라 손가락을 따라오고 나머지는 비켜나요. 새 미니앱은 맨 뒤에.
 - 키보드: 카드 안이나 아이콘에 포커스를 두고 Shift+방향키. 옮긴 자리를 화면 읽기로 알려요. 모션 줄이기면 미끄러짐 없이 바로.
 - 기기에만 저장(`inko.dashboardOrder`, `inko.toolOrder`). 설정 `화면` 묶음의 `화면 순서 초기화`가 확인 창 뒤 둘을 함께 되돌려요.
+- 최근 지출 카드의 지출 줄은 손가락으로 꾹 누르면 복사(3.30)라 순서 바꾸기를 시작하지 않아요. 카드 제목·날짜 머리말·빈 곳을 눌러요. 마우스는 줄 위에서도 그대로.
 
 ### 3.28 PC 툴팁
 
@@ -403,6 +404,14 @@ CSS(`@media (prefers-reduced-motion: reduce)`)와 JS(`matchMedia`/`prefersReduce
 - 여러 장이면 장마다 표 제목 줄과 그 날짜를 다시 쓰고 아래에 `1 / 3`. 한 줄은 두 장으로 나뉘지 않아요. 긴 메모는 자르지 않고 줄을 바꿔요.
 - 나갈 예정은 흐린 글자, 합계에 안 넣고 표 아래에 안내 한 줄. 형광펜(`highlighted`)은 메모만 노랗게, 값이 없으면 그냥 안 칠해요.
 - 만들기(`src/utils/exportPdf.js`): 기기 안에서 `jspdf`로. 라이브러리와 글꼴(`src/assets/pdf`)은 누를 때만 받아요. 글꼴은 Pretendard에서 자주 쓰는 글자만 남긴 `InkoPdf`(`scripts/make-pdf-fonts.py`, 숫자는 고정 폭). 글꼴에 없는 글자(이모지·한자·드문 한글)는 기기 글꼴로 그린 작은 그림으로 넣어서 빈칸이 생기지 않아요.
+
+### 3.30 지출 꾹 눌러 복사하기
+
+- 12/24 사용자: 지출 내역과 대시보드의 지출 줄을 .5초 꾹 누르면 눌린 모습(옅은 회색, `--press-scale`)이 되고, 손을 떼면 `12/24 외식 65,830원` 한 줄을 복사하고 `복사했어요.` 알림. 메모가 없으면 카테고리 이름, 나갈 예정이면 끝에 `(나갈 예정)`. 카테고리 시트 안 목록은 안 돼요.
+- 휴대폰·태블릿(`pointer: coarse`)만. PC는 마우스로 글자를 골라 복사해요.
+- 누른 채 10px 넘게 움직이면 스크롤로 보고 복사하지 않아요. 카테고리 아이콘·수정·삭제·↻ 위에서도 안 해요.
+- 복사는 손을 떼는 순간에 해요. 아이폰은 타이머 안에서 하는 복사를 막을 수 있어요.
+- `src/hooks/useHoldToCopy.js`, `src/utils/copyText.js`(회비 계산기와 함께 씀).
 
 ## 4. 문구 규칙
 

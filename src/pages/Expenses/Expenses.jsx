@@ -18,6 +18,8 @@ import SortTabs from '../../components/common/SortTabs.jsx';
 import { addDays, getOccurrences, groupByDate } from '../../utils/anniversary.js';
 import { createKoreanMatcher } from '../../utils/hangul.js';
 import { tip } from '../../utils/tooltip.js';
+import useMediaQuery from '../../hooks/useMediaQuery.js';
+import { TOUCH_DEVICE } from '../../hooks/useHoldToCopy.js';
 import { isUsingKeyboard } from '../../hooks/useFocusReturn.js';
 
 const PERSON_PARAMS = ['me', 'partner'];
@@ -197,6 +199,7 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
     return () => observer.disconnect();
   }, [selectedDate, month]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const isTouch = useMediaQuery(TOUCH_DEVICE);
   const myName = me?.nickname || '나';
   const partnerName = partner?.nickname || '상대방';
 
@@ -319,10 +322,10 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
                 <h3>{formatShortMonth(key)}</h3>
                 <small>{monthCount}건 · {formatCurrency(monthTotal)}원</small>
               </div>
-              <ExpenseDayList highlightId={highlightId} days={monthDays} dayNotes={dayAnniversaries} onEditExpense={onEditExpense} onDeleteExpense={onDeleteExpense} onStopRecurring={onStopRecurring} onOpenCategory={openCategorySheet} />
+              <ExpenseDayList highlightId={highlightId} days={monthDays} dayNotes={dayAnniversaries} onEditExpense={onEditExpense} onDeleteExpense={onDeleteExpense} onStopRecurring={onStopRecurring} onOpenCategory={openCategorySheet} onNotify={onNotify} />
             </Fragment>
           )) : hasRows ? (
-            <ExpenseDayList highlightId={highlightId} days={days} dayNotes={dayAnniversaries} selectedDate={selectedDate} flat={sort === 'amount'} showGaps={!isPlanned} onEditExpense={onEditExpense} onDeleteExpense={onDeleteExpense} onStopRecurring={onStopRecurring} onOpenCategory={isPlanned ? undefined : openCategorySheet} />
+            <ExpenseDayList highlightId={highlightId} days={days} dayNotes={dayAnniversaries} selectedDate={selectedDate} flat={sort === 'amount'} showGaps={!isPlanned} onEditExpense={onEditExpense} onDeleteExpense={onDeleteExpense} onStopRecurring={onStopRecurring} onOpenCategory={isPlanned ? undefined : openCategorySheet} onNotify={onNotify} />
           ) : (
             <div className="empty-state">
               {searching ? (
@@ -355,6 +358,7 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
           <span>흐린 &apos;나갈 예정&apos;은 아직 나가지 않은 고정 지출이라 합계에 들어가지 않아요.</span>
           <span>31일처럼 없는 날이 있는 달에는 말일에 기록돼요.</span>
           <span>고정 지출이 있으면 다음 달까지 미리 볼 수 있어요.</span>
+          {isTouch && <span>지출을 꾹 눌렀다 떼면 한 줄로 복사돼요.</span>}
         </footer>
         </div>
       </div>
