@@ -18,7 +18,7 @@ const readColor = (token) => getComputedStyle(document.documentElement).getPrope
 // 메모 칸은 남는 폭을 모두 써요. 나갈 예정만 있는 목록은 쌓을 금액이 없어 '누적 합계' 칸을 빼요.
 const getColumns = (hasTotals, wideDate) => {
   const fixed = [
-    { key: 'date', label: '날짜', width: wideDate ? 84 : 60 },
+    { key: 'date', label: '날짜', width: wideDate ? 88 : 64 },
     { key: 'memo', label: '메모' },
     { key: 'category', label: '카테고리', width: 88 },
     { key: 'name', label: '기록한 사람', width: 76 },
