@@ -11,11 +11,12 @@ const RESULT_MAX = 10;
 const LADDER_HEIGHT = 300;
 
 const DEFAULT_PLAYERS = 4;
-const SAVE_VERSION = 2; // 2: 기본 참가자를 2명에서 4명으로 바꾼 뒤
+const SAVE_VERSION = 3; // 2: 기본 참가자를 2명에서 4명으로, 3: 셋째·넷째 이름을 딸·아들로 바꾼 뒤
+const DEFAULT_NAMES = { 2: '딸', 3: '아들' }; // 셋째·넷째. 첫째·둘째는 닉네임, 다섯째부터는 참가자N
 
 const resize = (list, count, fill) => Array.from({ length: count }, (_, i) => list[i] ?? fill(i));
 const resizeSetup = ({ names, results }, count) => ({
-  names: resize(names, count, (i) => `참가자${i + 1}`),
+  names: resize(names, count, (i) => DEFAULT_NAMES[i] ?? `참가자${i + 1}`),
   results: resize(results, count, () => '꽝'),
 });
 
@@ -29,7 +30,9 @@ const readSaved = (me, partner) => {
     const { version, ...saved } = JSON.parse(localStorage.getItem(STORAGE_KEY));
     // 화면을 열기만 해도 저장돼서, 고친 적 없는 예전 기본값(2명)은 새 기본값으로 바꿔요.
     if (!version && JSON.stringify(saved) === JSON.stringify(defaultSetup(me, partner, 2))) return null;
-    return saved;
+    if ((version ?? 0) >= SAVE_VERSION) return saved;
+    // 고친 적 없는 예전 이름(참가자3·참가자4)만 새 기본 이름으로 바꾸고, 직접 적은 이름과 결과는 그대로 둬요.
+    return { ...saved, names: saved.names.map((name, i) => (DEFAULT_NAMES[i] && name === `참가자${i + 1}` ? DEFAULT_NAMES[i] : name)) };
   } catch { return null; }
 };
 
