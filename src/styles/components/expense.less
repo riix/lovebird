@@ -21,6 +21,9 @@
 .history-rows { min-width: 0; }
 .history-row { display: flex; min-height: 64px; align-items: flex-start; gap: var(--space-3); padding: var(--space-3) 0; } // 금액은 이름 줄 높이에 맞춰요(가운데 정렬 아님)
 .history-row > .category-mark { align-self: center; }
+// 꾹 눌러 복사(DESIGN.md 3.30): 휴대폰의 글자 선택·메뉴가 먼저 뜨지 않게. 누르는 중에는 살짝 눌린 모습(좌우 여백이 없어 그림자로 넓혀요).
+@media (pointer: coarse) { .history-row[data-hold-copy] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } }
+.history-row[data-held] { border-radius: var(--radius-xs); background: var(--color-surface-muted); box-shadow: calc(-1 * var(--space-2)) 0 var(--color-surface-muted), var(--space-2) 0 var(--color-surface-muted); scale: var(--press-scale); }
 // 누르면 카테고리 상세 시트. 보이는 크기는 그대로, 누르는 범위만 48px로 넓혀요.
 button.category-mark { position: relative; padding: 0; border: 0; cursor: pointer;
   &::after { position: absolute; inset: calc(-1 * var(--space-1)); content: ''; }
