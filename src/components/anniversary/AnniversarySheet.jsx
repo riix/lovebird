@@ -11,13 +11,15 @@ export const Dday = ({ occurrence, today }) => (
   <em className={`anniversary-dday${occurrence.holiday ? ' is-holiday' : ''}`}>{formatDday(occurrence.date, today)}</em>
 );
 
-// 이름 아래 줄: '12 / 20 (음력 11/3) · D-3 · 70번째 생신'(대시보드 줄·기념일 시트·설정 목록).
-// 몇 번째인지는 연도를 적은 생일·제사만. 좁으면 ' · ' 사이에서만 줄을 바꿔요.
+// 이름 아래 줄(대시보드 줄·기념일 시트·설정 목록): '12 / 20 (음력 11/3) · D-3'.
+// 연도를 적은 생일·제사는 디데이 대신 '· 70번째 생신'·'· 5주기', 당일에만 '오늘'도 함께. 좁으면 ' · ' 사이에서만 줄을 바꿔요.
 export const AnniversaryMeta = ({ occurrence, today }) => {
+  const count = formatCount(occurrence);
+  const showDday = count ? occurrence.date === today : occurrence.date >= today;
   const meta = [
     formatOccurrenceDate(occurrence),
-    occurrence.date >= today && <Dday occurrence={occurrence} today={today} />,
-    formatCount(occurrence),
+    showDday && <Dday occurrence={occurrence} today={today} />,
+    count,
   ].filter(Boolean);
   return <span className="anniversary-meta">{meta.map((part, index) => <Fragment key={index}><span>{part}{index < meta.length - 1 && ' ·'}</span> </Fragment>)}</span>;
 };
