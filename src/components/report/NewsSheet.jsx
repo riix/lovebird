@@ -28,7 +28,7 @@ const NewsSheet = ({ lines, reasonOf, count, onCountChange, off, onOffChange, is
   const shownGroups = groups
     .map(({ title, items }) => ({ title, lines: items.flatMap(({ key }) => shownLines.find((line) => line.key === key) ?? []) }))
     .filter((group) => group.lines.length > 0);
-  const notifyMin = () => notify('한 개는 켜 두어야 해요.');
+  const notifyMin = () => notify('최소 한 개는 켜 두어야 해요.');
   const toggle = (key) => {
     if (off.includes(key)) { onOffChange(off.filter((item) => item !== key)); return; }
     if (onCount <= MIN_NEWS) { notifyMin(); return; }
@@ -61,7 +61,7 @@ const NewsSheet = ({ lines, reasonOf, count, onCountChange, off, onOffChange, is
                   <i aria-hidden="true"><Icon name={someOn ? 'minus' : 'check'} size={16} strokeWidth={3} /></i>
                   <span>전체 선택</span>
                 </label>
-                <p role="status">{keys.length}개 중 {onCount}개 선택</p>
+                <p><span role="status">{keys.length}개 중 {onCount}개 선택</span> · 최소 한 개</p>
               </div>
               <div className="month-sheet-body" key="pick">
                 <p className="news-note">켠 문구만 대시보드에 나와요</p>
