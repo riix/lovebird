@@ -22,8 +22,8 @@
   }
 }
 
-// 전부 보는 시트: 소제목별 목록, '문구 고르기'를 누르면 같은 자리에 스위치
-.news-sheet-tools { display: flex; min-height: 32px; align-items: center; justify-content: space-between; gap: var(--space-3); padding-bottom: var(--space-3); border-bottom: 1px solid var(--color-border); color: var(--color-text-muted); font-size: var(--font-size-sm);
+// 전부 보는 시트: 소제목별 목록, '문구 고르기'를 누르면 같은 자리에 알약 버튼
+.news-sheet-tools { display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between; gap: var(--space-3); padding-bottom: var(--space-3); border-bottom: 1px solid var(--color-border); color: var(--color-text-muted); font-size: var(--font-size-sm);
   .text-link { flex: 0 0 auto; }
   .is-pill { border-radius: var(--radius-full); background: var(--color-surface-muted); } // 켜면 정렬 탭에서 고른 것과 같은 회색 캡슐
 }
@@ -31,10 +31,16 @@
   h3 { color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-bold); }
   ul { margin: 0; padding: 0; list-style: none; }
   li { padding: var(--space-3) 0; color: var(--color-text); font-size: var(--font-size-md); line-height: var(--leading-normal); word-break: keep-all; & + li { border-top: 1px solid var(--color-border); } }
-  .repeat-toggle { justify-content: space-between;
-    > span { min-width: 0; color: var(--color-text-strong); font-size: var(--font-size-md); font-weight: var(--font-weight-medium); }
-    // 예시 문장: 진짜 금액과 헷갈리지 않게 강조를 빼고 옅게
-    > .is-example { color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-regular); em { font-weight: inherit; } }
-  }
+}
+// 문구 고르기 알약: 켜면 옅은 초록 + ✓, 끄면 테두리만. ✓ 자리(16px + 간격)를 양옆 여백으로 나눠 켜고 꺼도 폭이 그대로예요.
+.news-group .news-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); padding-top: var(--space-2);
+  li { min-width: 0; padding: 0; border: 0; }
+  &.is-examples li { flex: 0 0 100%; } // 예시 문장은 길어서 한 줄에 하나씩
+}
+.news-chip { display: inline-flex; max-width: 100%; min-height: var(--control-height-sm); align-items: center; gap: var(--space-1); padding: var(--space-1) calc(var(--space-3) + (16px + var(--space-1)) / 2); border: 1px solid var(--color-border); border-radius: var(--radius-xl); background: var(--color-surface); color: var(--color-text-muted); cursor: pointer; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); line-height: var(--leading-normal); text-align: left; word-break: keep-all;
+  svg { display: none; flex: 0 0 auto; }
+  &.is-on { padding-inline: var(--space-3); border-color: var(--color-primary-soft); background: var(--color-primary-soft); color: var(--color-primary); svg { display: block; } }
+  // 예시 문장: 진짜 금액과 헷갈리지 않게 강조를 빼요
+  .news-line { min-width: 0; font-weight: var(--font-weight-regular); em { font-weight: inherit; } }
 }
 .news-pick-note { padding-top: var(--space-4); color: var(--color-text-muted); font-size: var(--font-size-sm); }
