@@ -160,7 +160,7 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
   const dayAnniversaries = useMemo(() => groupByDate(getOccurrences(anniversaries, addDays(`${month}-01`, -400), addDays(`${month}-01`, 400), { holidays: showHolidays })), [anniversaries, month, showHolidays]);
 
   // PC 왼쪽 달력: 카테고리·사람 필터를 따른 날짜별 합계와 기록한 사람
-  const { dayTotals, dayPeople } = useMemo(() => getDayTotals(expenses.filter(matchesFilter)), [expenses, category, person]); // eslint-disable-line react-hooks/exhaustive-deps
+  const { dayTotals, dayPeople, dayHighlights } = useMemo(() => getDayTotals(expenses.filter(matchesFilter)), [expenses, category, person]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 달력에서 날짜를 고르면 오른쪽 목록을 그날(없으면 그 전 가장 가까운 날)로 옮겨요.
   // 12/23 사용자: 달력 날짜를 두 번 누르면 그날로 정해진 지출 기록 창(기록할 수 있는 날만)
@@ -254,7 +254,7 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
 
         {!searching && (
         <section className="calendar-section expenses-calendar" aria-label="달력">
-          <MonthCalendar alwaysExpanded month={month} months={months} dateRange={dateRange} onMonthChange={changeMonth} dayTotals={dayTotals} dayPeople={dayPeople} plannedTotals={plannedTotals} dayAnniversaries={dayAnniversaries} selectedDate={selectedDate} onSelect={selectDate} onDoubleSelect={addExpenseOn} />
+          <MonthCalendar alwaysExpanded month={month} months={months} dateRange={dateRange} onMonthChange={changeMonth} dayTotals={dayTotals} dayPeople={dayPeople} dayHighlights={dayHighlights} plannedTotals={plannedTotals} dayAnniversaries={dayAnniversaries} selectedDate={selectedDate} onSelect={selectDate} onDoubleSelect={addExpenseOn} />
         </section>
         )}
         </div>

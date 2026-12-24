@@ -142,7 +142,9 @@ button.total-person { border: 0; cursor: pointer; font: inherit; text-align: lef
 .calendar-weekday { color: var(--color-text-muted); font-size: var(--font-size-xs); line-height: 1.4; }
 .calendar-day.is-sunday .calendar-weekday { color: var(--color-sunday); }
 .calendar-day.is-saturday .calendar-weekday { color: var(--color-saturday); }
-.calendar-amount { .ellipsis(); max-width: 100%; color: var(--color-text-muted); font-size: var(--font-size-xs); letter-spacing: -.03em; line-height: var(--leading-tight); }
+.calendar-amount { .ellipsis(); max-width: 100%; color: var(--color-text-muted); font-size: var(--font-size-xs); letter-spacing: -.03em; line-height: var(--leading-tight);
+  .calendar-day &.is-highlighted { .highlighter(); } // 칸이 좁아 여백·굵기를 더하면 여섯 자리 금액이 잘려요
+}
 // 접힌 달력: 고른 달 1일~말일이 한 줄로 가로 스크롤, 하루 단위로 멈춰요
 .calendar-strip { overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; user-select: none; -webkit-user-select: none; -webkit-overflow-scrolling: touch;
   &::-webkit-scrollbar { display: none; }
