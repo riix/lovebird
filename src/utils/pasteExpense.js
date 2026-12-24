@@ -150,9 +150,17 @@ const splitBlocks = (raw) => {
     const spentLines = lines.filter((line) => isSpent(line) || (!isCard && BARE_AMOUNT.test(line) && hasName(line)));
     const approvals = (text.match(/승인|출금/g) || []).length;
     if (spentLines.length > 1 && (!isCard || approvals > 1)) return spentLines.map((line) => ({ text: line, isCard: CARD.test(line) }));
-    // 카드 문자 바로 아래에 붙은 메모('점심 9,000원')는 따로 한 건으로 봐요.
-    const extra = isCard ? spentLines.slice(1).filter((line) => !CARD.test(line) && hasName(strip(line, ''))) : [];
-    return [{ text: lines.filter((line) => !extra.includes(line)).join('\n'), isCard }, ...extra.map((line) => ({ text: line, isCard: false }))];
+    // 카드 문자 바로 위아래에 붙은 메모('점심 9,000원')는 따로 한 건으로 봐요. 카드 금액 줄은 카드 말이 있거나 금액만 있는 줄이에요.
+    const isNote = (line) => !CARD.test(line) && hasName(strip(line, ''));
+    const paid = spentLines.find((line) => !isNote(line)) || spentLines[0];
+    const notes = isCard ? spentLines.filter((line) => line !== paid && isNote(line)) : [];
+    const asItem = (line) => ({ text: line, isCard: false });
+    const isAbove = (line) => lines.indexOf(line) < lines.indexOf(paid);
+    return [
+      ...notes.filter(isAbove).map(asItem),
+      { text: lines.filter((line) => !notes.includes(line)).join('\n'), isCard },
+      ...notes.filter((line) => !isAbove(line)).map(asItem),
+    ];
   });
 };
 

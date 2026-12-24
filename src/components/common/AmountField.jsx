@@ -11,8 +11,8 @@ const keepFocus = { onPointerDown: (event) => event.preventDefault(), onMouseDow
 
 // hint: 금액 아래 안내 한 줄. 계산 줄이 보일 땐 그 자리를 계산 줄이 써요.
 // inputLabel: 화면의 라벨만으로 어느 칸인지 알 수 없을 때(회비 계산기) 읽어 줄 이름.
-// emptyAction: 금액이 비어 있을 때만 입력 칸 왼쪽 빈자리에 두는 버튼. 금액을 적으면 자리를 비켜요.
-const AmountField = forwardRef(({ id, label, inputLabel, value, onChange, autoFocus = false, className = '', hint, emptyAction }, ref) => {
+// operatorsBeside: 연산자를 라벨 줄 대신 입력 칸 왼쪽에(지출 기록 창). 그 창에서는 라벨 줄 오른쪽에 headAction 버튼을 둘 수 있어요.
+const AmountField = forwardRef(({ id, label, inputLabel, value, onChange, autoFocus = false, className = '', hint, operatorsBeside = false, headAction }, ref) => {
   const inputRef = useRef(null);
   useImperativeHandle(ref, () => inputRef.current);
   // 계산을 마친 식. 금액이 그 결과 그대로인 동안 금액 아래에 보여줘요.
@@ -64,18 +64,22 @@ const AmountField = forwardRef(({ id, label, inputLabel, value, onChange, autoFo
     inputRef.current?.focus();
   };
 
+  const operators = (
+    <div className="amount-operators" role="group" aria-label="금액 계산">
+      {AMOUNT_OPERATORS.map(([operator, name]) => (
+        <button key={operator} type="button" aria-label={name} {...keepFocus} onClick={() => insertOperator(operator)}>{operator}</button>
+      ))}
+    </div>
+  );
+
   return (
-    <div className={`amount-field ${className}`.trim()}>
+    <div className={`amount-field${operatorsBeside ? ' is-beside' : ''} ${className}`.trim()}>
       <div className="amount-head">
         <label className="field-label" htmlFor={id}>{label}</label>
-        <div className="amount-operators" role="group" aria-label="금액 계산">
-          {AMOUNT_OPERATORS.map(([operator, name]) => (
-            <button key={operator} type="button" aria-label={name} {...keepFocus} onClick={() => insertOperator(operator)}>{operator}</button>
-          ))}
-        </div>
+        {operatorsBeside ? headAction : operators}
       </div>
-      <div className={`amount-input-wrap${value.length > 14 ? ' is-long' : ''}`}>
-        {!value && emptyAction}
+      <div className={`amount-input-wrap${value.length > (operatorsBeside ? 9 : 14) ? ' is-long' : ''}${operatorsBeside && value.length > 11 ? ' is-longer' : ''}`}>
+        {operatorsBeside && operators}
         <input ref={inputRef} id={id} autoFocus={autoFocus} inputMode="numeric" autoComplete="off" placeholder="0" value={value} aria-label={inputLabel} aria-describedby={`${id}-calc`} onChange={handleChange} onKeyDown={handleKeyDown} onBlur={commit} />
         {value && (
           <button type="button" className="amount-clear" aria-label="금액 지우기" {...keepFocus} onClick={clear}><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="9" r="9" fill="currentColor" /><path d="M6.2 6.2l5.6 5.6M11.8 6.2l-5.6 5.6" stroke="var(--color-on-strong)" strokeWidth="1.6" strokeLinecap="round" /></svg></button>

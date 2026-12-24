@@ -36,6 +36,23 @@ input[type='date'].text-input { position: relative;
   }
 }
 .amount-input-wrap.is-long input { font-size: var(--font-size-xl); }
+// 지출 기록 창(12/24 사용자): 연산자는 금액 칸 왼쪽, 라벨 줄 오른쪽은 붙여넣기. 아홉 자리 금액이 잘리지 않게 버튼은 좁게, 긴 금액·식은 글자를 두 단계로 줄여요.
+.amount-field.is-beside {
+  .amount-operators { flex: 0 0 auto; margin: -2px 0; button { flex: 0 0 32px; width: 32px; } }
+  .amount-input-wrap input { flex: 1 1 0; min-width: 0; }
+  .amount-input-wrap.is-longer input { font-size: var(--font-size-input); }
+  @media (min-width: 761px) {
+    .amount-operators button { flex-basis: 44px; width: 44px; }
+    .amount-input-wrap.is-long input { font-size: var(--font-size-2xl); }
+    .amount-input-wrap.is-longer input { font-size: var(--font-size-xl); }
+  }
+  @media (max-width: 374px) { .amount-operators button { flex-basis: 28px; width: 28px; } }
+  @media (max-width: 350px) {
+    .amount-operators { gap: 2px; button { flex-basis: 26px; width: 26px; } }
+    .amount-input-wrap input { font-size: var(--font-size-xl); }
+    .amount-input-wrap.is-long input { font-size: var(--font-size-input); }
+  }
+}
 .amount-calc { position: relative; height: 0; margin: 0; color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); line-height: var(--leading-normal); .tnum();
   span { position: absolute; top: var(--space-1); right: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   &.is-error { color: var(--color-danger); }
@@ -111,9 +128,7 @@ input[type='date'].text-input { position: relative;
 @keyframes confirm-in { from { opacity: 0; transform: scale(.96); } }
 
 // 붙여넣기(DESIGN.md 3.33): 지출 기록 창 제목 줄의 버튼, 채운 뒤 안내, 여러 건 확인 목록
-.paste-button { height: var(--control-height-sm); margin-left: auto; padding: 0 var(--space-4); border: 0; border-radius: var(--radius-full); background: var(--color-surface-muted); color: var(--color-text-strong); cursor: pointer; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); white-space: nowrap; }
-// 금액 칸 왼쪽: 줄 높이(약 34px)보다 조금 커서 위아래로 넘겨, 버튼이 사라져도 아래가 밀리지 않아요.
-.amount-input-wrap .paste-button { flex: 0 0 auto; margin: -2px 0; }
+.paste-button { display: inline-flex; align-items: center; gap: var(--space-1); height: var(--control-height-sm); margin-left: auto; padding: 0 var(--space-4); border: 0; border-radius: var(--radius-full); background: var(--color-surface-muted); color: var(--color-text-strong); cursor: pointer; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); white-space: nowrap; }
 .paste-filled { outline: 0; margin-bottom: var(--space-4); padding: var(--space-3) var(--space-4); border-radius: var(--radius-sm); background: var(--color-primary-soft); color: var(--color-text-strong); font-size: var(--font-size-sm); line-height: var(--leading-normal); word-break: keep-all; }
 textarea.paste-text { display: block; height: 136px; padding: var(--space-3) var(--space-4); line-height: var(--leading-normal); resize: none; user-select: text; -webkit-user-select: text; }
 .paste-note { margin-top: var(--space-3); color: var(--color-text-muted); font-size: var(--font-size-sm); line-height: var(--leading-normal); }

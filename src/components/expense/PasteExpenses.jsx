@@ -10,8 +10,13 @@ const PLACEHOLDER = '카드 승인 문자나 알림을 붙여넣어 주세요.\n
 
 // 붙여넣어 기록(DESIGN.md 3.33): 글을 넣으면 아래에 찾은 지출이 바로 나오고, 고른 것만 한 번에 기록해요.
 // 날짜·금액이 틀리면 위의 글을 고치고, 쓴 곳·카테고리는 줄에서 바로 고쳐요. 글을 고치면 줄에서 고친 것은 처음으로 돌아가요.
-// read(text): 찾은 지출 목록, onSave(items, onSaved): 하나씩 저장하고 저장될 때마다 onSaved(id)
-const PasteExpenses = ({ initialText, read, onTextChange, onSave }) => {
+// 손으로 붙여넣은 글이 한 건이면 지출 기록 창으로 넘겨 채워요(12/24 사용자). 적는 도중에는 넘기지 않아요.
+// read(text): 찾은 지출 목록, onPasted(text): 채웠으면 true, onSave(items, onSaved): 하나씩 저장하고 저장될 때마다 onSaved(id)
+// 한 번에 들어온 글인지: 붙여넣기, 또는 휴대폰 자판의 클립보드 추천(붙여넣기로 알려 주지 않아서 여러 줄이 한꺼번에 들어오면 같은 것으로 봐요).
+const isPasted = (event, before) => event.nativeEvent.inputType === 'insertFromPaste'
+  || (event.target.value.length - before.length >= 10 && event.target.value.split('\n').length > before.split('\n').length);
+
+const PasteExpenses = ({ initialText, read, onTextChange, onPasted, onSave }) => {
   const [text, setText] = useState(initialText);
   const [edits, setEdits] = useState({}); // id → { on, memo, category }
   const [saving, setSaving] = useState(false);
@@ -32,6 +37,15 @@ const PasteExpenses = ({ initialText, read, onTextChange, onSave }) => {
     }
   };
 
+  const changeText = (event) => {
+    const next = event.target.value;
+    if (isPasted(event, text) && onPasted(next)) return;
+    setText(next);
+    setEdits({});
+    setError('');
+    onTextChange(next);
+  };
+
   return (
     <div className="month-sheet-body">
       <textarea
@@ -42,7 +56,7 @@ const PasteExpenses = ({ initialText, read, onTextChange, onSave }) => {
         value={text}
         disabled={saving}
         autoFocus={!initialText}
-        onChange={(event) => { setText(event.target.value); setEdits({}); setError(''); onTextChange(event.target.value); }}
+        onChange={changeText}
       />
       <p className="paste-note" role="status">
         {items.length ? `지출 ${items.length}건을 찾았어요. 맞는지 확인해 주세요.` : text.trim() ? '지출을 찾지 못했어요. 금액이 들어 있는지 확인해 주세요.' : '붙여넣은 글은 이 기기 안에서만 읽어요.'}

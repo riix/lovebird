@@ -140,31 +140,37 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
 
   // 붙여넣기(DESIGN.md 3.33): 새 기록에만. 한 건이면 이 창의 칸을 바로 채우고, 여러 건이거나 읽지 못하면 붙여넣는 화면으로 바꿔요.
   const [pasteText, setPasteText] = useState(null); // null이면 평소 화면
-  const [filledNote, setFilledNote] = useState('');
-  // 채우면 누른 버튼이 사라져서, 포커스를 안내 글로 옮겨요(금액 칸으로 옮기면 키패드가 올라와요).
+  const [filled, setFilled] = useState(null); // { note }: 붙여넣어 채운 뒤 안내
+  // 채우면 포커스를 안내 글로 옮겨 읽어 줘요(금액 칸으로 옮기면 키패드가 올라와요).
   const filledRef = useRef(null);
-  useEffect(() => { if (filledNote) filledRef.current?.focus(); }, [filledNote]);
+  useEffect(() => { if (filled) filledRef.current?.focus(); }, [filled]);
   const readPasted = useCallback((text) => {
     const { min, max } = getExpenseDateRange();
     return markRecorded(parsePastedExpenses(text, { today: localToday(), minDate: min, maxDate: max, history }), history);
   }, [history]);
-  const paste = async () => {
-    // 아이폰은 누른 바로 그때만 '붙여넣기' 확인을 띄워요. 거절하거나 막혀 있으면 직접 붙여넣는 화면으로.
-    let text = '';
-    try { text = await navigator.clipboard.readText(); } catch { /* 직접 붙여넣기 */ }
-    const items = readPasted(text);
-    if (items.length !== 1 || items[0].problem) { setPasteText(items.length ? text : ''); return; }
+  // 바로 기록할 수 있는 한 건이면 이 창의 칸을 채우고 true
+  const fillFrom = (items) => {
+    if (items.length !== 1 || items[0].problem) return false;
     const [item] = items;
     setAmount(formatAmountField(item.amount));
     setCategory(item.category);
     setMemo(item.memo);
     setDate(item.date);
     setError('');
-    setFilledNote([
+    setFilled({ note: [
       '붙여넣은 내용으로 채웠어요. 맞는지 확인해 주세요.',
       item.installment && `${item.installment}개월 할부는 전체 금액으로 채웠어요.`,
       item.recorded && `${formatDateLabel(item.date)}에 ${formatWon(item.amount)} 기록이 이미 있어요.`,
-    ].filter(Boolean).join(' '));
+    ].filter(Boolean).join(' ') });
+    setPasteText(null);
+    return true;
+  };
+  const paste = async () => {
+    // 아이폰은 누른 바로 그때만 '붙여넣기' 확인을 띄워요. 거절하거나 막혀 있으면 직접 붙여넣는 화면으로.
+    let text = '';
+    try { text = await navigator.clipboard.readText(); } catch { /* 직접 붙여넣기 */ }
+    const items = readPasted(text);
+    if (!fillFrom(items)) setPasteText(items.length ? text : '');
   };
 
   // 매달 반복 안내: 반복일은 기록한 날짜에서 가져와요. 지난 자동 기록을 고칠 땐 반복일이 그대로예요.
@@ -232,10 +238,10 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
         {pasting && <button type="button" className="paste-button" onClick={() => setPasteText(null)}>직접 적기</button>}
         <button type="button" className="sheet-close" onClick={() => close()} aria-label="닫기"><Icon name="close" size={18} strokeWidth={2.2} /></button>
       </div>
-      {pasting ? <PasteExpenses initialText={pasteText} read={readPasted} onTextChange={setPasteText} onSave={onSaveMany} /> : <form className="expense-form" onSubmit={submit}>
+      {pasting ? <PasteExpenses initialText={pasteText} read={readPasted} onTextChange={setPasteText} onPasted={(text) => fillFrom(readPasted(text))} onSave={onSaveMany} /> : <form className="expense-form" onSubmit={submit}>
         <div className="month-sheet-body">
-          {filledNote && <p ref={filledRef} className="paste-filled" role="status" tabIndex={-1}>{filledNote}</p>}
-          <AmountField id="expense-amount" label={planned ? '얼마가 나가나요?' : '얼마를 썼나요?'} value={amount} onChange={setAmount} autoFocus emptyAction={!expense && <button type="button" className="paste-button" onClick={paste}>클립보드 내용 붙여넣기</button>} />
+          {filled && <p ref={filledRef} className="paste-filled" role="status" tabIndex={-1}>{filled.note}</p>}
+          <AmountField id="expense-amount" label={planned ? '얼마가 나가나요?' : '얼마를 썼나요?'} value={amount} onChange={setAmount} autoFocus={!filled} operatorsBeside headAction={!expense && <button type="button" className="paste-button" onClick={paste}><Icon name="wand" size={16} />클립보드 붙여넣기</button>} />
           <>
             <div className="field-label" id="expense-category-label">카테고리</div>
             <div className="category-picker" role="group" aria-labelledby="expense-category-label">
