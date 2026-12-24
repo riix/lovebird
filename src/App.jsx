@@ -374,8 +374,6 @@ const App = () => {
     try {
       await deleteAnniversary(id);
       setAnniversaries((current) => current.filter((item) => item.id !== id));
-      // 연결된 지출은 서버에서 연결만 풀려요.
-      setExpenses((current) => current.map((expense) => (expense.anniversaryId === id ? { ...expense, anniversaryId: null } : expense)));
       notify('기념일을 지웠어요.');
     } catch (err) {
       notify(friendlyMessage(err.message));
@@ -582,8 +580,6 @@ const App = () => {
         defaultAmount={dialogPrefill?.amount}
         defaultMemo={dialogPrefill?.memo}
         history={expenses}
-        anniversaries={anniversaries}
-        showHolidays={showHolidays}
         currentUserId={userId}
         onClose={() => setDialogOpen(false)}
         onSave={saveExpense}
