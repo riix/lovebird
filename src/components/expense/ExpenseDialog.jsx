@@ -228,6 +228,7 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
     }
   };
 
+  const countsMemo = !planned && !repeat && !expense?.recurringId;
   const pasting = pasteText !== null;
   const title = pasting ? '붙여넣어 기록' : planned ? '예정 수정' : expense ? '지출 수정' : '지출 기록';
 
@@ -259,7 +260,11 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
                 </button>
               ))}
             </div>
-            <label className="field-label" htmlFor="expense-memo">메모 <span>선택</span></label>
+            {/* 고정 지출은 횟수를 세지 않으니(DESIGN.md 3.6) 매달 반복이면 설명도 빼요. */}
+            <div className="field-label memo-heading">
+              <label htmlFor="expense-memo">메모 <span>선택</span></label>
+              {countsMemo && <span id="expense-memo-count">· 같은 메모는 몇 번째인지 세어 드려요</span>}
+            </div>
             <div className="memo-autocomplete" data-sheet-reveal>
               <input
                 className="text-input"
@@ -271,7 +276,7 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
                 role="combobox"
                 aria-autocomplete="list"
                 aria-haspopup="grid"
-                aria-describedby="expense-memo-help"
+                aria-describedby={`expense-memo-help${countsMemo ? ' expense-memo-count' : ''}`}
                 aria-expanded={suggestionsOpen && suggestions.length > 0}
                 aria-controls="expense-memo-options"
                 aria-activedescendant={activeSuggestion >= 0 ? `memo-option-${activeSuggestion}` : undefined}
