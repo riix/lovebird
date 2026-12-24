@@ -18,7 +18,7 @@ const readColor = (token) => getComputedStyle(document.documentElement).getPrope
 // 메모 칸은 남는 폭을 모두 써요. 나갈 예정만 있는 목록은 쌓을 금액이 없어 '누적 합계' 칸을 빼요.
 const getColumns = (hasTotals, wideDate) => {
   const fixed = [
-    { key: 'date', label: '날짜', width: wideDate ? 66 : 46 },
+    { key: 'date', label: '날짜', width: wideDate ? 84 : 60 },
     { key: 'memo', label: '메모' },
     { key: 'category', label: '카테고리', width: 88 },
     { key: 'name', label: '기록한 사람', width: 76 },
@@ -209,16 +209,13 @@ export const createListPdf = async ({ days, title, count, total, conditions = ''
     // '· 3번째'는 메모 끝에 이어 쓰고, 자리가 모자라면 통째로 다음 줄에 써요.
     const visit = splitGraphemes(row.visit);
     if (visit.length && writer.measure([...lines[lines.length - 1], ' ', ...visit]) > column.memo.width - 12) lines.push([]);
-    // 날짜가 있는 줄은 요일까지 두 줄 높이
-    const heightOf = (showsDate) => Math.max(lines.length, showsDate ? 2 : 1) * LINE + ROW_PAD * 2;
-    let height = heightOf(row.startsDay);
+    const height = lines.length * LINE + ROW_PAD * 2;
     let startsPage = false;
     if (y + height > PAGE.height - PAGE.bottom) {
       line(y, COLOR.line, 0.5);
       doc.addPage();
       y = tableHead(PAGE.margin);
       startsPage = true;
-      height = heightOf(true);
     } else if (row.startsDay && row !== rows[0]) {
       line(y, COLOR.line, 0.5); // 날이 바뀌는 곳에만 줄을 그어요
     }
@@ -230,11 +227,7 @@ export const createListPdf = async ({ days, title, count, total, conditions = ''
     const color = row.planned ? COLOR.planned : COLOR.text;
     const baseline = y + ROW_PAD + 9.8;
     // 장이 바뀌어도 며칠인지 보이게 첫 줄에 날짜를 다시 써요.
-    if (row.startsDay || startsPage) {
-      const dateStyle = { color: row.startsDay && !row.planned ? COLOR.text : COLOR.planned };
-      cellText(column.date, splitGraphemes(row.date), baseline, dateStyle);
-      cellText(column.date, splitGraphemes(row.weekday), baseline + LINE, dateStyle);
-    }
+    if (row.startsDay || startsPage) cellText(column.date, splitGraphemes(row.date), baseline, { color: row.startsDay && !row.planned ? COLOR.text : COLOR.planned });
     lines.forEach((graphemes, index) => {
       const lineBase = baseline + index * LINE;
       if (row.highlighted && graphemes.length) {
