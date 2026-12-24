@@ -7,6 +7,7 @@ import { canShareFile, downloadFile, shareFile } from '../../utils/shareFile.js'
 import { formatCurrency } from '../../utils/currency.js';
 import { localToday } from '../../utils/month.js';
 import { friendlyMessage } from '../../utils/errors.js';
+import { onRovingKeyDown, rovingTabIndex } from '../../utils/rovingFocus.js';
 
 // 'YYYY-MM-DD'에서 n달 전 1일
 const monthStartBefore = (today, monthsBack) => {
@@ -76,9 +77,9 @@ const ExportSheet = ({ householdId, names, anniversaryNames, onNotify, onClose }
           </div>
           <div className="month-sheet-body export-sheet-body">
             <p className="export-lead">두 사람 기록을 엑셀 파일로 받아요.</p>
-            <div className="export-periods" role="radiogroup" aria-label="기간">
+            <div className="export-periods" role="radiogroup" aria-label="기간" onKeyDown={onRovingKeyDown}>
               {periods.map((item) => (
-                <button key={item.value} type="button" role="radio" aria-checked={item.value === period} className={item.value === period ? 'is-selected' : undefined} onClick={() => choose(item.value)} disabled={working && item.value !== period}>
+                <button key={item.value} type="button" role="radio" aria-checked={item.value === period} tabIndex={rovingTabIndex(item.value === period)} className={item.value === period ? 'is-selected' : undefined} onClick={() => choose(item.value)} disabled={working && item.value !== period}>
                   <span>
                     <b>{item.label}</b>
                     <small>{item.since ? `${shortDate(item.since)}부터` : '처음 기록부터'}</small>

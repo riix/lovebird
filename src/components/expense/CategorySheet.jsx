@@ -13,6 +13,7 @@ import { formatMonth, formatShortMonth, shiftMonth } from '../../utils/month.js'
 import SortTabs from '../common/SortTabs.jsx';
 import useSlidingPill from '../../hooks/useSlidingPill.js';
 import SpringBar from '../common/SpringBar.jsx';
+import { onRovingKeyDown, rovingTabIndex } from '../../utils/rovingFocus.js';
 
 const SPANS = [1, 3, 6];
 const LIST_SORTS = [{ value: 'latest', label: '최신순' }, { value: 'amount', label: '고액순' }];
@@ -87,10 +88,10 @@ const CategorySheet = ({ categoryId, month, expenses, onClose }) => {
             </h2>
             <button type="button" className="sheet-close" onClick={() => close()} aria-label="닫기"><Icon name="close" size={18} strokeWidth={2.2} /></button>
           </div>
-          <div className="period-tabs" role="tablist" aria-label="기간" ref={periodRef}>
+          <div className="period-tabs" role="tablist" aria-label="기간" ref={periodRef} onKeyDown={onRovingKeyDown}>
             <span className="tab-pill" ref={periodPillRef} aria-hidden="true" />
             {SPANS.map((value) => (
-              <button key={value} type="button" role="tab" aria-selected={span === value} className={span === value ? 'is-active' : ''} onClick={() => setSpan(value)}>
+              <button key={value} type="button" role="tab" aria-selected={span === value} tabIndex={rovingTabIndex(span === value)} className={span === value ? 'is-active' : ''} onClick={() => setSpan(value)}>
                 {value === 1 ? formatMonth(month) : `${value}개월`}
               </button>
             ))}

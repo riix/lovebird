@@ -38,17 +38,23 @@ const Calculator = ({ household, me, partner, onRecordAmount }) => {
   const display = state.error || (state.justEvaluated || !state.tokens.length ? formatNumber(state.current) : (result === null ? '—' : formatNumber(String(result))));
 
   useEffect(() => {
+    // Tab으로 버튼에 와 있으면 Enter는 그 버튼을 눌러요. 계산기 자판은 마우스로 누르고 이어서 Enter를 치는 일이 많아 '='로 받아요.
+    let tabbed = false;
+    const onPointer = () => { tabbed = false; };
     const onKey = (event) => {
+      if (event.key === 'Tab') { tabbed = true; return; }
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       // 지출 기록 창 같은 입력 중에는 건드리지 않아요.
       if (event.target.closest?.('input, textarea, select, [role="dialog"]')) return;
+      if (event.key === 'Enter' && event.target.closest?.(tabbed ? 'a, button' : 'a, button:not(.calc-key)')) return;
       const key = /^\d$/.test(event.key) ? event.key : keyboardMap[event.key];
       if (!key) return;
       event.preventDefault();
       pressRef.current(key);
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener('pointerdown', onPointer);
+    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('pointerdown', onPointer); };
   }, []);
 
   return (

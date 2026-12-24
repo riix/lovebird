@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import { animateSpring, createVelocityTracker, prefersReducedMotion, project, rubberband, SPRING } from '../../utils/motion.js';
 import { useBodyScrollLock } from '../../utils/scrollLock.js';
 import useFocusReturn from '../../hooks/useFocusReturn.js';
+import useFocusTrap from '../../hooks/useFocusTrap.js';
 
 const DRAG_START_PX = 6; // 이만큼 움직여야 끌기로 봐요(그 전엔 누르기)
 const openSheets = []; // 겹쳐 열린 시트(아래→위). Esc는 맨 위 시트만 닫아요
@@ -76,6 +77,7 @@ const BottomSheet = ({ className = '', labelledBy, dismissible = true, closeRef,
 
   useBodyScrollLock();
   useFocusReturn();
+  useFocusTrap(sheetRef);
 
   useEffect(() => {
     // 처음 열릴 때만: 안에서 이미 포커스를 가져간 칸(예: 금액)이 없으면 닫기 버튼에.

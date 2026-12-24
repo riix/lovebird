@@ -46,7 +46,7 @@ const AnniversarySection = ({ anniversaries, onSave, onDelete }) => {
             next ? [<Dday occurrence={next} today={today} />, formatCount(next), formatDaysTogether(next, today)] : [],
           ].map((parts) => parts.filter(Boolean)).filter((parts) => parts.length > 0);
           return (
-            <button type="button" className="anniversary-item" key={item.id} onClick={() => setEditing(item)} aria-label={`${item.name} 수정`}>
+            <button type="button" className="anniversary-item" key={item.id} onClick={() => setEditing(item)}>
               <AnniversaryMark kind={item.kind} size={36} />
               <span className="anniversary-item-main">
                 <b>{item.name}</b>
@@ -56,6 +56,7 @@ const AnniversarySection = ({ anniversaries, onSave, onDelete }) => {
                 ))}
               </span>
               {item.expectedAmount > 0 && <small>예상 {formatWonApprox(item.expectedAmount)}</small>}
+              <span className="sr-only">수정</span>
               <Icon name="chevronRight" size={16} strokeWidth={2.2} />
             </button>
           );

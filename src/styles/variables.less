@@ -168,6 +168,7 @@
 // 카드: 흰 바탕 + 큰 모서리. 화면의 모든 덩어리는 카드로 묶어요(DESIGN.md 3.0).
 .card() { padding: var(--card-pad); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-card); }
 .focus-ring() { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.hit-area(@inset) { position: relative; &::after { content: ''; position: absolute; inset: @inset; } } // 보이는 크기는 그대로, 누르는 영역만 넓혀요
 .ellipsis() { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 // 형광펜: 글자 아래쪽을 두껍게 칠한 형광 그린 줄
 .highlighter() { border-radius: 2px; background: linear-gradient(transparent 22%, var(--color-highlighter) 22%, var(--color-highlighter) 94%, transparent 94%); color: var(--color-text-strong); }

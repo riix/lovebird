@@ -9,7 +9,7 @@ import AnniversaryNames from '../anniversary/AnniversaryNames.jsx';
 import { addDays } from '../../utils/anniversary.js';
 import { collapseOut, flashHighlight, prefersReducedMotion } from '../../utils/motion.js';
 import { tip, tipWhenCut } from '../../utils/tooltip.js';
-import { isUsingKeyboard } from '../../hooks/useFocusReturn.js';
+import { focusStatic, isUsingKeyboard } from '../../hooks/useFocusReturn.js';
 import useHoldToCopy from '../../hooks/useHoldToCopy.js';
 import copyText from '../../utils/copyText.js';
 
@@ -95,6 +95,15 @@ const ExpenseDayList = ({ days, dayTotals = {}, dayNotes = {}, showGaps = false,
   // 반복 항목이면 확인 = '반복도 끄고 삭제', 옆 버튼 = '이 지출만'.
   // 서버에서 지워지면 목록에서 빼기 직전에(beforeRemove) 확인 창을 닫고, 그 줄이 눈앞에서 옅어지며 접혀요.
   // 그날의 마지막 한 건이면 날짜 머리말까지 함께 접혀요.
+  // 키보드로 지웠으면 그 줄이 화면에서 빠진 다음, 다음 줄(없으면 앞 줄, 그것도 없으면 화면 제목)로 포커스를 옮겨요.
+  const focusAfterDelete = useRef(null);
+  useEffect(() => {
+    const next = focusAfterDelete.current;
+    if (!next || next.row.isConnected) return;
+    focusAfterDelete.current = null;
+    focusStatic(next.node);
+  }, [days]);
+
   const handleConfirmDelete = async (alsoStopRecurring = Boolean(deleteTarget?.recurring)) => {
     if (!deleteTarget || deleting) return;
     const targetId = deleteTarget.id;
@@ -105,6 +114,11 @@ const ExpenseDayList = ({ days, dayTotals = {}, dayNotes = {}, showGaps = false,
         beforeRemove: async () => {
           setDeleteTarget(null);
           const row = rowNodes.current.get(targetId);
+          if (row && isUsingKeyboard()) {
+            const rows = [...document.querySelectorAll('.main-area .history-row')];
+            const at = rows.indexOf(row);
+            focusAfterDelete.current = { row, node: rows[at + 1] || rows[at - 1] || document.querySelector('.main-area h1') };
+          }
           const day = row?.closest('.history-day');
           const onlyRow = day && !day.classList.contains('is-flat') && day.querySelectorAll('.history-row').length === 1;
           await collapseOut(onlyRow ? day : row);

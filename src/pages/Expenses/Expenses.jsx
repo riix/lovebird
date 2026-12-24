@@ -305,6 +305,7 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
 
         <div className="split-side">
         <section ref={historyRef} className="expense-history" aria-label="날짜별 지출 목록">
+          <h2 className="sr-only">지출 목록</h2>
           {hasRows && (
             <div className={`history-toolbar${searching ? ' is-search' : ''}`}>
               {searching ? (

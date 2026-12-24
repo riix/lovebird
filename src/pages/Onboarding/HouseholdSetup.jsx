@@ -4,6 +4,7 @@ import { signOut } from '../../services/auth.js';
 import BrandMark from '../../components/common/BrandMark.jsx';
 import BrandText from '../../components/common/BrandText.jsx';
 import { friendlyMessage } from '../../utils/errors.js';
+import { onRovingKeyDown, rovingTabIndex } from '../../utils/rovingFocus.js';
 
 const PENDING_INVITE_KEY = 'lovebird_pending_invite';
 
@@ -85,11 +86,12 @@ const HouseholdSetup = ({ profile, initialError = '', onConnected, onNotify }) =
           <p>새 가계부를 만들거나, 상대방에게 받은 초대 코드로 들어갈 수 있어요.</p>
         </div>
 
-        <div className="entry-tabs" role="tablist" aria-label="가계부 연결 방식">
+        <div className="entry-tabs" role="tablist" aria-label="가계부 연결 방식" onKeyDown={onRovingKeyDown}>
           <button
             type="button"
             role="tab"
             aria-selected={tab === 'create'}
+            tabIndex={rovingTabIndex(tab === 'create')}
             className={tab === 'create' ? 'is-active' : ''}
             onClick={() => { setTab('create'); setError(''); }}
           >
@@ -99,6 +101,7 @@ const HouseholdSetup = ({ profile, initialError = '', onConnected, onNotify }) =
             type="button"
             role="tab"
             aria-selected={tab === 'join'}
+            tabIndex={rovingTabIndex(tab === 'join')}
             className={tab === 'join' ? 'is-active' : ''}
             onClick={() => { setTab('join'); setError(''); }}
           >
