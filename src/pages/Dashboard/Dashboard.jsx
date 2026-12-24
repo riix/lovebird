@@ -320,7 +320,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
             </>) : (
               <Link className="total-person is-invite" to="/settings">
                 <span className="total-person-name"><i />상대방</span>
-                <span className="total-invite">초대하기</span>
+                <span className="total-invite">초대하기<Icon name="chevronRight" size={14} strokeWidth={2.2} /></span>
               </Link>
             )}
           </div>
@@ -354,7 +354,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
         <section className="recent-section">
           <div className="section-heading">
             <h2>{selectedDate ? `${selectedLabel} 지출` : '최근 지출'}{selectedDate && <AnniversaryNames className="section-anniversary" items={dayAnniversaries[selectedDate]} />}</h2>
-            <Link className="text-link" to="/expenses">모두 보기</Link>
+            <Link className="text-link" to="/expenses">모두 보기<Icon name="chevronRight" size={14} strokeWidth={2.2} /></Link>
           </div>
           {/* 날짜를 바꾸면 목록을 새로 그려 항목이 다시 차례로 떠오르게 해요. */}
           <div className="recent-days" key={selectedDate || 'recent'} ref={recentRef}>
