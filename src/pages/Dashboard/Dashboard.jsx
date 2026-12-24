@@ -77,7 +77,8 @@ const BudgetLine = ({ report, onOpen, onSet }) => {
 // 각자 칸 아래 '해설 보기 ⌄'(12/23 사용자 '토글로'): 펼치면 두 사람을 합친 계산 → 해설 문장 → '전망' 표와 문장(12/23 사용자 '전망도 포함'·'전망표도 대시보드에'. 지난달은 전망 없이 해설만). 접힘이 기본이고, 펼쳐 둔 경우만 기기에 저장해요.
 const COMMENTARY_KEY = 'inko.commentaryOpen';
 const readCommentaryOpen = () => { try { return window.localStorage.getItem(COMMENTARY_KEY) === '1'; } catch { return false; } };
-const CommentaryToggle = ({ report }) => {
+// onOpenFixed: 계산표의 '남은 고정 지출 ›'을 누르면 여는 시트(남은 게 없으면 넘기지 않아요).
+const CommentaryToggle = ({ report, onOpenFixed }) => {
   const [open, setOpen] = useState(readCommentaryOpen);
   const parts = useMemo(() => getCommentary(report), [report]);
   const toggle = () => {
@@ -89,7 +90,7 @@ const CommentaryToggle = ({ report }) => {
     <div className={`total-commentary${open ? ' is-open' : ''}`}>
       <button type="button" className="text-link" onClick={toggle} aria-expanded={open} aria-controls="total-commentary-text">{open ? '해설 접기' : '해설 보기'}<Icon name="chevronDown" size={16} strokeWidth={2.2} /></button>
       <div className="total-commentary-body" id="total-commentary-text"><div>
-        <BudgetCalc report={report} />
+        <BudgetCalc report={report} onOpenFixed={onOpenFixed} />
         <h3>해설</h3>
         <Commentary parts={parts} />
         <BudgetOutlook report={report} />
@@ -105,6 +106,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
   const [month, setMonth] = useState(getCurrentMonth);
   const [selectedDate, setSelectedDate] = useState(null);
   const [fixedOpen, setFixedOpen] = useState(false);
+  const [leftFixedOpen, setLeftFixedOpen] = useState(false); // '해설 보기'의 남은 고정 지출 시트(나갈 예정만)
   const [budgetEditOpen, setBudgetEditOpen] = useState(false); // 한 달 지출 예산 적는 시트
   const [monthTab, setMonthTab] = useState(null); // 한 달 시트를 여는 탭: 'all' | 'me' | 'partner'
   const [openCategory, setOpenCategory] = useState(null); // 카테고리 상세 시트 { id, month }
@@ -284,7 +286,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
               </Link>
             )}
           </div>
-          <CommentaryToggle report={report} />
+          <CommentaryToggle report={report} onOpenFixed={isCurrentMonth && remaining.length ? () => setLeftFixedOpen(true) : undefined} />
         </section>
         )}
         </SortCard>
@@ -354,6 +356,7 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
       {anniversaryOpen && <AnniversarySheet title={isCurrentMonth ? '다가오는 기념일' : `${Number(month.slice(5))}월 기념일`} occurrences={sheetOccurrences} today={today} onClose={() => setAnniversaryOpen(false)} />}
       {newsOpen && <NewsSheet lines={newsLines} reasonOf={(key) => getMissingReason(key, newsData)} count={tickerLines} onCountChange={changeTickerLines} off={newsOff} onOffChange={changeNewsOff} isCouple={Boolean(partner)} notify={notify} onClose={() => setNewsOpen(false)} />}
       {fixedOpen && <FixedExpenseSheet month={getCurrentMonth()} done={fixedDone} upcoming={remaining} onClose={() => setFixedOpen(false)} />}
+      {leftFixedOpen && <FixedExpenseSheet month={getCurrentMonth()} title={`${Number(getCurrentMonth().slice(5))}월 남은 고정 지출`} done={[]} upcoming={remaining} onClose={() => setLeftFixedOpen(false)} />}
       {budgetEditOpen && (
         <BudgetSheet
           month={getCurrentMonth()}

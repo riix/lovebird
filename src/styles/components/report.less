@@ -55,11 +55,11 @@
   em { color: var(--color-text-muted); font-style: normal; font-weight: var(--font-weight-medium); }
 }
 .month-view-budget-value { display: flex; align-items: center; gap: var(--space-2); margin-left: auto; white-space: nowrap; }
-// 쓴 돈 카드: 대시보드 각자 칸(.total-person)과 같은 모양, 폭만 넓게. 아래 1px 줄 뒤 남은 계산, 해설은 카드 밖
+// 쓴 돈 카드: 대시보드 각자 칸(.total-person)과 같은 모양, 폭만 넓게. 막대 아래 남은 계산(막대와 겹쳐 보이던 1px 줄은 뺐어요, 12/25 사용자), 해설은 카드 밖
 .month-view-card { padding: var(--space-4);
   .total-person-name small { font-size: var(--font-size-xs); font-weight: var(--font-weight-medium); }
   // 쓴 돈에 딸린 계산(12/24 사용자 '부가적인 느낌으로'): 작은 글자 두 줄을 사이 선 없이 붙여요. 카드의 다른 글과 같은 왼쪽 끝에서 시작해요(12/25 사용자 '들여쓰기 정책 해제').
-  .budget-calc { margin-top: var(--space-1); border-top: 1px solid var(--color-border); font-size: var(--font-size-sm);
+  .budget-calc { margin-top: var(--space-1); font-size: var(--font-size-sm);
     th, td { padding-bottom: 0; border: 0; white-space: nowrap; }
     .report-total th, .report-total td { padding-top: var(--space-2); border: 0; font-size: inherit; }
   }

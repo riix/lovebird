@@ -4,7 +4,8 @@ import { getBudgetLeft, signOf } from '../../utils/report.js';
 
 // 계산표(12/21 사용자 '계산 순서대로'): 예산 − 쓴 돈 − 남은 고정 지출 = 예산에서 남은 돈. 대시보드 '해설 보기'(합친 금액)와 한 달 시트 카드(그 탭의 금액, 아래 두 줄만)에서 써요.
 // 예산이 없으면 쓴 돈 + 남은 고정 지출 = 정해진 지출. 지난달은 고정 지출 줄이 없어요(예산도 없으면 더하고 뺄 것이 없어 결과 줄도 없어요).
-// 시트에서만: restOnly=예산은 카드 위 줄, 쓴 돈은 카드의 큰 금액에 있어 그 뒤 계산(남은 고정 지출 → 결과)만(12/23 사용자 '중복이므로 제거'), onOpenFixed=남은 고정 지출을 누르면 여는 시트.
+// 시트에서만: restOnly=예산은 카드 위 줄, 쓴 돈은 카드의 큰 금액에 있어 그 뒤 계산(남은 고정 지출 → 결과)만(12/23 사용자 '중복이므로 제거').
+// onOpenFixed=남은 고정 지출을 누르면 여는 시트(두 곳 모두, 12/25 사용자). 남은 게 없으면 넘기지 않아 글자로만 보여요.
 const BudgetCalc = ({ report, restOnly = false, onOpenFixed }) => {
   const { budget, isPast } = report;
   if (!budget && isPast) return null;
