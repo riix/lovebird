@@ -76,15 +76,17 @@
   > div { display: flex; min-width: 0; flex-direction: column; gap: var(--space-1); }
   .category-trend { flex: 0 0 auto; justify-content: flex-start; }
 }
-// 최근 6개월 막대
-.category-bars { display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--space-2); margin: var(--space-4) 0; padding: var(--space-4) var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--color-surface-muted); }
-.category-bar { display: flex; min-width: 0; flex-direction: column; align-items: center; gap: var(--space-1);
-  small { min-height: 16px; color: var(--color-text-muted); font-size: var(--font-size-sm); white-space: nowrap; .tnum(); }
+// 월별 막대: 평소 3달, '6개월'이면 6달. --wide(0~1, CategoryBars가 스프링으로 움직임)만큼 앞 세 달 칸이 펼쳐져요. 막대 사이 8px은 칸마다 좌우 4px씩.
+.category-bars { --wide: 0; display: flex; margin: var(--space-4) 0; padding: var(--space-4) var(--space-1) var(--space-3); border-radius: var(--radius-md); background: var(--color-surface-muted); }
+.category-bar { display: flex; min-width: 0; flex: 1 1 0; padding: 0 var(--space-1); flex-direction: column; align-items: center; gap: var(--space-1);
+  small { min-height: 21px; min-height: 1lh; color: var(--color-text-muted); font-size: var(--font-size-sm); white-space: nowrap; .tnum(); } // 기록 없는 달도 한 줄 높이를 차지해 달 이름 줄이 맞아요
   em { color: var(--color-text-muted); font-size: var(--font-size-sm); font-style: normal; text-align: center; white-space: nowrap; }
-  .category-bar-track { display: flex; width: 100%; max-width: 28px; height: 72px; align-items: flex-end; }
+  .category-bar-track { display: flex; width: 100%; max-width: calc(56px - 28px * var(--wide)); height: 72px; align-items: flex-end; }
   i { display: block; width: 100%; border-radius: var(--radius-xs) var(--radius-xs) 2px 2px; opacity: .28; transition: opacity .2s ease-out; }
   &.is-in i { opacity: 1; }
   &.is-current em { color: var(--color-text-strong); font-weight: var(--font-weight-bold); }
+  &.is-older { flex-grow: var(--wide); padding: 0 calc(var(--space-1) * var(--wide)); opacity: var(--wide); }
+  &.is-folded { pointer-events: none; }
 }
 // 자주 쓴 곳
 .category-groups ul { margin: 0; padding: 0; list-style: none; }
