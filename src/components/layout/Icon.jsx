@@ -38,6 +38,7 @@ const paths = {
   calculator: <><rect x="5" y="2.5" width="14" height="19" rx="2.5" /><path d="M8.5 6.5h7v3h-7z" /><path d="M8.5 13.5h.01M12 13.5h.01M15.5 13.5h.01M8.5 17h.01M12 17h.01M15.5 17h.01" strokeWidth="2.4" /></>,
   split: <><circle cx="8" cy="8" r="3" /><circle cx="17" cy="9.5" r="2.4" /><path d="M2.5 19.5c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5" /><path d="M14.2 14.8c.9-.6 1.8-.9 2.8-.9 2.2 0 3.9 1.4 4.5 4" /></>,
   ladder: <><path d="M6 3v18M12 3v18M18 3v18" /><path d="M6 7h6M12 11.5h6M6 15h6M12 18.5h6" /></>,
+  envelope: <><rect x="3" y="5.5" width="18" height="13" rx="2" /><path d="m3.5 7.5 8.5 6 8.5-6" /></>,
   backspace: <><path d="M9 5h10.5A1.5 1.5 0 0 1 21 6.5v11a1.5 1.5 0 0 1-1.5 1.5H9l-6-7Z" /><path d="m12.5 9.5 5 5M17.5 9.5l-5 5" /></>,
   dots: <><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></>,
 };

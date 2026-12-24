@@ -3,6 +3,7 @@ import { HOUSEHOLD_NAME_MAX_LENGTH, acceptHouseholdInvite, createHousehold } fro
 import { signOut } from '../../services/auth.js';
 import BrandMark from '../../components/common/BrandMark.jsx';
 import BrandText from '../../components/common/BrandText.jsx';
+import useSlidingPill from '../../hooks/useSlidingPill.js';
 import { friendlyMessage } from '../../utils/errors.js';
 import { onRovingKeyDown, rovingTabIndex } from '../../utils/rovingFocus.js';
 
@@ -22,6 +23,7 @@ const HouseholdSetup = ({ profile, initialError = '', onConnected, onNotify }) =
   const [inviteCode, setInviteCode] = useState(initialInvite);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(initialError);
+  const { containerRef: tabsRef, pillRef } = useSlidingPill({ target: '.is-active', deps: [tab] });
 
   const handleCreate = async (event) => {
     event.preventDefault();
@@ -86,7 +88,8 @@ const HouseholdSetup = ({ profile, initialError = '', onConnected, onNotify }) =
           <p>새 가계부를 만들거나, 상대방에게 받은 초대 코드로 들어갈 수 있어요.</p>
         </div>
 
-        <div className="entry-tabs" role="tablist" aria-label="가계부 연결 방식" onKeyDown={onRovingKeyDown}>
+        <div className="period-tabs entry-tabs" role="tablist" aria-label="가계부 연결 방식" ref={tabsRef} onKeyDown={onRovingKeyDown}>
+          <span className="tab-pill" ref={pillRef} aria-hidden="true" />
           <button
             type="button"
             role="tab"

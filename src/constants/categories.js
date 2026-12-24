@@ -1,3 +1,4 @@
+// oldLabel: 예전 이름. 그때 내보낸 엑셀도 가져올 수 있게 남겨요.
 export const categories = [
   { id: 'food', label: '식비', color: '#e87f5d', icon: 'food' },
   { id: 'cafe', label: '카페·간식', color: '#b78a62', icon: 'cafe' },
@@ -9,7 +10,7 @@ export const categories = [
   { id: 'housing', label: '주거·통신', color: '#6c9d91', icon: 'housing' },
   { id: 'education', label: '교육', color: '#8b83bd', icon: 'education' },
   { id: 'finance', label: '보험·세금·금융', color: '#d0a64e', icon: 'finance' },
-  { id: 'giving', label: '기부·후원·경조사', color: '#c98a6b', icon: 'giving' },
+  { id: 'giving', label: '경조사·기부·후원', color: '#c98a6b', icon: 'giving', oldLabel: '기부·후원·경조사' },
   { id: 'other', label: '기타', color: '#8e9692', icon: 'other' },
 ];
 
