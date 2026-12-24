@@ -5,12 +5,11 @@ import BottomSheet from '../common/BottomSheet.jsx';
 import Icon from '../layout/Icon.jsx';
 import CategoryIcon from './CategoryIcon.jsx';
 import PasteExpenses from './PasteExpenses.jsx';
-import { createKoreanMatcher } from '../../utils/hangul.js';
-import { getCurrentMonth, getExpenseDateRange, lastDayOf, localToday } from '../../utils/month.js';
+import { createKoreanMatcher, withJosa } from '../../utils/hangul.js';
+import { getExpenseDateRange, lastDayOf, localToday } from '../../utils/month.js';
 import { friendlyMessage } from '../../utils/errors.js';
 import { tip } from '../../utils/tooltip.js';
-import { formatAmountField, formatWon, formatWonApprox } from '../../utils/currency.js';
-import { getSavableTotal } from '../../utils/expenseStats.js';
+import { formatAmountField, formatWon } from '../../utils/currency.js';
 import { getPasteReason, markRecorded, parsePastedExpenses } from '../../utils/pasteExpense.js';
 import { evaluateAmount, getAmountError } from '../../utils/amountExpression.js';
 
@@ -194,13 +193,9 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
     repeatHint = '다음 달부터 자동 기록하지 않아요. 이미 기록된 지출은 남아요';
   }
 
-  // '카테고리' 제목 옆 안내(DESIGN.md 3.34): 고른 날짜의 달에 두 사람이 쓴 금액. 매달 반복은 정해진 돈이라 안내하지 않아요.
-  let savableHint = '';
-  if (isSavableCategory(category) && !repeat && !planned && !expense?.recurringId) {
-    const month = date ? date.slice(0, 7) : getCurrentMonth();
-    const total = getSavableTotal(history, month);
-    savableHint = SAVABLE_LABEL + (total ? ` · ${month === getCurrentMonth() ? '이번 달' : `${Number(month.slice(5))}월`} ${formatWonApprox(total)}` : '');
-  }
+  // '카테고리' 줄 오른쪽 설명(DESIGN.md 3.34): 매달 반복은 정해진 돈이라 설명하지 않아요.
+  const savableHint = isSavableCategory(category) && !repeat && !planned && !expense?.recurringId
+    && <><i>{withJosa(getCategory(category).label, '은', '는')} </i><i>{SAVABLE_LABEL}에 포함되어요</i></>;
 
   const selectSuggestion = (suggestion) => {
     setMemo(suggestion.value);
@@ -286,7 +281,7 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, histor
             {/* 고정 지출은 횟수를 세지 않으니(DESIGN.md 3.6) 매달 반복이면 설명도 빼요. */}
             <div className="field-label memo-heading">
               <label htmlFor="expense-memo">메모 <span>선택</span></label>
-              {countsMemo && <span id="expense-memo-count">· 같은 메모는 몇 번째인지 세어 드려요</span>}
+              {countsMemo && <span id="expense-memo-count">같은 메모는 몇 번째인지 세어 드려요</span>}
             </div>
             <div className="memo-autocomplete" data-sheet-reveal>
               <input
