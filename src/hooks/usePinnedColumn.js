@@ -1,9 +1,10 @@
 import { useCallback, useLayoutEffect, useRef } from 'react';
 
-const GAP = 40; // 붙어 있을 때 창 위아래 여백(--space-10, 지출 내역 왼쪽 칸과 같아요)
+const TOP = 50; // 붙어 있을 때 창 위 여백(--page-top, 지출 내역 왼쪽 칸과 같아요)
+const BOTTOM = 40; // 창 아래 여백(--space-10)
 
 // PC 두 칸에서 왼쪽 칸을 스크롤해도 붙어 있게 해요(DESIGN.md 3.11). 붙는 건 CSS sticky가 하고, 여기선 붙을 자리(--pin-top)만 정해요.
-// - 칸이 창보다 짧으면 위 40px에, 길면 칸의 아래 끝이 창 아래 40px 위에 왔을 때 붙어요(아래쪽이 잘리지 않게).
+// - 칸이 창보다 짧으면 위 50px에, 길면 칸의 아래 끝이 창 아래 40px 위에 왔을 때 붙어요(아래쪽이 잘리지 않게).
 // - 붙어 있는 동안 칸이 길어지면(해설 펼치기 등) 보던 자리를 지키고, 더 내리는 만큼만 아래쪽을 보여줘요.
 // 돌려주는 sync()는 카드를 옮긴 직후처럼 바로 자리를 재야 할 때 불러요. isPinned()는 지금 붙어 있는지.
 const usePinnedColumn = (ref, enabled) => {
@@ -16,7 +17,7 @@ const usePinnedColumn = (ref, enabled) => {
   const sync = useCallback((scrolled = 0) => {
     const node = ref.current;
     if (!node || !enabled) return;
-    const end = Math.min(GAP, window.innerHeight - node.offsetHeight - GAP);
+    const end = Math.min(TOP, window.innerHeight - node.offsetHeight - BOTTOM);
     const next = top.current !== null && end < top.current && isPinned() ? Math.max(end, top.current - Math.max(0, scrolled)) : end;
     if (next === top.current) return;
     top.current = next;

@@ -79,4 +79,6 @@
 .calc-link { .hit-area(-4px 0); display: inline-flex; align-items: center; gap: var(--space-hair); padding: 0; border: 0; background: none; color: inherit; cursor: pointer; font: inherit; text-align: left; white-space: nowrap; svg { color: var(--color-text-muted); } }
 .month-view-categories.fixed-sheet-group h3 { margin-bottom: var(--space-3); } // 대시보드 '어디에 썼을까요' 제목과 같은 간격
 .month-view-body { margin-left: calc(-1 * var(--space-2)); padding-left: var(--space-2); } // 카테고리 줄 배경·초점 테두리가 왼쪽에서 잘리지 않게
+// 위쪽 계산·해설과 지출 목록 사이 구분선(12/25 사용자). 두 칸(1200px 이상)에서는 목록이 오른쪽 칸 맨 위라 선이 없어요.
+@media (max-width: 1199px) { .month-view-list { margin-top: var(--space-5); padding-top: var(--space-5); border-top: 1px solid var(--color-border); } }
 .month-view-more { display: flex; width: 100%; align-items: center; justify-content: center; gap: var(--space-hair); padding: var(--space-3) 0 var(--space-1); }

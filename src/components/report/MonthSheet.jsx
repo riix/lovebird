@@ -41,7 +41,7 @@ const MonthView = ({ split, tabs, report, person, card, personExpenses, plannedE
   const editLabel = budget ? '수정' : '정하기';
 
   const expenseList = (
-    <section className="fixed-sheet-group category-sheet-list">
+    <section className="fixed-sheet-group category-sheet-list month-view-list">
       <h3><span>지출 목록 <small>{rows.length}건</small></span></h3>
       {rows.length
         ? <ExpenseDayList days={Object.entries(groupExpensesByDate(shownRows))} dayTotals={dayTotals} />
