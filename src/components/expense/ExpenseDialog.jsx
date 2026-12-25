@@ -1,9 +1,9 @@
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { categories, defaultCategoryId, getCategory } from '../../constants/categories.js';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { defaultCategoryId, getCategory } from '../../constants/categories.js';
 import AmountField from '../common/AmountField.jsx';
 import BottomSheet from '../common/BottomSheet.jsx';
 import Icon from '../layout/Icon.jsx';
-import CategoryIcon from './CategoryIcon.jsx';
+import CategoryPicker from './CategoryPicker.jsx';
 import PasteExpenses from './PasteExpenses.jsx';
 import SubcategoryFields from './SubcategoryFields.jsx';
 import { getDefaultSubcategory, getSubcategories, hasSubcategories, isGift } from '../../constants/subcategories.js';
@@ -270,21 +270,7 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, defaul
           <div className="sheet-col">
             <AmountField ref={amountRef} id="expense-amount" label={planned ? '얼마가 나가나요?' : '얼마를 썼나요?'} value={amount} onChange={setAmount} autoFocus={!filled} headAction={!expense && <button type="button" className="paste-button" onClick={paste}><Icon name="wand" size={16} />클립보드 붙여넣기</button>} />
             <div className="field-label category-heading" id="expense-category-label">카테고리</div>
-            <div className="category-picker" role="group" aria-labelledby="expense-category-label">
-              {categories.map((item) => (
-                <button
-                  className={`category-choice${category === item.id ? ' is-selected' : ''}`}
-                  key={item.id}
-                  type="button"
-                  aria-pressed={category === item.id}
-                  onClick={() => setCategory(item.id)}
-                  style={{ '--category-color': item.color }}
-                >
-                  <span className="category-choice-icon"><CategoryIcon name={item.icon} /></span>
-                  <span>{item.label.split('·').map((part, index) => <Fragment key={part}>{index > 0 && <>·<wbr /></>}{part}</Fragment>)}</span>
-                </button>
-              ))}
-            </div>
+            <CategoryPicker labelledBy="expense-category-label" value={category} onPick={setCategory} />
             {hasSubcategories(category) && <SubcategoryFields key={category} appear={mounted} category={category} repeat={repeat || expense?.planned} value={subcategory} person={giftPerson} onChange={(value) => setSubcategories((current) => ({ ...current, [category]: value }))} onPersonChange={setGiftPerson} history={history} />}
           </div>
           <div className="sheet-col">

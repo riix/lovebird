@@ -23,6 +23,7 @@ import Commentary from '../../components/report/Commentary.jsx';
 import FixedExpenseSheet from '../../components/expense/FixedExpenseSheet.jsx';
 import CategorySheet from '../../components/expense/CategorySheet.jsx';
 import CategoryBreakdown, { CATEGORY_VIEW } from '../../components/expense/CategoryBreakdown.jsx';
+import QuickEntry from '../../components/expense/QuickEntry.jsx';
 import MonthNav from '../../components/common/MonthNav.jsx';
 import ExpenseDayList from '../../components/expense/ExpenseDayList.jsx';
 import useRevealOnScroll from '../../hooks/useRevealOnScroll.js';
@@ -104,7 +105,7 @@ const UPCOMING_DAYS = 30; // 이번 달 화면의 기념일 줄: 오늘부터 30
 const RECENT_PLANNED = 2; // 최근 지출 위에 함께 보여줄 곧 나갈 고정 지출 수
 const SHEET_DAYS = 365; // 이번 달 화면의 기념일 시트: 앞으로 1년
 
-const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = [], showHolidays = true, budgets = [], userId, onSaveBudget, notify, household, me, partner, onAddExpense, onEditExpense, onDeleteExpense, onStopRecurring, highlightId }) => {
+const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = [], showHolidays = true, budgets = [], userId, onSaveBudget, notify, household, me, partner, onAddExpense, onQuickSave, onQuickDetail, onEditExpense, onDeleteExpense, onStopRecurring, highlightId }) => {
   const [month, setMonth] = useState(getCurrentMonth);
   const [selectedDate, setSelectedDate] = useState(null);
   const [fixedOpen, setFixedOpen] = useState(false);
@@ -301,6 +302,13 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
         </section>
         )}
         </SortCard>
+
+        {/* 오늘 날짜로 기록하는 칸이라 이번 달을 볼 때만 있어요 */}
+        {isCurrentMonth && (
+        <SortCard id="quick" title="빠른 입력">
+          <QuickEntry onSave={onQuickSave} onDetail={onQuickDetail} />
+        </SortCard>
+        )}
 
         <SortCard id="anniversary" title="기념일">
         <AnniversaryStrip occurrences={stripOccurrences} today={today} isEmpty={isCurrentMonth && !anniversaries.length} onOpen={() => setAnniversaryOpen(true)} />

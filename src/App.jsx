@@ -64,10 +64,12 @@ import BrandMark from './components/common/BrandMark.jsx';
 import BrandText from './components/common/BrandText.jsx';
 import ScrollToTop from './components/common/ScrollToTop.jsx';
 import Splash from './components/common/Splash.jsx';
+import { getCategory } from './constants/categories.js';
 import { GIFT_CATEGORY } from './constants/subcategories.js';
 import { getPlannedExpenses } from './utils/recurring.js';
 import { getVisitCounts } from './utils/expenseStats.js';
 import { getCurrentMonth, getNextMonth, localToday } from './utils/month.js';
+import { formatWon } from './utils/currency.js';
 import { friendlyMessage } from './utils/errors.js';
 
 const App = () => {
@@ -310,7 +312,8 @@ const App = () => {
   // date(YYYY-MM-DD)를 주면 그 날짜로 새 지출 창을 열어요. 버튼 클릭 이벤트가 넘어와도 무시해요.
   const [dialogPrefill, setDialogPrefill] = useState(null);
   // 미니앱에서 열면 금액(계산기)이나 메모(사다리타기)·금액과 메모(회비 계산기), 카테고리(경조사 장부)를 미리 채워요.
-  const openNewExpense = (date, amount = null, memo = null, category = null) => { setDialogExpense(null); setDialogDate(typeof date === 'string' ? date : null); setDialogPrefill({ amount, memo, category }); setDialogOpen(true); };
+  // onSaved: 그 창에서 새 지출을 기록하면 불러요(대시보드 빠른 입력 칸 비우기).
+  const openNewExpense = (date, amount = null, memo = null, category = null, onSaved = null) => { setDialogExpense(null); setDialogDate(typeof date === 'string' ? date : null); setDialogPrefill({ amount, memo, category, onSaved }); setDialogOpen(true); };
   const openEditExpense = (expense) => { setDialogExpense(expense); setDialogOpen(true); };
 
   // 붙여넣어 찾은 지출 여러 건: 하나씩 저장해서, 중간에 실패해도 저장된 것은 남고 나머지만 다시 저장할 수 있어요.
@@ -361,11 +364,19 @@ const App = () => {
       );
       setExpenses((current) => [created, ...current]);
       highlightExpense(created.id);
+      dialogPrefill?.onSaved?.();
       if (repeat) caughtUp = await startRecurring(created.id);
       notify(caughtUp ? `지출을 기록하고, 지난 반복일 ${caughtUp}건도 기록했어요.` : '지출을 기록했어요.');
     }
     if (repeat || wasRecurring) await refreshExpenses().catch(() => {});
     setDialogOpen(false);
+  };
+
+  // 대시보드 빠른 입력(DESIGN.md 3.37): 창 없이 오늘 날짜로. 이어서 적을 수 있게 목록으로 스크롤하지 않아요. 실패하면 카드에서 오류를 보여줘요.
+  const saveQuickExpense = async ({ amount, category }) => {
+    const created = await createExpense({ householdId: householdContext.household.id, userId, amount, category, date: localToday() }, householdContext.profilesById);
+    setExpenses((current) => [created, ...current]);
+    notify(`오늘 ${getCategory(category).label} ${formatWon(amount)}을 기록했어요.`);
   };
 
   // 반복 끄기: 부부 둘 다 지출 목록의 ↻ 말풍선에서 할 수 있어요.
@@ -530,6 +541,7 @@ const App = () => {
   };
 
   // 대시보드에만 있는 지출 예산(DESIGN.md 3.25)
+  const quickProps = { onQuickSave: saveQuickExpense, onQuickDetail: (amount, onSaved) => openNewExpense(null, amount, null, null, onSaved) };
   const budgetProps = { budgets, userId, onSaveBudget: saveBudget, notify };
 
   return (
@@ -541,7 +553,7 @@ const App = () => {
         <Route
           path="/"
           element={(
-            <Dashboard {...listPageProps} {...budgetProps} />
+            <Dashboard {...listPageProps} {...budgetProps} {...quickProps} />
           )}
         />
         <Route
@@ -584,7 +596,7 @@ const App = () => {
         <Route
           path="*"
           element={(
-            <Dashboard {...listPageProps} {...budgetProps} />
+            <Dashboard {...listPageProps} {...budgetProps} {...quickProps} />
           )}
         />
       </Routes>
