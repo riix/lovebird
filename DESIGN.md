@@ -527,9 +527,9 @@ CSS(`@media (prefers-reduced-motion: reduce)`)와 JS(`matchMedia`/`prefersReduce
 
 ## 5. 브랜드 에셋
 
-- 확정본: option-02 (초록 선화 잉꼬 + 코랄 하트). 앱 아이콘과 스플래시는 색을 뒤집어 초록 `#1d7a56` 바탕 + 크림색 `#fffaf0` 선(12/25 사용자), 앱 안 로고는 초록 선 그대로
+- 확정본: option-02 (초록 선화 잉꼬 + 코랄 하트). 앱 아이콘과 스플래시는 색을 뒤집어 초록 `#1d7a56` 바탕 + 크림색 `#fffaf0` 선(12/25 사용자). 앱 안 로고도 같은 모양(12/25 사용자), `Lovebird` 글자는 초록 그대로
 - `public/favicon.ico` (16·32·48, 모서리 투명), `public/icons/icon-16·32·48·192·512.png`, `public/icons/icon-maskable-512.png`(안드로이드가 원·네모로 자르는 용도, 심볼을 작게), `public/apple-touch-icon.png` (180, 불투명). 아이콘을 바꾸면 `index.html`과 manifest 주소의 `?v=` 숫자를 올려요
-- `public/brand/symbol.webp`: 헤더 심볼 + 두 줄 앱 이름(`BrandText`)
+- `public/brand/symbol.webp`: 헤더 심볼(앱 아이콘과 같은 초록 둥근 네모, 휴대폰 36px·PC 40px) + 두 줄 앱 이름(`BrandText`)
 - `public/brand/symbol-splash.webp`: 스플래시 큰 심볼(480px, 투명 바탕), `symbol-splash-fill.webp`: 물결이 차는 두 잉꼬의 몸 안쪽 모양
 - `public/brand/logo-horizontal.webp`: 로그인 가로형 로고(영문 Lovebird) + 아래 `함께 살림하기 커플 가계부 잉꼬`
 - SVG 래퍼 대신 WEBP 사용. manifest 이름은 `<title>`과 같고 짧은 이름은 `잉꼬`. 로고는 테마와 상관없이 같은 파일을 씁니다(어두운 테마에서 배경이 안 맞으면 그때 별도 파일 검토).
