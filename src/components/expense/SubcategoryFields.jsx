@@ -17,7 +17,7 @@ const SubcategoryFields = ({ appear, category, repeat, value, person, onChange, 
       {isGift(category, value) && (
         <>
           <label className="field-label" htmlFor="expense-gift-person">누구 <span>선택</span></label>
-          <input className="text-input" id="expense-gift-person" maxLength={GIFT_PERSON_MAX} placeholder="예: 김민수" value={person} autoComplete="off" list="expense-gift-people" onChange={(event) => onPersonChange(event.target.value)} />
+          <input className="text-input" id="expense-gift-person" maxLength={GIFT_PERSON_MAX} placeholder="친구 홍길동 2" value={person} autoComplete="off" list="expense-gift-people" onChange={(event) => onPersonChange(event.target.value)} />
           <datalist id="expense-gift-people">{people.map((name) => <option key={name} value={name} />)}</datalist>
         </>
       )}

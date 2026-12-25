@@ -244,6 +244,7 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, defaul
   };
 
   const countsMemo = !planned && !repeat && !expense?.recurringId && !isGift(category, subcategory);
+  const memoPlaceholder = isGift(category, subcategory) ? '첫째 딸 결혼' : '어디에 썼나요?';
 
   // 새 기록만 칸이 묶음별로 차례로 나타나요(form.less의 is-entering). 끝나면 떼어서, 나중에 생기는 안내·오류나 '직접 입력으로 돌아가기' 때는 되풀이하지 않아요.
   const [entering, setEntering] = useState(!expense);
@@ -297,7 +298,7 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, defaul
                 className="text-input"
                 id="expense-memo"
                 maxLength={200}
-                placeholder="어디에 썼나요?"
+                placeholder={memoPlaceholder}
                 value={memo}
                 autoComplete="off"
                 role="combobox"
