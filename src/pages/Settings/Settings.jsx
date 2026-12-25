@@ -9,9 +9,9 @@ import Icon from '../../components/layout/Icon.jsx';
 import AnniversaryMark from '../../components/anniversary/AnniversaryMark.jsx';
 import { AnniversaryMeta } from '../../components/anniversary/AnniversarySheet.jsx';
 import AnniversaryEditSheet from '../../components/anniversary/AnniversaryEditSheet.jsx';
-import { getNextHolidays, getOccurrences, addDays } from '../../utils/anniversary.js';
+import { formatOccurrenceDate, getNextHolidays, getOccurrences, addDays } from '../../utils/anniversary.js';
 import { formatWonApprox } from '../../utils/currency.js';
-import { formatMonthDot, localToday } from '../../utils/month.js';
+import { localToday } from '../../utils/month.js';
 import { resetScreenOrder } from '../../utils/screenOrder.js';
 import { friendlyMessage } from '../../utils/errors.js';
 
@@ -73,12 +73,12 @@ const HolidayCard = ({ showHolidays, onShowHolidaysChange }) => (
     <div className="holiday-days-body">
       <div className="holiday-days-clip">
         <div className="report-box">
-          {/* PC는 한 줄에 하나씩, 휴대폰은 쉼표로 이어 써요(줄은 쉼표 뒤에서만 바뀜). */}
+          {/* PC는 한 줄에 하나씩, 휴대폰은 쉼표로 이어 써요(줄은 쉼표 뒤에서만 바뀜). 여기선 설날·추석도 음력 날짜를 같이 적어요. */}
           <ul className="holiday-days">
             {getNextHolidays(localToday()).map((item, index, items) => (
               <li key={item.id}>
                 <span className="holiday-day">
-                  {item.name} <small>({formatMonthDot(item.date)}{item.isLunar && `, 음력 ${item.month}.${item.day}`})</small>
+                  {item.name} <small>{formatOccurrenceDate({ ...item, holiday: false })}</small>
                 </span>
                 {index < items.length - 1 && <span className="holiday-comma">, </span>}
               </li>
