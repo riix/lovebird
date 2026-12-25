@@ -9,5 +9,5 @@ export const tools = [
   { key: 'calculator', group: 'tool', icon: 'calculator', name: '계산기', to: '/tools/calculator' },
   { key: 'split', group: 'tool', icon: 'split', name: '회비 계산기', to: '/tools/split' },
   { key: 'ladder', group: 'tool', icon: 'ladder', name: '사다리타기', to: '/tools/ladder' },
-  { key: 'gifts', group: 'extra', icon: 'envelope', name: '경조사 장부', to: '/tools/gifts' },
+  { key: 'gifts', group: 'extra', icon: 'envelope', name: '미니 경조사 장부', to: '/tools/gifts' },
 ];

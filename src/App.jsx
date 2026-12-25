@@ -309,7 +309,7 @@ const App = () => {
 
   // date(YYYY-MM-DD)를 주면 그 날짜로 새 지출 창을 열어요. 버튼 클릭 이벤트가 넘어와도 무시해요.
   const [dialogPrefill, setDialogPrefill] = useState(null);
-  // 미니앱에서 열면 금액(계산기)이나 메모(사다리타기)·금액과 메모(회비 계산기), 카테고리(경조사 장부)를 미리 채워요.
+  // 미니앱에서 열면 금액(계산기)이나 메모(사다리타기)·금액과 메모(회비 계산기), 카테고리(미니 경조사 장부)를 미리 채워요.
   const openNewExpense = (date, amount = null, memo = null, category = null) => { setDialogExpense(null); setDialogDate(typeof date === 'string' ? date : null); setDialogPrefill({ amount, memo, category }); setDialogOpen(true); };
   const openEditExpense = (expense) => { setDialogExpense(expense); setDialogOpen(true); };
 

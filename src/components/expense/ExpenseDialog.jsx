@@ -74,7 +74,7 @@ const ExpenseSheet = ({ expense, defaultDate, defaultAmount, defaultMemo, defaul
   const [repeat, setRepeat] = useState(initial.repeat);
   const [highlighted, setHighlighted] = useState(initial.highlighted);
   // 종류 칸(DESIGN.md 3.35): 카테고리마다 고른 종류를 창을 닫을 때까지 따로 기억해요({ 카테고리: 종류 }). 저장은 지금 고를 수 있는 종류만.
-  // 처음 카테고리(수정하는 기록, 경조사 장부에서 연 창)는 적힌 그대로, 새로 고른 카테고리는 기본 종류부터예요.
+  // 처음 카테고리(수정하는 기록, 미니 경조사 장부에서 연 창)는 적힌 그대로, 새로 고른 카테고리는 기본 종류부터예요.
   const [subcategories, setSubcategories] = useState(() => (expense || defaultCategory ? { [initial.category]: expense?.subcategory || '' } : {}));
   const [giftPerson, setGiftPerson] = useState(initial.giftPerson);
   const pickedSubcategory = subcategories[category] ?? getDefaultSubcategory(category);

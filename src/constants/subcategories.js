@@ -2,7 +2,7 @@
 // name: 메모가 없을 때 지출 이름으로 쓰는 말. 비어 있으면('기타') 카테고리 이름을 써요.
 export const GIFT_CATEGORY = 'giving';
 export const GIFT_PERSON_MAX = 20;
-// 기부금/후원은 '누구'를 적지 않고 경조사 장부에도 안 나와요. 이 카테고리에서 매달 반복할 수 있는 종류는 이것뿐이에요.
+// 기부금/후원은 '누구'를 적지 않고 미니 경조사 장부에도 안 나와요. 이 카테고리에서 매달 반복할 수 있는 종류는 이것뿐이에요.
 export const DONATION = 'donation';
 
 const subcategories = {
