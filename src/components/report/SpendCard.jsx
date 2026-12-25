@@ -24,8 +24,9 @@ const PersonLeft = ({ left }) => (left === null || left === undefined ? null : (
 
 // 쓴 돈 카드의 내용: 이름 → 쓴 돈·% → 막대 → 남은 돈(또는 note). 대시보드 각자 칸과 한 달 시트 맨 위가 같이 써요(12/23 사용자 '각자 카드 디자인을 그대로 연속').
 // 막대와 %는 예산 중 쓴 비율(12/23 사용자). 예산을 넘으면 빨강으로 꽉 차요. budget이 없으면 % 없이 빈 막대로 자리만 지켜요(0%는 예산은 있고 아직 안 쓴 것).
+// hideEmptyBar: 예산이 없으면 빈 막대도 숨겨요(함께 카드, 12/25 사용자).
 // amountLabel: 이름 옆 작은 글자(한 달 시트의 '지금까지 쓴 돈'). tone: 'me' | 'partner' | 'both', 혼자 쓰는 합계는 없음(점 없음)
-const SpendCard = ({ name, amountLabel, tone, amount, budget, left, note, rollKey = '', linked = false }) => {
+const SpendCard = ({ name, amountLabel, tone, amount, budget, left, note, hideEmptyBar = false, rollKey = '', linked = false }) => {
   const percent = getSpentPercent(amount, budget);
   const over = percent !== null && amount > budget;
   return (
@@ -35,7 +36,7 @@ const SpendCard = ({ name, amountLabel, tone, amount, budget, left, note, rollKe
         <Odometer key={`${rollKey}-${amount}`} value={amount} /><small>원</small>
         {percent !== null && <b className={`total-person-percent${over ? ' is-over' : ''}`}><span className="sr-only">예산 중 </span><Odometer key={`${rollKey}-${percent}`} value={percent} />%</b>}
       </span>
-      <span className={`total-person-bar is-${tone || 'both'}${over ? ' is-over' : ''}`} aria-hidden="true">{percent > 0 && <span key={`${rollKey}-${percent}`} style={{ width: `${Math.min(100, percent)}%` }} />}</span>
+      {!(hideEmptyBar && percent === null) && <span className={`total-person-bar is-${tone || 'both'}${over ? ' is-over' : ''}`} aria-hidden="true">{percent > 0 && <span key={`${rollKey}-${percent}`} style={{ width: `${Math.min(100, percent)}%` }} />}</span>}
       {note ? <span className="total-person-left is-note">{note}</span> : <PersonLeft left={left} />}
     </>
   );

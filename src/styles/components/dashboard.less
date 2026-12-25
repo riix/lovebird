@@ -35,9 +35,8 @@
 // 예산 줄(DESIGN.md 3.25): 막대 + '예산에서 남은 돈 +N원 ›'. 넘으면 빨강. 누르면 한 달 시트 '함께'
 .total-budget { display: flex; width: 100%; flex-direction: column; gap: var(--space-2); margin-top: var(--space-4); padding: 0; border: 0; background: none; color: var(--color-text); cursor: pointer; font-size: var(--font-size-sm); text-align: left;
   svg { flex: 0 0 auto; color: var(--color-text-muted); }
-  // 예산이 없을 때: 빈 막대 + '이번 달 예산 정하기'(지난달은 '예산 없음')
+  // 내 예산을 안 정했을 때: 막대 없이 '이번 달 예산 정하기'
   &.is-empty .total-budget-text { color: var(--color-primary); font-weight: var(--font-weight-semibold); svg { margin-left: auto; color: inherit; } }
-  &.is-none .total-budget-text b { color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); }
 }
 .total-budget-bar { position: relative; display: block; width: 100%; height: 8px; overflow: hidden; border-radius: var(--radius-full); background: var(--color-surface-pressed);
   i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--color-primary); transform-origin: left center; animation: total-rule-grow 1.1s var(--ease-out) both; }
