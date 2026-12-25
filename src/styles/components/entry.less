@@ -16,10 +16,18 @@
 .entry-submit, .entry-google { width: 100%; min-height: var(--button-height-lg); margin-top: var(--space-6); border-radius: var(--radius-md); font-size: var(--font-size-md); font-weight: var(--font-weight-bold); }
 .entry-footer { display: flex; justify-content: center; margin-top: var(--space-5); padding-top: var(--space-4); border-top: 1px solid var(--color-border); }
 
-/* 스플래시: 심볼(폭 W) → 간격 W×0.2 → 진행 막대(폭 W) → 문구 */
+/* 스플래시: 초록 바탕 + 심볼(폭 W) + 문구. 문서 바탕도 초록이라 화면이 늘어나거나 앱 코드를 받는 동안에도 이어져요. */
+html.is-splash { background: var(--color-primary); }
+.entry-shell.is-splash { background: var(--color-primary); forced-color-adjust: none; }
 .splash { display: flex; width: var(--splash-logo-width); align-items: center; flex-direction: column; }
-.splash-logo { display: block; width: 100%; height: auto; }
-.splash-progress { width: 100%; height: var(--splash-bar-height); margin-top: calc(var(--splash-logo-width) * .2); overflow: hidden; border-radius: var(--radius-full); background: var(--color-surface-pressed); }
-.splash-progress-fill { display: block; width: 100%; height: 100%; border-radius: inherit; background: var(--color-progress-fill); transform-origin: left center; transition: transform .32s cubic-bezier(.2, .7, .2, 1); }
-.splash-text { margin-top: var(--space-4); color: var(--color-text-muted); font-size: var(--font-size-sm); white-space: nowrap; }
-@media (prefers-reduced-motion: reduce) { .splash-progress-fill { transition: none; } }
+.splash-symbol { position: relative; width: 100%; }
+.splash-logo { position: relative; display: block; width: 100%; height: auto; }
+// 몸 안쪽 모양(symbol-splash-fill.webp)으로 오려서 그 안에서만 물결이 보여요.
+.splash-fill { position: absolute; inset: 0; overflow: hidden; -webkit-mask: url('/brand/symbol-splash-fill.webp') center / 100% 100% no-repeat; mask: url('/brand/symbol-splash-fill.webp') center / 100% 100% no-repeat; }
+.splash-level { height: 100%; transition: transform .32s cubic-bezier(.2, .7, .2, 1); }
+.splash-wave { position: absolute; top: 0; left: 0; width: 200%; height: 100%; overflow: visible; fill: var(--color-partner); animation: splash-wave 1.6s linear infinite;
+  &.is-back { top: -3%; opacity: .5; animation-duration: 2.4s; animation-direction: reverse; }
+}
+@keyframes splash-wave { to { transform: translateX(-25%); } }
+.splash-text { margin-top: var(--space-6); color: var(--color-on-strong); font-size: var(--font-size-sm); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .splash-level { transition: none; } .splash-wave { animation: none; } }

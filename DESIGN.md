@@ -198,8 +198,10 @@ CSS(`@media (prefers-reduced-motion: reduce)`)와 JS(`matchMedia`/`prefersReduce
 ### 3.10 스플래시
 
 - 앱 시작 시 로그인 확인 → 가계부 불러오기가 끝날 때까지 보여줍니다. 스플래시·로그인 화면 높이는 `100dvh`(미지원 브라우저는 `100svh`→`100vh`)로 세로 가운데 정렬합니다.
-- 심볼 폭 `--splash-logo-width`(화면 폭 40%, 최대 160px). 심볼 아래 폭의 0.2배 간격 → 같은 폭의 진행 막대(`--splash-bar-height` 4px) → 16px 아래 `가계부를 불러오는 중…`.
-- 진행 막대는 단계별 상한(로그인 확인 45%, 불러오기 90%)까지 천천히 차고, 끝나면 100%까지 채운 뒤 첫 화면으로 넘어갑니다. 모션 줄이기면 바로 넘어갑니다.
+- 바탕은 주색 초록, 심볼은 크림색 선 + 코랄 하트(12/25 사용자, 앱 아이콘과 같은 모양). 문서 바탕과 `theme-color`도 스플래시 동안만 초록(`html.is-splash`).
+- 심볼 폭 `--splash-logo-width`(화면 폭 40%, 최대 160px), 24px 아래 `가계부를 불러오는 중…`. 진행 막대는 없어요(12/25 사용자).
+- 두 잉꼬의 몸 안쪽이 아래부터 코랄(`--color-partner`) 물결로 차올라요(12/25 사용자). 몸 모양은 `symbol-splash-fill.webp`로 오려요. 모션 줄이기면 출렁이지 않고 높이만 바뀌어요.
+- 물결은 단계별 상한(로그인 확인 45%, 불러오기 90%)까지 천천히 차고, 끝나면 100%까지 채운 뒤 첫 화면으로 넘어갑니다. 모션 줄이기면 바로 넘어갑니다.
 
 ### 3.11 PC 두 칸 레이아웃
 
@@ -525,9 +527,9 @@ CSS(`@media (prefers-reduced-motion: reduce)`)와 JS(`matchMedia`/`prefersReduce
 
 ## 5. 브랜드 에셋
 
-- 확정본: option-02 (크림색 둥근 사각형 + 초록 선화 잉꼬 + 코랄 하트)
-- `public/favicon.ico` (16·32·48, 모서리 투명), `public/icons/icon-16·32·48·192·512.png`, `public/apple-touch-icon.png` (180, 불투명)
+- 확정본: option-02 (초록 선화 잉꼬 + 코랄 하트). 앱 아이콘과 스플래시는 색을 뒤집어 초록 `#1d7a56` 바탕 + 크림색 `#fffaf0` 선(12/25 사용자), 앱 안 로고는 초록 선 그대로
+- `public/favicon.ico` (16·32·48, 모서리 투명), `public/icons/icon-16·32·48·192·512.png`, `public/icons/icon-maskable-512.png`(안드로이드가 원·네모로 자르는 용도, 심볼을 작게), `public/apple-touch-icon.png` (180, 불투명). 아이콘을 바꾸면 `index.html`과 manifest 주소의 `?v=` 숫자를 올려요
 - `public/brand/symbol.webp`: 헤더 심볼 + 두 줄 앱 이름(`BrandText`)
-- `public/brand/symbol-splash.webp`: 스플래시 큰 심볼(320px, `icon-512.png`에서 배경을 투명하게 뽑음)
+- `public/brand/symbol-splash.webp`: 스플래시 큰 심볼(480px, 투명 바탕), `symbol-splash-fill.webp`: 물결이 차는 두 잉꼬의 몸 안쪽 모양
 - `public/brand/logo-horizontal.webp`: 로그인 가로형 로고(영문 Lovebird) + 아래 `함께 살림하기 커플 가계부 잉꼬`
 - SVG 래퍼 대신 WEBP 사용. manifest 이름은 `<title>`과 같고 짧은 이름은 `잉꼬`. 로고는 테마와 상관없이 같은 파일을 씁니다(어두운 테마에서 배경이 안 맞으면 그때 별도 파일 검토).

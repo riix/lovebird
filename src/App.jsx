@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, Routes, Route } from 'react-router-dom';
 import Dashboard from './pages/Dashboard/Dashboard.jsx';
 
@@ -149,6 +149,13 @@ const App = () => {
   // 스플래시: 로그인 확인 → (로그인했으면) 가계부 불러오기가 끝날 때까지.
   // contextLoading만 보면 두 단계 사이에 잠깐 false가 되므로 결과(householdContext)로 판단해요.
   const booting = authLoading || Boolean(userId && !householdContext && !contextError);
+  // 스플래시 동안 문서 바탕과 휴대폰 위쪽 막대를 초록으로(index.html은 처음부터 초록). 끝나면 앱 바탕색으로 돌려요.
+  const showsSplash = isSupabaseConfigured && (booting || splashVisible);
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle('is-splash', showsSplash);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(root).getPropertyValue(showsSplash ? '--color-primary' : '--color-bg').trim());
+  }, [showsSplash]);
   const handleSplashFinished = useCallback(() => setSplashVisible(false), []);
 
   useEffect(() => {
@@ -482,9 +489,9 @@ const App = () => {
     );
   }
 
-  if (booting || splashVisible) {
+  if (showsSplash) {
     return (
-      <div className="entry-shell">
+      <div className="entry-shell is-splash">
         <Splash stage={authLoading ? 0 : 1} done={!booting} onFinished={handleSplashFinished} />
         <Toast message={toast} />
       </div>
