@@ -170,7 +170,7 @@ export const getMissingReason = (key, { isCurrent, comparison, topCategory, repo
     case 'visit': return '3번 이상 들른 곳이 없어요';
     case 'forecast': return isLastDay ? '말일에는 나오지 않아요' : few;
     case 'allowance':
-      if (!report.budget) return '정한 예산이 없어요';
+      if (!report.budget) return report.budgetPartial ? '두 사람 모두 예산을 정하면 나와요' : '정한 예산이 없어요';
       return isLastDay ? '말일에는 나오지 않아요' : '남은 예산이 없어요';
     case 'fixed': return '나간 고정 지출이 없어요';
     case 'nextFixed': return '남은 고정 지출이 없어요';

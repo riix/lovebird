@@ -84,10 +84,19 @@ export const getBudgetPeople = ({ report, members, expenses, plannedExpenses }) 
   });
 };
 
+// 함께 보는 report(대시보드 예산 줄·지출 풀이·뉴스티커, 한 달 시트의 '함께'): 지금 함께 쓰는 사람이 모두 예산을 정했을 때만 예산을 담아요(12/25 사용자).
+// 한 사람 예산만으로 둘이 쓴 돈과 견주면 금방 넘은 것처럼 보여서예요. 혼자 쓰면 내 예산만 있으면 돼요.
+// budgetPartial: 둘 중 한 사람만 정한 달. 각자 몫(people)에는 그 사람 예산이 그대로 있어요.
+export const getSharedReport = (report, people) => {
+  if (people.every((person) => person.budget)) return report;
+  return { ...report, budget: null, budgetGap: null, budgetLeft: null, budgetDaily: null, budgetPartial: people.some((person) => person.budget) };
+};
+
 // 한 사람 몫만 담은 report: 계산표(BudgetCalc)와 해설(getCommentary)을 그 사람 금액으로 보여 줄 때 써요(한 달 시트의 각자 탭).
 export const getPersonReport = (report, { budget, spent, fixed, savable, left }) => ({
   ...report,
   budget: budget ? { amount: budget } : null,
+  budgetPartial: false,
   spent,
   savable,
   plannedFixed: fixed,
@@ -123,7 +132,7 @@ export const getCommentary = (report) => {
   if (report.isPast) {
     if (!spent) parts.push(t(`${monthName}엔 적은 지출이 없어요.`));
     else parts.push(t(`${monthName}엔 `), m(spent), t('을 썼어요.'));
-    if (!budget) parts.push(t(' 이 달엔 정한 지출 예산이 없었어요.'));
+    if (!budget) parts.push(t(report.budgetPartial ? ' 이 달엔 한 사람만 지출 예산을 정했어요.' : ' 이 달엔 정한 지출 예산이 없었어요.'));
     else if (budgetGap > 0) parts.push(t(' 지출 예산 '), m(budget.amount), t('보다 '), m(budgetGap), t(' 덜 쓴 달이에요.'));
     else if (budgetGap < 0) parts.push(t(' 지출 예산 '), m(budget.amount), t('보다 '), m(budgetGap), t(' 더 쓴 달이에요.'));
     else parts.push(t(' 지출 예산에 꼭 맞게 쓴 달이에요.'));
@@ -142,7 +151,7 @@ export const getCommentary = (report) => {
     if (left >= 0) parts.push(t(' 지출 예산 '), m(budget.amount), t('에서 '), m(left), t('이 남았어요.'));
     else parts.push(t(' 정해진 지출만으로 지출 예산 '), m(budget.amount), t('을 '), m(left), t(' 넘었어요.'));
   } else {
-    parts.push(t(' 지출 예산을 정하면 얼마나 남았는지 알려 드려요.'));
+    parts.push(t(`${report.budgetPartial ? ' 두 사람 모두' : ''} 지출 예산을 정하면 얼마나 남았는지 알려 드려요.`));
   }
 
   return [...parts, ...getSavableParts(report, m, t)];
