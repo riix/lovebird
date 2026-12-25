@@ -1,4 +1,4 @@
-// 앱 틀(DESIGN.md 3.0): PC는 왼쪽 흰 사이드바 + 회녹색 바탕 위 카드, 모바일은 가벼운 머리 + 카드 + 떠 있는 알약 메뉴.
+// 앱 틀(DESIGN.md 3.0): PC는 왼쪽 흰 사이드바 + 크림색 바탕 위 카드, 모바일은 가벼운 머리 + 카드 + 떠 있는 알약 메뉴.
 
 .app-shell { min-height: 100vh; min-height: 100dvh; }
 
@@ -74,13 +74,27 @@
 
 /* ── 알림(토스트) ── */
 .toast-status { position: fixed; top: 0; } // 화면 읽기용 칸이 화면 길이를 늘리지 않게
-.toast { position: fixed; right: var(--space-6); bottom: var(--space-6); z-index: 30; padding: var(--space-3) var(--space-5); border-radius: var(--radius-full); background: var(--color-text-strong); box-shadow: var(--shadow-float); color: var(--color-on-strong); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); animation: toast-in .18s ease-out; }
-.toast.is-leaving { animation: toast-out .2s ease-in both; }
-@keyframes toast-in { from { opacity: 0; transform: translateY(6px); } }
+// 알림 줄(DESIGN.md 3.36): 아래 끝을 고정하고 위로 쌓아요. 새 알림의 자리(.toast-slot)가 0에서 열리며 먼저 뜬 것을 밀어 올려요.
+.toast-stack { position: fixed; right: var(--space-6); bottom: var(--space-6); z-index: 30; display: flex; max-width: min(var(--toast-max-width), calc(100vw - var(--space-10))); flex-direction: column; align-items: flex-end; pointer-events: none; }
+.toast-slot { display: grid; grid-template-rows: 1fr; animation: toast-slot-open .32s var(--ease-out); }
+// 자리가 접힐 때 내용은 제자리에 남아 옅어져야 해서 아래로 맞추고, 넘쳐도 자르지 않아요(그림자·흐림도 그대로).
+.toast-slot-inner { display: flex; min-height: 0; align-items: flex-start; }
+.toast { display: flex; min-height: var(--control-height); flex: 1 1 auto; align-items: center; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-2); padding: var(--space-2) var(--space-3) var(--space-2) var(--space-5); border-radius: var(--radius-xl); background: var(--material-toast-bg); box-shadow: var(--shadow-float); backdrop-filter: var(--material-bar-blur); -webkit-backdrop-filter: var(--material-bar-blur); color: var(--color-on-strong); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); line-height: var(--leading-normal); pointer-events: auto; word-break: keep-all; overflow-wrap: anywhere; animation: toast-in .24s ease-out; }
+.toast-close { .hit-area(-8px); display: grid; width: 28px; height: 28px; flex: 0 0 auto; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--material-toast-button); color: var(--color-on-strong); cursor: pointer; -webkit-tap-highlight-color: transparent;
+  &:hover { background: var(--material-toast-button-hover); }
+  &:focus-visible { outline-color: var(--color-on-strong); }
+}
+// 사라질 때: 먼저 옅어지고(.18초), 이어서 자리가 접히며 남은 알림이 채워요(.24초).
+.toast-slot.is-leaving { animation: toast-slot-close .24s var(--ease-out) .18s both; .toast-slot-inner { align-items: flex-end; } }
+.toast.is-leaving { pointer-events: none; animation: toast-out .18s ease-in both; }
+@keyframes toast-slot-open { from { grid-template-rows: 0fr; } }
+@keyframes toast-slot-close { from { grid-template-rows: 1fr; } to { grid-template-rows: 0fr; } }
+@keyframes toast-in { from { opacity: 0; } }
 @keyframes toast-out { to { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) { .toast { background: var(--color-text-strong); backdrop-filter: none; -webkit-backdrop-filter: none; } }
 
 // PC·태블릿에서 떠 있는 지출 기록 버튼이 있는 화면: 알림은 버튼 위로, 버튼이 본문에 걸치는 좁은 창은 끝까지 내리면 마지막 줄이 버튼 위에 오게 비워요.
-@media (min-width: 761px) { .app-shell:has(.add-expense) ~ .toast { bottom: calc(var(--fab-size) + var(--space-10)); } }
+@media (min-width: 761px) { .app-shell:has(.add-expense) ~ .toast-stack { bottom: calc(var(--fab-size) + var(--space-10)); } }
 @media (min-width: 761px) and (max-width: 1439px) { .main-area:has(.add-expense) { padding-bottom: calc(var(--fab-size) + var(--space-10)); } }
 
 /* ── 모바일 머리·하단 메뉴 ── */
@@ -117,7 +131,7 @@
   .mobile-nav .tab-pill { border-radius: var(--radius-full); background: var(--color-primary-soft); }
 
   .add-expense { right: var(--mobile-nav-inset-x); bottom: calc(var(--mobile-nav-top) + var(--space-3)); }
-  .toast { right: var(--page-pad); bottom: calc(var(--mobile-nav-top) + var(--space-3)); left: var(--page-pad); text-align: center; }
+  .toast-stack { right: var(--page-pad); bottom: calc(var(--mobile-nav-top) + var(--space-3)); left: var(--page-pad); max-width: none; align-items: stretch; }
   .expenses-footer { padding-bottom: var(--space-2); }
 }
 @media @narrow { :root { --page-pad: 12px; --card-pad: 16px; } }

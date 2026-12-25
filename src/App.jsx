@@ -38,6 +38,7 @@ import PageErrorBoundary from './components/common/PageErrorBoundary.jsx';
 import ExpenseDialog from './components/expense/ExpenseDialog.jsx';
 import Toast from './components/common/Toast.jsx';
 import TooltipLayer from './components/common/TooltipLayer.jsx';
+import useToasts from './hooks/useToasts.js';
 import { isSupabaseConfigured } from './lib/supabase.js';
 import { deleteMyAccount, getSession, onAuthStateChange, signOut } from './services/auth.js';
 import { getMyHouseholdContext, listUnseenDepartures, markDeparturesSeen } from './services/household.js';
@@ -92,21 +93,10 @@ const App = () => {
   const [dialogExpense, setDialogExpense] = useState(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [dialogDate, setDialogDate] = useState(null);
-  const [toast, setToast] = useState('');
+  const { toasts, notify, dismissToast } = useToasts();
   const [splashVisible, setSplashVisible] = useState(true);
   // 상대방이 탈퇴했다는 알림(아직 안 본 것). 한 번 보면 서버에 '봤어요'를 남겨요.
   const [departures, setDepartures] = useState([]);
-  const toastTimerRef = useRef(null);
-
-  const notify = useCallback((message) => {
-    setToast(message);
-    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = window.setTimeout(() => setToast(''), Math.max(2800, message.length * 110)); // 긴 문구는 읽을 만큼 더
-  }, []);
-
-  useEffect(() => () => {
-    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
-  }, []);
 
   // 로그인해서 가계부가 열리면, 쉬는 틈에 다른 화면 코드를 미리 받아 둬요.
   useEffect(() => {
@@ -493,7 +483,7 @@ const App = () => {
     return (
       <div className="entry-shell is-splash">
         <Splash stage={authLoading ? 0 : 1} done={!booting} onFinished={handleSplashFinished} />
-        <Toast message={toast} />
+        <Toast toasts={toasts} onDismiss={dismissToast} />
       </div>
     );
   }
@@ -502,7 +492,7 @@ const App = () => {
     return (
       <>
         <Auth />
-        <Toast message={toast} />
+        <Toast toasts={toasts} onDismiss={dismissToast} />
       </>
     );
   }
@@ -512,7 +502,7 @@ const App = () => {
     return (
       <>
         <LoadError message={contextError} onRetry={loadWorkspace} />
-        <Toast message={toast} />
+        <Toast toasts={toasts} onDismiss={dismissToast} />
       </>
     );
   }
@@ -526,7 +516,7 @@ const App = () => {
           onConnected={loadWorkspace}
           onNotify={notify}
         />
-        <Toast message={toast} />
+        <Toast toasts={toasts} onDismiss={dismissToast} />
       </>
     );
   }
@@ -622,7 +612,7 @@ const App = () => {
           onClose={dismissDepartures}
         />
       )}
-      <Toast message={toast} />
+      <Toast toasts={toasts} onDismiss={dismissToast} />
       <TooltipLayer />
     </>
   );

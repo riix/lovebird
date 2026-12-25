@@ -110,8 +110,8 @@ export const collapseOut = async (node) => {
 export const flashHighlight = (node) => {
   if (!node?.animate) return;
   // 항목은 좌우 여백이 없어서, 같은 색 그림자를 8px 퍼뜨려 글자 둘레에 여유를 줘요.
-  const soft = getComputedStyle(node).getPropertyValue('--color-primary-soft').trim() || '#e3f2ea';
-  const clear = 'rgba(227, 242, 234, 0)';
+  const soft = getComputedStyle(node).getPropertyValue('--color-primary-soft').trim() || '#e0efe9';
+  const clear = 'rgba(224, 239, 233, 0)';
   const lit = { backgroundColor: soft, boxShadow: `0 0 0 8px ${soft}` };
   node.animate(
     [

@@ -5,6 +5,7 @@
   *:not(@{reduced-fade}), *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   .dialog-backdrop, .confirm-dialog, .toast, .recurring-popover, .expense-search, .tooltip { animation: motion-fade-in .2s ease-out both !important; }
   .toast.is-leaving { animation: motion-fade-out .2s ease-in both !important; }
+  .toast-slot.is-leaving { animation-delay: .2s; } // 다 옅어진 뒤에 자리를 바로 비워요
   .ladder-result.is-open, .ladder-line.is-rail, .ladder-line.is-rung, .split-rise { animation: motion-fade-in .2s ease-out both !important; stroke-dashoffset: 0 !important; }
   .tool-tile { animation: motion-fade-in .2s ease-out backwards !important; }
   .ladder-heart, .calc-pop, .calc-result.is-error { animation: none !important; }
