@@ -3,7 +3,7 @@ const CARDS_KEY = 'inko.dashboardOrder';
 const TOOLS_KEY = 'inko.toolOrder';
 
 // order: 위→아래 순서(한 칸 화면). right: PC 두 칸에서 오른쪽 칸에 두는 카드.
-export const DEFAULT_CARDS = { order: ['ticker', 'total', 'anniversary', 'calendar', 'recent', 'category'], right: ['recent', 'category'] };
+export const DEFAULT_CARDS = { order: ['ticker', 'total', 'quick', 'anniversary', 'calendar', 'recent', 'category'], right: ['recent', 'category'] };
 
 const read = (key) => { try { return JSON.parse(window.localStorage.getItem(key)); } catch { return null; } };
 const write = (key, value) => { try { window.localStorage.setItem(key, JSON.stringify(value)); } catch { /* 저장 못 해도 이번엔 옮긴 대로 보여요 */ } };

@@ -31,7 +31,7 @@ const GiftRow = ({ expense, onEdit }) => {
     : <div className={className}>{content}</div>;
 };
 
-// 경조사 장부(DESIGN.md 3.35): 지출에 적은 경조사를 사람별로 모아 봐요. 따로 저장하는 것 없이 지출 기록에서 가져와요.
+// 미니 경조사 장부(DESIGN.md 3.35): 지출에 적은 경조사를 사람별로 모아 봐요. 따로 저장하는 것 없이 지출 기록에서 가져와요.
 const Gifts = ({ household, me, partner, expenses, onAddGift, onEditExpense }) => {
   const [query, setQuery] = useState('');
   const groups = useMemo(() => groupGiftsByPerson([...expenses].sort(byNewest)), [expenses]);
@@ -51,7 +51,7 @@ const Gifts = ({ household, me, partner, expenses, onAddGift, onEditExpense }) =
   return (
     <AppShell household={household} me={me} partner={partner}>
       <div className="dashboard inner-page gifts-page">
-        <ToolHeader title="경조사 장부" />
+        <ToolHeader title="미니 경조사 장부" />
         <div className="gifts">
           {rows.length > 0 ? (
             <>

@@ -272,7 +272,7 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
 
         {!searching && (
         <div className="expense-summary">
-          <div><span>{category === 'all' ? '건수' : getCategory(category).label}</span><b>{count}<small>건</small></b></div>
+          <div><span>{category !== 'all' ? getCategory(category).label : person === 'all' ? '전체' : '건수'}</span><b>{count}<small>건</small></b></div>
           <div><span>{isPlanned ? '나갈 예정' : '지출 합계'}</span><b>{formatCurrency(total)}<small>원</small></b></div>
           <button className="button-primary compact-button" onClick={addExpense}><Icon name="plus" size={17} /> 지출 추가하기</button>
         </div>

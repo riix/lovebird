@@ -41,7 +41,7 @@ const MonthView = ({ split, tabs, report, person, card, personExpenses, plannedE
   const editLabel = budget ? '수정' : '정하기';
 
   const expenseList = (
-    <section className="fixed-sheet-group category-sheet-list">
+    <section className="fixed-sheet-group category-sheet-list month-view-list">
       <h3><span>지출 목록 <small>{rows.length}건</small></span></h3>
       {rows.length
         ? <ExpenseDayList days={Object.entries(groupExpensesByDate(shownRows))} dayTotals={dayTotals} />
@@ -72,7 +72,7 @@ const MonthView = ({ split, tabs, report, person, card, personExpenses, plannedE
           <div className="month-view-budget">
             <span>{!budget && onEditBudget ? '예산을 정해 주세요' : '한 달 지출 예산'}</span>
             <div className="month-view-budget-value">
-              {budget ? <b>{formatWon(budget.amount)}</b> : !onEditBudget && <em>{isPast ? '없음' : '아직 안 정했어요'}</em>}
+              {budget ? <b>{formatWon(budget.amount)}</b> : !onEditBudget && <em>{viewReport.budgetPartial ? '한 사람만 정했어요' : isPast ? '없음' : '아직 안 정했어요'}</em>}
               {onEditBudget && <button type="button" className="text-link pill-link" onClick={onEditBudget} aria-haspopup="dialog" aria-label={`내 지출 예산 ${editLabel}`}>{editLabel}</button>}
             </div>
           </div>
@@ -97,7 +97,7 @@ const MonthView = ({ split, tabs, report, person, card, personExpenses, plannedE
 
 // 한 달 시트(DESIGN.md 3.26, 12/23 사용자 '공통 UI로 합쳐서 | 리촤드 | 짝꿍 탭'): 대시보드의 예산 줄은 '함께', 각자 칸은 그 사람 탭으로 열려요.
 // 지출은 보기만 하고, 예산은 이번 달 내 탭에서만 바꿔요(각자 자기 예산만). 혼자 쓰면 탭 없이 하나만 보이고 거기서 바꿔요.
-// people: getBudgetPeople(나 먼저). cards: 대시보드 각자 칸의 값 { me, partner }. initialTab: 'all' | 'me' | 'partner'
+// report: getSharedReport(모두 예산을 정했을 때만 예산이 있어요). people: getBudgetPeople(나 먼저). cards: 대시보드 각자 칸의 값 { me, partner }. initialTab: 'all' | 'me' | 'partner'
 const MonthSheet = ({ report, people, cards, initialTab = 'all', expenses, plannedExpenses = [], onEditBudget, onClose }) => {
   const navigate = useNavigate();
   const [tab, setTab] = useState(initialTab);
@@ -111,16 +111,14 @@ const MonthSheet = ({ report, people, cards, initialTab = 'all', expenses, plann
   const current = person ? person.tone : 'all';
   const personExpenses = useMemo(() => (person ? expenses.filter((expense) => expense.userId === person.id) : expenses), [expenses, person?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const canEdit = !report.isPast && (person ? person.tone === 'me' : !hasTabs);
-  // 함께 카드: 쓴 돈은 대시보드 총액, 비율은 두 사람 예산을 더한 금액 기준. 한 사람만 정했으면 비율이 맞지 않아 빈 막대로 두고 알려요.
+  // 함께 카드: 쓴 돈은 대시보드 총액, 비율은 두 사람 예산을 더한 금액 기준. 모두 정하지 않았으면 비율과 막대를 숨겨요(12/25 사용자).
   // 남은 돈은 바로 아래 계산표에 있어 카드에서는 빼요(12/23 사용자).
-  const members = [cards.me, cards.partner].filter(Boolean);
-  const partial = hasTabs && people.filter((item) => item.budget).length === 1;
   const card = person ? { ...cards[person.tone], amountLabel: report.isPast ? '쓴 돈' : '지금까지 쓴 돈', left: null, note: null } : {
     name: '함께 쓴 돈',
     tone: hasTabs ? 'both' : undefined,
     amount: report.spent,
-    budget: partial ? 0 : report.budget?.amount || 0,
-    note: partial ? '한 사람만 예산을 정했어요' : null,
+    budget: report.budget?.amount || 0,
+    hideEmptyBar: true,
   };
   const split = useMediaQuery(SPLIT_UP);
   const { containerRef, pillRef } = useSlidingPill({ target: '.is-active', deps: [current, hasTabs, split] });

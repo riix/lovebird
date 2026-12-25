@@ -35,9 +35,8 @@
 // 예산 줄(DESIGN.md 3.25): 막대 + '예산에서 남은 돈 +N원 ›'. 넘으면 빨강. 누르면 한 달 시트 '함께'
 .total-budget { display: flex; width: 100%; flex-direction: column; gap: var(--space-2); margin-top: var(--space-4); padding: 0; border: 0; background: none; color: var(--color-text); cursor: pointer; font-size: var(--font-size-sm); text-align: left;
   svg { flex: 0 0 auto; color: var(--color-text-muted); }
-  // 예산이 없을 때: 빈 막대 + '이번 달 예산 정하기'(지난달은 '예산 없음')
+  // 내 예산을 안 정했을 때: 막대 없이 '이번 달 예산 정하기'
   &.is-empty .total-budget-text { color: var(--color-primary); font-weight: var(--font-weight-semibold); svg { margin-left: auto; color: inherit; } }
-  &.is-none .total-budget-text b { color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); }
 }
 .total-budget-bar { position: relative; display: block; width: 100%; height: 8px; overflow: hidden; border-radius: var(--radius-full); background: var(--color-surface-pressed);
   i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--color-primary); transform-origin: left center; animation: total-rule-grow 1.1s var(--ease-out) both; }
@@ -84,6 +83,21 @@ button.total-person { border: 0; cursor: pointer; font: inherit; text-align: lef
   &.is-stale { margin: 0 var(--space-1); padding: var(--space-hair) var(--space-2); border-radius: var(--radius-xs); background: var(--color-warning-soft); color: var(--color-on-warning); font-weight: var(--font-weight-semibold); }
 }
 .total-invite { display: flex; align-items: center; gap: var(--space-hair); color: var(--color-text-strong); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
+
+// 빠른 입력(DESIGN.md 3.37): 처음엔 금액 칸만, 금액을 적으면 카테고리가 펼쳐져요
+.quick-entry { .card();
+  input { user-select: text; -webkit-user-select: text; } // 카드는 글자 선택을 꺼 둬요(sorter.less): 입력 칸은 다시 켜야 iOS에서 입력돼요.
+  .amount-head { min-height: 32px; margin-bottom: var(--space-2); } // '자세히'가 나타나도 높이는 그대로
+  // 연산자 버튼은 적는 동안에만. 자리는 늘 있어요.
+  .amount-operators { visibility: hidden; }
+  .amount-field:focus-within .amount-operators { visibility: visible; }
+}
+.quick-entry-body { display: grid; grid-template-rows: 0fr; margin: 0 calc(-1 * var(--space-1)); visibility: hidden; transition: grid-template-rows .25s var(--ease-out), visibility .25s;
+  .quick-entry.is-open & { grid-template-rows: 1fr; visibility: visible; }
+  > div { min-height: 0; overflow: hidden; padding: 0 var(--space-1); } // 포커스 테두리가 잘리지 않게 옆 여백
+  .category-picker { padding-bottom: var(--space-1); }
+}
+.quick-entry-note { margin: var(--space-8) 0 var(--space-3); color: var(--color-text-muted); font-size: var(--font-size-sm); }
 
 // 해설 토글: 각자 칸 아래, 펼치면 문장(높이를 부드럽게)
 .total-commentary { margin-top: var(--space-3);

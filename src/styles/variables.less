@@ -43,7 +43,7 @@
   --color-warning-soft: #ffe18f;
   --color-on-warning: #4a3a00;
   --color-highlighter: #e5ffa9; // 형광펜(달력 금액·지출 메모·PDF). 색은 여기 한 곳만 바꾸면 돼요. 위 글자는 --color-text-strong
-  --color-gift: #a15c36; // 경조사 장부(흰 바탕 5.2:1)
+  --color-gift: #a15c36; // 미니 경조사 장부(흰 바탕 5.2:1)
   --color-gift-soft: #f8ece4;
   --color-ladder-gold: #d19a12;
   --color-ladder-gold-ink: #8a6100; // 사다리 금색 이름·결과(5.5:1)
@@ -90,6 +90,7 @@
   --space-8: 32px;
   --space-10: 40px;
   --page-pad: 16px; // 모바일 화면 좌우
+  --page-top: 50px; // 화면 맨 위에서 머리말까지. 휴대폰은 10px(아래). 4px 단위의 예외(12/25 사용자 '상단 여백 10px 추가')
   --card-pad: 20px; // 카드 안쪽
   --card-gap: 12px; // 카드 사이
 
@@ -125,7 +126,7 @@
   --mobile-nav-inset-x: 16px;
   --mobile-nav-inset-bottom: max(12px, calc(env(safe-area-inset-bottom) - 12px));
   --mobile-nav-top: calc(var(--mobile-nav-height) + var(--mobile-nav-inset-bottom));
-  --material-bar-bg: linear-gradient(180deg, rgba(255, 255, 255, .78), rgba(255, 255, 255, .64));
+  --material-bar-bg: rgba(255, 255, 255, .6);
   --material-bar-blur: blur(20px) saturate(180%);
   --material-bar-edge: rgba(16, 24, 20, .06);
   --material-bar-highlight: rgba(255, 255, 255, .6);
@@ -172,9 +173,10 @@
 
 @media (max-width: 760px) {
   :root {
+    --page-top: 10px;
     --page-header-height: 44px;
-    // 첫 카드가 시작하는 자리(안전 영역 + 로고 줄 + 제목 줄과 위아래 여백 + 카드 사이). 휴대폰 시트 윗선이 여기에 맞아요.
-    --first-card-top: calc(env(safe-area-inset-top) + var(--mobile-header-height) + var(--space-1) + var(--page-header-height) + var(--space-1) + var(--card-gap));
+    // 첫 카드가 시작하는 자리(안전 영역 + 맨 위 여백 + 로고 줄 + 제목 줄과 위아래 여백 + 카드 사이). 휴대폰 시트 윗선이 여기에 맞아요.
+    --first-card-top: calc(env(safe-area-inset-top) + var(--page-top) + var(--mobile-header-height) + var(--space-1) + var(--page-header-height) + var(--space-1) + var(--card-gap));
   }
 }
 
