@@ -1,4 +1,4 @@
-// 지출 내역(DESIGN.md 3.13): 제목·월 이동 → [요약 카드] → 칩 → 기록한 사람 → [고정 지출 카드] → [날짜별 목록 카드]
+// 지출 내역(DESIGN.md 3.13): 제목·월 이동 → [요약 카드] → 칩 → 기록한 사람 → [날짜별 목록 카드]
 
 // 요약: 전체(걸러 보면 건수·카테고리 이름) | 합계 | 추가
 // 한 줄에 다 안 들어가면(좁은 휴대폰·긴 카테고리 이름·큰 금액) 숫자를 쪼개지 않고 버튼만 아랫줄로 내려 꽉 채워요.
@@ -27,25 +27,6 @@
 }
 
 .expense-history { .card(); }
-
-// 고정 지출 카드(DESIGN.md 3.7.4): 합계 줄(누르면 시트) + '매달 크게 나가는 돈' 3건. 이름만 줄이고 날짜와 금액은 늘 다 보여요.
-.largest-fixed { .card();
-  h2 { margin: var(--space-3) 0 var(--space-1); padding-top: var(--space-3); border-top: 1px solid var(--color-border); color: var(--color-text-strong); font-size: var(--font-size-sm); font-weight: var(--font-weight-bold); }
-  ol { margin: 0; padding: 0; list-style: none; }
-  li { display: flex; align-items: baseline; gap: var(--space-2); padding: var(--space-1) 0; color: var(--color-text-strong); font-size: var(--font-size-md); line-height: var(--leading-normal);
-    time { flex: 0 0 auto; color: var(--color-text-muted); font-size: var(--font-size-sm); .tnum(); }
-    b { flex: 0 0 auto; margin-left: auto; font-weight: var(--font-weight-semibold); .tnum(); }
-    &.is-planned { color: var(--color-text-muted); }
-  }
-}
-.largest-fixed-name { min-width: 0; .ellipsis(); font-weight: var(--font-weight-medium); }
-.largest-fixed-total { .hit-area(-8px 0); display: flex; width: 100%; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-hair) var(--space-2); padding: 0; border: 0; background: none; color: var(--color-text-strong); cursor: pointer; font: inherit; text-align: left;
-  > span { color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); }
-  small { margin-left: var(--space-2); font-size: var(--font-size-xs); font-weight: var(--font-weight-regular); }
-  b { display: inline-flex; align-items: center; gap: var(--space-hair); margin-left: auto; font-size: var(--font-size-md); font-weight: var(--font-weight-bold); white-space: nowrap; .tnum(); }
-  svg { color: var(--color-text-muted); }
-  &:focus-visible { border-radius: var(--radius-xs); .focus-ring(); }
-}
 
 @media @mobile {
   .expense-summary { column-gap: var(--space-4);
