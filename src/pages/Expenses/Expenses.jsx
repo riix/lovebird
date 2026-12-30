@@ -5,8 +5,6 @@ import AppShell from '../../components/layout/AppShell.jsx';
 import Icon from '../../components/layout/Icon.jsx';
 import { categories, getCategory } from '../../constants/categories.js';
 import ExpenseDayList from '../../components/expense/ExpenseDayList.jsx';
-import FixedExpenseSheet from '../../components/expense/FixedExpenseSheet.jsx';
-import LargestFixed from '../../components/expense/LargestFixed.jsx';
 import ListPdfButton from '../../components/expense/ListPdfButton.jsx';
 import CategorySheet from '../../components/expense/CategorySheet.jsx';
 import { formatCurrency, formatWon, formatWonApprox } from '../../utils/currency.js';
@@ -20,7 +18,6 @@ import SortTabs from '../../components/common/SortTabs.jsx';
 import ResetButton from '../../components/common/ResetButton.jsx';
 import { addDays, getOccurrences, groupByDate } from '../../utils/anniversary.js';
 import { createKoreanMatcher } from '../../utils/hangul.js';
-import { byRecurringDate } from '../../utils/recurring.js';
 import { tip } from '../../utils/tooltip.js';
 import useMediaQuery from '../../hooks/useMediaQuery.js';
 import { TOUCH_DEVICE } from '../../hooks/useHoldToCopy.js';
@@ -103,9 +100,6 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
     const counted = isPlanned ? filtered : filtered.filter((expense) => !expense.planned);
     return { total: counted.reduce((sum, expense) => sum + expense.amount, 0), count: counted.length };
   }, [filtered, isPlanned]);
-  // 목록 위 고정 지출 카드: 고른 달·카테고리·사람의 고정 지출(나갈 예정 포함). 찾는 중엔 숨겨요.
-  const fixedRows = searching ? [] : filtered.filter((expense) => expense.recurringId).sort(byRecurringDate);
-  const [fixedOpen, setFixedOpen] = useState(false);
   const hasNextMonth = allPlanned.some((expense) => isFutureMonth(expense.date.slice(0, 7)));
   // 오늘 날짜가 범위에 들어가니 날이 바뀌면 다시 구해요.
   const today = localToday();
@@ -210,12 +204,6 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
   const myName = me?.nickname || '나';
   const partnerName = partner?.nickname || '상대방';
 
-  const fixedTitle = [
-    category !== 'all' && getCategory(category).label,
-    person !== 'all' && (person === 'me' ? myName : partnerName),
-    `${Number(month.slice(5))}월 고정 지출`,
-  ].filter(Boolean).join(' · ');
-
   // PDF(DESIGN.md 3.29): 지금 보고 있는 목록을 고른 조건·정렬 그대로 담아요.
   const getPdfList = () => {
     const conditions = [
@@ -318,7 +306,6 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
         </div>
 
         <div className="split-side">
-        <LargestFixed rows={fixedRows} title={fixedTitle} showPlannedNote={!isPlanned && fixedRows.some((expense) => expense.planned)} onOpen={() => setFixedOpen(true)} />
         <section ref={historyRef} className="expense-history" aria-label="날짜별 지출 목록">
           <h2 className="sr-only">지출 목록</h2>
           {hasRows && (
@@ -378,7 +365,6 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
         </footer>
         </div>
       </div>
-      {fixedOpen && <FixedExpenseSheet month={month} title={fixedTitle} done={fixedRows.filter((expense) => !expense.planned)} upcoming={fixedRows.filter((expense) => expense.planned)} onClose={() => setFixedOpen(false)} />}
       {openCategory && <CategorySheet categoryId={openCategory.id} month={openCategory.month} expenses={expenses} onClose={() => setOpenCategory(null)} />}
       <button className="add-expense" aria-label="지출 추가하기" onClick={addExpense}><Icon name="plus" size={22} /><span>지출 추가하기</span></button>
     </AppShell>
