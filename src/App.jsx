@@ -541,7 +541,7 @@ const App = () => {
   };
 
   // 대시보드에만 있는 지출 예산(DESIGN.md 3.25)
-  const quickProps = { onQuickSave: saveQuickExpense, onQuickDetail: (amount, onSaved) => openNewExpense(null, amount, null, null, onSaved) };
+  const quickProps = { onQuickSave: saveQuickExpense, onQuickDetail: (amount, category, onSaved) => openNewExpense(null, amount, null, category, onSaved) };
   const budgetProps = { budgets, userId, onSaveBudget: saveBudget, notify };
 
   return (

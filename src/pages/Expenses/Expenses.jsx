@@ -24,6 +24,7 @@ import { TOUCH_DEVICE } from '../../hooks/useHoldToCopy.js';
 import { isUsingKeyboard } from '../../hooks/useFocusReturn.js';
 
 const PERSON_PARAMS = ['me', 'partner'];
+const FIXED = 'fixed'; // '고정 지출' 칩: 카테고리 대신 매달 반복되는 지출만(자동 기록된 것 + 나갈 예정)
 const SORT_OPTIONS = [{ value: 'latest', label: '최신순' }, { value: 'oldest', label: '오래된순' }, { value: 'amount', label: '고액순' }];
 
 const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = [], showHolidays = true, household, me, partner, onAddExpense, onEditExpense, onDeleteExpense, onStopRecurring, highlightId, onNotify }) => {
@@ -83,7 +84,9 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
 
   // 다음 달 미리 보기: 기록 대신 나갈 예정 고정 지출을 반복일 순서로 보여줘요(같은 필터 적용).
   const isPlanned = isFutureMonth(month);
-  const matchesFilter = (expense) => (category === 'all' || expense.category === category) && (person === 'all' || expense.person === person);
+  const isFixed = category === FIXED;
+  const filterLabel = isFixed ? '고정 지출' : category === 'all' ? '' : getCategory(category).label;
+  const matchesFilter = (expense) => (category === 'all' || (isFixed ? Boolean(expense.recurringId) : expense.category === category)) && (person === 'all' || expense.person === person);
   // 이번 달에 아직 반복일이 오지 않은 고정 지출도 그 날짜 자리에 흐리게 끼워요(합계에는 넣지 않아요).
   const monthPlanned = allPlanned.filter((expense) => expense.date.startsWith(month));
   const filtered = useMemo(() => (searching
@@ -125,6 +128,13 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
       .filter((item) => item.id in totals || item.id === category)
       .map((item) => ({ ...item, amount: totals[item.id] || 0, count: counts[item.id] || 0 }));
   }, [expenses, allPlanned, isPlanned, month, person, category, searching, searchMatches]); // eslint-disable-line react-hooks/exhaustive-deps
+  // '고정 지출' 칩: 이 달에 자동 기록된 것이나 나갈 예정이 있을 때만. 금액·건수는 다른 칩처럼 이미 나간 것만 세요(다음 달은 예정).
+  const fixedChip = useMemo(() => {
+    const rows = (searching ? searchMatches : [...(isPlanned ? [] : expenses.filter((expense) => expense.date.startsWith(month))), ...monthPlanned])
+      .filter((expense) => expense.recurringId && (person === 'all' || expense.person === person));
+    const counted = rows.filter((expense) => isPlanned || !expense.planned);
+    return { visible: rows.length > 0 || isFixed, amount: counted.reduce((sum, expense) => sum + expense.amount, 0), count: counted.length };
+  }, [expenses, allPlanned, isPlanned, month, person, isFixed, searching, searchMatches]); // eslint-disable-line react-hooks/exhaustive-deps
   const chipTotal = chipRows.reduce((sum, item) => sum + item.amount, 0);
   const chipCount = chipRows.reduce((sum, item) => sum + item.count, 0);
   // 칩 금액은 만 원 단위로 줄여 보여주니, 정확한 금액과 건수는 툴팁으로(DESIGN.md 3.28)
@@ -138,17 +148,17 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
     if (!active || box.scrollWidth <= box.clientWidth) return;
     const left = Math.min(box.scrollWidth - box.clientWidth, Math.max(0, active.offsetLeft - box.clientWidth / 2 + active.offsetWidth / 2));
     box.scrollTo({ left, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
-  }, [category, chipRows.length]);
+  }, [category, chipRows.length, fixedChip.visible]);
   const pickCategory = (id) => setCategory((current) => (current === id ? 'all' : id));
 
-  // 정렬: 오래된순은 날짜와 그날 항목을 뒤집고, 고액순은 묶음 없이 금액 큰 순(이번 달 '나갈 예정'은 아직 안 쓴 돈이라 빼요).
+  // 정렬: 오래된순은 날짜와 그날 항목을 뒤집고, 고액순은 묶음 없이 금액 큰 순(이번 달 '나갈 예정'은 아직 안 쓴 돈이라 빼요. '고정 지출'만 볼 때는 남겨요).
   const days = useMemo(() => {
     if (sort === 'amount') {
-      return [['', filtered.filter((expense) => isPlanned || !expense.planned).sort((a, b) => b.amount - a.amount)]];
+      return [['', filtered.filter((expense) => isPlanned || isFixed || !expense.planned).sort((a, b) => b.amount - a.amount)]];
     }
     const entries = Object.entries(groupExpensesByDate(filtered));
     return sort === 'oldest' ? entries.reverse().map(([date, rows]) => [date, [...rows].reverse()]) : entries;
-  }, [filtered, sort, isPlanned]);
+  }, [filtered, sort, isPlanned, isFixed]);
   const hasRows = days.some(([, rows]) => rows.length);
   // 검색 결과는 달별로 묶어요: [[month, days, 합계, 건수], ...]. 고액순은 달 구분 없이 한 줄씩.
   const monthGroups = useMemo(() => {
@@ -207,7 +217,7 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
   // PDF(DESIGN.md 3.29): 지금 보고 있는 목록을 고른 조건·정렬 그대로 담아요.
   const getPdfList = () => {
     const conditions = [
-      category !== 'all' && getCategory(category).label,
+      filterLabel,
       person !== 'all' && `${person === 'me' ? myName : partnerName} 기록`,
       sort !== 'latest' && SORT_OPTIONS.find((option) => option.value === sort).label,
     ].filter(Boolean).join(' · ');
@@ -272,7 +282,7 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
 
         {!searching && (
         <div className="expense-summary">
-          <div><span>{category !== 'all' ? getCategory(category).label : person === 'all' ? '전체' : '건수'}</span><b>{count}<small>건</small></b></div>
+          <div><span>{filterLabel || (person === 'all' ? '전체' : '건수')}</span><b>{count}<small>건</small></b></div>
           <div><span>{isPlanned ? '나갈 예정' : '지출 합계'}</span><b>{formatCurrency(total)}<small>원</small></b></div>
           <button className="button-primary compact-button" onClick={addExpense}><Icon name="plus" size={17} /> 지출 추가하기</button>
         </div>
@@ -282,6 +292,11 @@ const Expenses = ({ expenses, plannedExpenses: allPlanned = [], anniversaries = 
           <button type="button" className={`category-chip${category === 'all' ? ' is-active' : ''}`} aria-pressed={category === 'all'} {...chipTip(chipTotal, chipCount)} onClick={() => setCategory('all')}>
             모두 보기{chipTotal > 0 && <small>{formatWonApprox(chipTotal)}</small>}
           </button>
+          {fixedChip.visible && (
+            <button type="button" className={`category-chip${isFixed ? ' is-active' : ''}`} aria-pressed={isFixed} {...chipTip(fixedChip.amount, fixedChip.count)} onClick={() => pickCategory(FIXED)}>
+              <Icon name="repeat" size={14} strokeWidth={2} />고정 지출{fixedChip.amount > 0 && <small>{formatWonApprox(fixedChip.amount)}</small>}
+            </button>
+          )}
           {chipRows.map((item) => (
             <button key={item.id} type="button" className={`category-chip${category === item.id ? ' is-active' : ''}`} aria-pressed={category === item.id} {...chipTip(item.amount, item.count)} style={{ '--category-color': item.color }} onClick={() => pickCategory(item.id)}>
               <i aria-hidden="true" />{item.label}{item.amount > 0 && <small>{formatWonApprox(item.amount)}</small>}
