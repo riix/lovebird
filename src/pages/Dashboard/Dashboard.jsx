@@ -99,6 +99,7 @@ const CommentaryToggle = ({ report, onOpenFixed, onEditBudget }) => {
 };
 
 const UPCOMING_DAYS = 30; // 이번 달 화면의 기념일 줄: 오늘부터 30일 안
+const RECENT_COUNT = 5; // 최근 지출에 보여줄 건수. 마지막 날짜는 그날 끝까지 보여줘서 더 많을 수 있어요
 const RECENT_PLANNED = 2; // 최근 지출 위에 함께 보여줄 곧 나갈 고정 지출 수
 const SHEET_DAYS = 365; // 이번 달 화면의 기념일 시트: 앞으로 1년
 
@@ -172,9 +173,10 @@ const Dashboard = ({ expenses, plannedExpenses: allPlanned = [], anniversaries =
   // 날짜별 합계와 기록한 사람(달력 날짜 아래, 지출 목록 날짜 머리말). 달력은 달을 넘어 이어지므로 전체 기록으로 모아요.
   const { dayTotals, dayPeople, dayHighlights } = useMemo(() => getDayTotals(expenses), [expenses]);
   const dayRows = (date, planned) => (planned ? allPlanned : expenses).filter((expense) => expense.date === date);
-  // 날짜를 고르면 그날 지출 전부, 아니면 최근 5건. 날짜별로 묶고 합계는 그날 전체 지출이에요.
-  const listed = selectedDate ? sorted.filter((expense) => expense.date === selectedDate) : sorted.slice(0, 5);
-  // 이번 달 최근 지출에는 곧 나갈 고정 지출을 가까운 것부터 2건 더해요. 지출 내역처럼 날짜순(최신이 위)이고, 최근 5건과 합계에는 넣지 않아요.
+  // 날짜를 고르면 그날 지출 전부, 아니면 최근 5건. 5건째 날짜는 자르지 않고 그날 끝까지 보여줘서 머리말 합계와 맞아요(1/2 사용자).
+  const lastListedDate = sorted[RECENT_COUNT - 1]?.date || '';
+  const listed = sorted.filter((expense) => (selectedDate ? expense.date === selectedDate : expense.date >= lastListedDate));
+  // 이번 달 최근 지출에는 곧 나갈 고정 지출을 가까운 것부터 2건 더해요. 지출 내역처럼 날짜순(최신이 위)이고, 최근 지출 건수와 합계에는 넣지 않아요.
   const soonPlanned = month === getCurrentMonth() && !selectedDate ? remaining.slice(0, RECENT_PLANNED) : [];
   const listedRows = [...soonPlanned, ...listed].sort(byNewest);
   const listedDays = groupExpensesByDate(listedRows);
