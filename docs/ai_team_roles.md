@@ -1,7 +1,7 @@
 # AI 협업 담당업무·우선순위
 
 - 작성일: 2027-01-02
-- 최종 수정: 2027-01-02 (최종 v4 — OpenCode 무료 2종 `OC-Muse`·`OC-Gemini` 편입·실전 검증 반영 · 기본 대화창 5줄 요약 규칙 신설 · 전원 한도 초과 시 절대 규칙)
+- 최종 수정: 2027-01-02 (최종 v4.1 — OpenCode 무료 2종 `OC-Muse`·`OC-Gemini` 편입·실전 검증 반영 · 기본 대화창 5줄 요약 규칙 신설 · 전원 한도 초과 시 절대 규칙 · §3 `구현 · 코드 수정`·`검수 · 재검증` 두 행에서 `OC-Gemini`를 `OC-Muse` 앞으로 교체)
 - 상태: 확정 (사용자 지시 반영)
 - 적용: `riix/lovebird` 작업을 여러 AI가 함께 할 때의 담당·우선순위·페일오버·`"모두"` 지시 규칙
 
@@ -42,14 +42,14 @@
   - 사용자의 가입/과금 방지를 위해 Meta `Spend Limit`은 **잠근 상태를 유지**한다.
   - `429 organization_spend_limit_exceeded`가 떠도 **한도 해제를 요청하지 않고**, 과금 0원인 `OC-Muse` 경로를 사용한다.
 
-## 3. 작업 종류별 최종 페일오버 순서 (v4)
+## 3. 작업 종류별 최종 페일오버 순서 (v4.1)
 
 Claude 한도를 아끼기 위해 작업 종류마다 넘기는 순서를 다르게 둔다. 왼쪽이 1순위, 오른쪽이 최후 순위다.
 
 | 작업 종류 | 페일오버 순서 (1순위 → 최후) |
 |---|---|
-| **구현 · 코드 수정** | `Claude` → `GPT (Codex)` → `Antigravity (agy)*` → `OC-Muse` → `OC-Gemini` |
-| **검수 · 재검증** | `GPT (Codex)` → `Antigravity (agy)*` → `OC-Muse` → `OC-Gemini` → `Claude` *(최후)* |
+| **구현 · 코드 수정** | `Claude` → `GPT (Codex)` → `Antigravity (agy)*` → `OC-Gemini` → `OC-Muse` |
+| **검수 · 재검증** | `GPT (Codex)` → `Antigravity (agy)*` → `OC-Gemini` → `OC-Muse` → `Claude` *(최후)* |
 | **설계서 · 장문 문서** | `GPT (Codex)` → `OC-Muse` → `Gemini CLI (단발)` → `Claude` *(최후)* |
 | **디자인 · 보조** | `Gemini CLI (단발)` → `OC-Muse` → `GPT (Codex)` → `Claude` *(최후)* |
 
